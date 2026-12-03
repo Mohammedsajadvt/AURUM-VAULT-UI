@@ -12,9 +12,13 @@ import type {
   SavingsGoal,
 } from "./types";
 
-const API_BASE =
+const DIRECT_API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
   "http://localhost:4000/api";
+
+// In the browser, route through Next.js (/api/...) so requests stay same-origin
+// and avoid cross-origin CORS preflight failures against the backend.
+const API_BASE = typeof window === "undefined" ? DIRECT_API_BASE : "/api";
 
 const TOKEN_KEY = "aurum_vault_token";
 const USER_KEY = "aurum_vault_user";
@@ -55,15 +59,22 @@ export class UnauthorizedError extends Error {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getStoredToken();
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init?.headers ?? {}),
-    },
-    cache: "no-store",
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init?.headers ?? {}),
+      },
+      cache: "no-store",
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection or try again in a few seconds.",
+    );
+  }
 
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
@@ -87,6 +98,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  // Warm up backend (useful on Render free tier cold starts)
+  health: () => request<{ status: string }>("/health"),
+
   // Auth
   signUp: (payload: { name: string; email: string; password: string }) =>
     request<AuthResponse>("/auth/signup", {

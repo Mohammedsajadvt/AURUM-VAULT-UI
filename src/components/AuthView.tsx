@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, setAuthSession } from "@/lib/api";
 import type { AuthResponse } from "@/lib/types";
 
@@ -34,6 +34,10 @@ export function AuthView({ onSuccess }: AuthViewProps) {
   const [signupUnlocked, setSignupUnlocked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.health().catch(() => undefined);
+  }, []);
 
   function switchMode(nextMode: "signin" | "signup") {
     setMode(nextMode);
