@@ -1,0 +1,217 @@
+import type {
+  AuthResponse,
+  AuthUser,
+  Bill,
+  CategoryItem,
+  DashboardData,
+  Debt,
+  Emi,
+  Expense,
+  FinanceProfile,
+  HomeAllowance,
+  SavingsGoal,
+} from "./types";
+
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+  "http://localhost:4000/api";
+
+const TOKEN_KEY = "aurum_vault_token";
+const USER_KEY = "aurum_vault_user";
+
+export function getStoredToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(TOKEN_KEY);
+}
+
+export function getStoredUser(): AuthUser | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(USER_KEY);
+    return raw ? (JSON.parse(raw) as AuthUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthSession(auth: AuthResponse): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(TOKEN_KEY, auth.accessToken);
+  window.localStorage.setItem(USER_KEY, JSON.stringify(auth.user));
+}
+
+export function clearAuthSession(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(TOKEN_KEY);
+  window.localStorage.removeItem(USER_KEY);
+}
+
+export class UnauthorizedError extends Error {
+  constructor(message = "Session expired. Please sign in again.") {
+    super(message);
+    this.name = "UnauthorizedError";
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStoredToken();
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init?.headers ?? {}),
+    },
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`;
+    try {
+      const body = await res.json();
+      if (body?.message) {
+        message = Array.isArray(body.message)
+          ? body.message.join(", ")
+          : String(body.message);
+      }
+    } catch {
+      // ignore non-JSON body
+    }
+    if (res.status === 401) {
+      throw new UnauthorizedError(message);
+    }
+    throw new Error(message);
+  }
+
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  // Auth
+  signUp: (payload: { name: string; email: string; password: string }) =>
+    request<AuthResponse>("/auth/signup", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  signIn: (payload: { email: string; password: string }) =>
+    request<AuthResponse>("/auth/signin", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  me: () => request<AuthUser>("/auth/me"),
+
+  // Dashboard
+  getDashboard: (month: string) =>
+    request<DashboardData>(`/dashboard?month=${encodeURIComponent(month)}`),
+
+  startNewMonth: () =>
+    request<{ reset: boolean }>("/dashboard/new-month", { method: "POST" }),
+
+  updateProfile: (payload: Partial<FinanceProfile>) =>
+    request<FinanceProfile>("/profile", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  // Dynamic Categories
+  createCategory: (payload: {
+    name: string;
+    type: "EXPENSE" | "BILL";
+    icon?: string;
+    quickAmount?: number;
+  }) =>
+    request<CategoryItem>("/categories", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateCategory: (
+    id: string,
+    payload: { name?: string; icon?: string; quickAmount?: number },
+  ) =>
+    request<CategoryItem>(`/categories/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteCategory: (id: string) =>
+    request<{ deleted: boolean }>(`/categories/${id}`, { method: "DELETE" }),
+
+  // EMIs
+  createEmi: (payload: Partial<Emi>) =>
+    request<Emi>("/emis", { method: "POST", body: JSON.stringify(payload) }),
+  toggleEmiPaid: (id: string, adjustBalance: boolean) =>
+    request<Emi>(`/emis/${id}/toggle-paid?adjustBalance=${adjustBalance}`, {
+      method: "PATCH",
+    }),
+  deleteEmi: (id: string) =>
+    request<{ deleted: boolean }>(`/emis/${id}`, { method: "DELETE" }),
+
+  // Bills
+  createBill: (payload: Partial<Bill>) =>
+    request<Bill>("/bills", { method: "POST", body: JSON.stringify(payload) }),
+  toggleBillPaid: (id: string, adjustBalance: boolean) =>
+    request<Bill>(`/bills/${id}/toggle-paid?adjustBalance=${adjustBalance}`, {
+      method: "PATCH",
+    }),
+  deleteBill: (id: string) =>
+    request<{ deleted: boolean }>(`/bills/${id}`, { method: "DELETE" }),
+
+  // Debts
+  createDebt: (payload: Partial<Debt>) =>
+    request<Debt>("/debts", { method: "POST", body: JSON.stringify(payload) }),
+  repayDebt: (id: string, amount: number, adjustBalance: boolean) =>
+    request<Debt>(`/debts/${id}/repay`, {
+      method: "POST",
+      body: JSON.stringify({ amount, adjustBalance }),
+    }),
+  deleteDebt: (id: string) =>
+    request<{ deleted: boolean }>(`/debts/${id}`, { method: "DELETE" }),
+
+  // Home Allowances
+  createHomeAllowance: (payload: Partial<HomeAllowance>) =>
+    request<HomeAllowance>("/home-allowances", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  toggleAllowanceSent: (id: string, adjustBalance: boolean, month?: string) =>
+    request<HomeAllowance>(
+      `/home-allowances/${id}/toggle-sent?adjustBalance=${adjustBalance}${
+        month ? `&month=${encodeURIComponent(month)}` : ""
+      }`,
+      { method: "PATCH" },
+    ),
+  deleteHomeAllowance: (id: string) =>
+    request<{ deleted: boolean }>(`/home-allowances/${id}`, {
+      method: "DELETE",
+    }),
+
+  // Expenses
+  createExpense: (payload: Partial<Expense> & { deductFromBalance?: boolean }) =>
+    request<Expense>("/expenses", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteExpense: (id: string) =>
+    request<{ deleted: boolean }>(`/expenses/${id}`, { method: "DELETE" }),
+
+  // Savings Goals
+  createGoal: (payload: Partial<SavingsGoal>) =>
+    request<SavingsGoal>("/goals", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  contributeGoal: (id: string, amount: number, deductFromBalance: boolean) =>
+    request<SavingsGoal>(`/goals/${id}/contribute`, {
+      method: "POST",
+      body: JSON.stringify({ amount, deductFromBalance }),
+    }),
+  deleteGoal: (id: string) =>
+    request<{ deleted: boolean }>(`/goals/${id}`, { method: "DELETE" }),
+};
+
+export function formatMoney(amount: number, symbol = "₹"): string {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const formatted = new Intl.NumberFormat("en-IN", {
+    maximumFractionDigits: 0,
+  }).format(Math.round(safe));
+  return `${symbol}${formatted}`;
+}

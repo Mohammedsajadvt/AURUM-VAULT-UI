@@ -1,0 +1,580 @@
+"use client";
+
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  CreditCard,
+  FileDown,
+  Fuel,
+  Home,
+  Landmark,
+  Pencil,
+  PiggyBank,
+  Plus,
+  Receipt,
+  Sparkles,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
+import { formatMoney } from "@/lib/api";
+import type { DashboardData } from "@/lib/types";
+
+interface OverviewSectionProps {
+  data: DashboardData;
+  onEditProfile: () => void;
+  onQuickAddExpense: () => void;
+  onOpenInvoiceModal: () => void;
+  onToggleEmi: (id: string) => Promise<void>;
+  onToggleBill: (id: string) => Promise<void>;
+  onToggleAllowance: (id: string) => Promise<void>;
+  onNavigate: (
+    tab: "overview" | "expenses" | "commitments" | "debt_home" | "goals",
+  ) => void;
+}
+
+export function OverviewSection({
+  data,
+  onEditProfile,
+  onQuickAddExpense,
+  onOpenInvoiceModal,
+  onToggleEmi,
+  onToggleBill,
+  onToggleAllowance,
+  onNavigate,
+}: OverviewSectionProps) {
+  const { profile, summary, categories, emis, bills, homeAllowances, savingsGoals } =
+    data;
+  const sym = profile.currencySymbol;
+
+  const isEmpty =
+    profile.currentSalary === 0 &&
+    profile.currentBankBalance === 0 &&
+    emis.length === 0 &&
+    bills.length === 0 &&
+    data.expenses.length === 0;
+
+  const allocationBase = Math.max(summary.currentSalary, summary.totalOutflow, 1);
+  const allocationSegments = [
+    {
+      label: "EMIs",
+      amount: summary.totalMonthlyEmi,
+      opacity: "bg-[#d4af37]",
+    },
+    {
+      label: "Bills",
+      amount: summary.totalMonthlyBills,
+      opacity: "bg-[#d4af37]/75",
+    },
+    {
+      label: "Home Allowance",
+      amount: summary.totalHomeAllowance,
+      opacity: "bg-[#d4af37]/50",
+    },
+    {
+      label: "Personal Expenses",
+      amount: summary.totalMonthExpenses,
+      opacity: "bg-zinc-400",
+    },
+    {
+      label: "Projected Savings",
+      amount: Math.max(0, summary.projectedMonthlySavings),
+      opacity: "bg-zinc-100/20 border border-[#d4af37]/40",
+    },
+  ];
+
+  // Merge user's dynamic EXPENSE categories with any recorded category keys
+  const expenseCatNames = Array.from(
+    new Set([
+      ...categories.filter((c) => c.type === "EXPENSE").map((c) => c.name),
+      ...Object.keys(summary.expensesByCategory),
+    ]),
+  );
+
+  const expenseCategories = expenseCatNames
+    .map((name) => ({
+      name,
+      amount: summary.expensesByCategory[name] ?? 0,
+    }))
+    .sort((a, b) => b.amount - a.amount);
+
+  const maxCatAmount = Math.max(...expenseCategories.map((c) => c.amount), 1);
+
+  const pendingItems = [
+    ...emis
+      .filter((e) => e.active && !e.paidCurrentMonth)
+      .map((e) => ({
+        id: e._id,
+        type: "EMI" as const,
+        title: e.title,
+        subtitle: `${e.lender || "Loan"} · Day ${e.dueDay}`,
+        amount: e.monthlyAmount,
+        onToggle: () => onToggleEmi(e._id),
+      })),
+    ...bills
+      .filter((b) => !b.paidCurrentMonth)
+      .map((b) => ({
+        id: b._id,
+        type: "BILL" as const,
+        title: b.title,
+        subtitle: `${b.category} · Day ${b.dueDay}`,
+        amount: b.amount,
+        onToggle: () => onToggleBill(b._id),
+      })),
+    ...homeAllowances
+      .filter((h) => !h.sentThisMonth)
+      .map((h) => ({
+        id: h._id,
+        type: "HOME" as const,
+        title: h.recipient,
+        subtitle: `Home Allowance · ${
+          h.frequency === "BI_MONTHLY"
+            ? "Every 2 Months"
+            : h.frequency === "EVERY_3_MONTHS"
+              ? "Every 3 Months"
+              : h.frequency === "CUSTOM"
+                ? `Every ${h.intervalMonths} Months`
+                : h.frequency === "ONE_TIME"
+                  ? "One-Time"
+                  : "Monthly"
+        }`,
+        amount: h.amount,
+        onToggle: () => onToggleAllowance(h._id),
+      })),
+  ];
+
+  return (
+    <div className="space-y-6">
+      {isEmpty && (
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#d4af37]/30 bg-gradient-to-r from-[#d4af37]/12 via-[#111114] to-[#111114] p-5 sm:flex-row sm:items-center">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#d4af37]">
+              <Sparkles className="h-3.5 w-3.5" />
+              Welcome to Your Vault
+            </div>
+            <h2 className="text-base font-semibold text-zinc-100">
+              Add your Current Salary & Bank Balance to get started
+            </h2>
+            <p className="text-xs text-zinc-400">
+              Start tracking EMIs, bills, debts, family allowance, daily expenses, and savings goals.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={onEditProfile}
+              className="rounded-xl bg-[#d4af37] px-4 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+            >
+              Set Salary & Balance
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Hero Bento Grid */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {/* Current Bank Balance */}
+        <div className="group relative overflow-hidden rounded-2xl border border-[#d4af37]/30 bg-gradient-to-br from-[#18181c] via-[#111114] to-[#09090b] p-5">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[#d4af37]">
+              <Landmark className="h-4 w-4" />
+              Current Bank Balance
+            </div>
+            <button
+              type="button"
+              onClick={onEditProfile}
+              className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-400 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+              title="Edit Bank Balance"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <p className="mt-3 text-2xl font-bold tracking-tight text-white tabular-nums sm:text-3xl">
+            {formatMoney(summary.currentBankBalance, sym)}
+          </p>
+          <p className="mt-2 text-xs text-zinc-400">
+            Liquid cash available across accounts
+          </p>
+        </div>
+
+        {/* Current Salary */}
+        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 transition hover:border-[#d4af37]/25">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-zinc-400">
+              <Wallet className="h-4 w-4 text-[#d4af37]" />
+              Current Salary
+            </div>
+            <button
+              type="button"
+              onClick={onEditProfile}
+              className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-400 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+              title="Edit Salary"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <p className="mt-3 text-2xl font-bold tracking-tight text-zinc-100 tabular-nums sm:text-3xl">
+            {formatMoney(summary.currentSalary, sym)}
+          </p>
+          <p className="mt-2 text-xs text-zinc-400">
+            Credited on day{" "}
+            <span className="text-zinc-200">{profile.salaryDay}</span> each month
+          </p>
+        </div>
+
+        {/* Fixed + Variable Outflow */}
+        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 transition hover:border-[#d4af37]/25">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-zinc-400">
+              <CreditCard className="h-4 w-4 text-[#d4af37]" />
+              Monthly Outflow
+            </div>
+            <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300 tabular-nums">
+              EMI + Bills + Home + Exp
+            </span>
+          </div>
+          <p className="mt-3 text-2xl font-bold tracking-tight text-zinc-100 tabular-nums sm:text-3xl">
+            {formatMoney(summary.totalOutflow, sym)}
+          </p>
+          <p className="mt-2 text-xs text-zinc-400 tabular-nums">
+            Pending dues:{" "}
+            <span className="text-[#d4af37]">
+              {formatMoney(
+                summary.pendingMonthlyEmi +
+                  summary.pendingMonthlyBills +
+                  summary.pendingHomeAllowance,
+                sym,
+              )}
+            </span>
+          </p>
+        </div>
+
+        {/* Projected Monthly Savings */}
+        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 transition hover:border-[#d4af37]/25">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-zinc-400">
+              <TrendingUp className="h-4 w-4 text-[#d4af37]" />
+              Projected Savings
+            </div>
+            <span className="rounded-full border border-[#d4af37]/30 bg-[#d4af37]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#d4af37] tabular-nums">
+              {summary.savingsRatePercent}% rate
+            </span>
+          </div>
+          <p className="mt-3 text-2xl font-bold tracking-tight text-zinc-100 tabular-nums sm:text-3xl">
+            {formatMoney(summary.projectedMonthlySavings, sym)}
+          </p>
+          <p className="mt-2 text-xs text-zinc-400 tabular-nums">
+            Target:{" "}
+            <span className="text-zinc-200">
+              {formatMoney(summary.monthlySavingsTarget, sym)}
+            </span>
+          </p>
+        </div>
+      </div>
+
+      {/* Secondary Quick Totals Strip */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <button
+          type="button"
+          onClick={() => onNavigate("commitments")}
+          className="rounded-xl border border-white/8 bg-[#111114] p-3.5 text-left transition hover:border-[#d4af37]/40"
+        >
+          <div className="flex items-center justify-between text-xs text-zinc-400">
+            <span>Current EMIs</span>
+            <ArrowUpRight className="h-3.5 w-3.5 text-[#d4af37]" />
+          </div>
+          <p className="mt-1.5 text-lg font-semibold text-zinc-100 tabular-nums">
+            {formatMoney(summary.totalMonthlyEmi, sym)}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate("commitments")}
+          className="rounded-xl border border-white/8 bg-[#111114] p-3.5 text-left transition hover:border-[#d4af37]/40"
+        >
+          <div className="flex items-center justify-between text-xs text-zinc-400">
+            <span>Current Bills</span>
+            <Receipt className="h-3.5 w-3.5 text-[#d4af37]" />
+          </div>
+          <p className="mt-1.5 text-lg font-semibold text-zinc-100 tabular-nums">
+            {formatMoney(summary.totalMonthlyBills, sym)}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate("debt_home")}
+          className="rounded-xl border border-white/8 bg-[#111114] p-3.5 text-left transition hover:border-[#d4af37]/40"
+        >
+          <div className="flex items-center justify-between text-xs text-zinc-400">
+            <span>Debt Owed</span>
+            <ArrowUpRight className="h-3.5 w-3.5 text-[#d4af37]" />
+          </div>
+          <p className="mt-1.5 text-lg font-semibold text-zinc-100 tabular-nums">
+            {formatMoney(summary.totalDebtOwed, sym)}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate("debt_home")}
+          className="rounded-xl border border-white/8 bg-[#111114] p-3.5 text-left transition hover:border-[#d4af37]/40"
+        >
+          <div className="flex items-center justify-between text-xs text-zinc-400">
+            <span>Home Allowance</span>
+            <Home className="h-3.5 w-3.5 text-[#d4af37]" />
+          </div>
+          <p className="mt-1.5 text-lg font-semibold text-zinc-100 tabular-nums">
+            {formatMoney(summary.totalHomeAllowance, sym)}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate("expenses")}
+          className="col-span-2 rounded-xl border border-white/8 bg-[#111114] p-3.5 text-left transition hover:border-[#d4af37]/40 lg:col-span-1"
+        >
+          <div className="flex items-center justify-between text-xs text-zinc-400">
+            <span>My Expenses</span>
+            <Fuel className="h-3.5 w-3.5 text-[#d4af37]" />
+          </div>
+          <p className="mt-1.5 text-lg font-semibold text-zinc-100 tabular-nums">
+            {formatMoney(summary.totalMonthExpenses, sym)}
+          </p>
+        </button>
+      </div>
+
+      {/* Salary Allocation Bar */}
+      <div className="rounded-2xl border border-white/10 bg-[#111114] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-zinc-100">
+              Salary Cash-Flow Allocation
+            </h3>
+            <p className="text-xs text-zinc-400">
+              How your monthly income distributes across obligations, family support, daily spend & savings
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenInvoiceModal}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-[#d4af37]/50 hover:text-[#d4af37]"
+            >
+              <FileDown className="h-3.5 w-3.5" />
+              Download Invoice
+            </button>
+            <button
+              type="button"
+              onClick={onQuickAddExpense}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] px-3.5 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Log Expense
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-4 flex h-3.5 w-full overflow-hidden rounded-full bg-zinc-900 p-0.5">
+          {allocationSegments.map((seg) => {
+            const pct = Math.max(0, (seg.amount / allocationBase) * 100);
+            if (pct <= 0) return null;
+            return (
+              <div
+                key={seg.label}
+                style={{ width: `${pct}%` }}
+                title={`${seg.label}: ${formatMoney(seg.amount, sym)}`}
+                className={`h-full first:rounded-l-full last:rounded-r-full ${seg.opacity} transition-all duration-500`}
+              />
+            );
+          })}
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {allocationSegments.map((seg) => (
+            <div key={seg.label} className="flex items-center gap-2 text-xs">
+              <span
+                className={`h-2.5 w-2.5 shrink-0 rounded-full ${seg.opacity}`}
+              />
+              <div className="min-w-0">
+                <p className="truncate text-zinc-400">{seg.label}</p>
+                <p className="font-semibold text-zinc-100 tabular-nums">
+                  {formatMoney(seg.amount, sym)}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Two-Column Analytics & Action Panel */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Expenses Breakdown */}
+        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 lg:col-span-6">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-100">
+                My Expense Categories
+              </h3>
+              <p className="text-xs text-zinc-400">
+                Dynamic breakdown across your custom categories
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate("expenses")}
+              className="text-xs font-medium text-[#d4af37] hover:underline"
+            >
+              Manage
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            {expenseCategories.map((item) => {
+              const widthPct =
+                item.amount > 0
+                  ? Math.max(6, (item.amount / maxCatAmount) * 100)
+                  : 0;
+              return (
+                <div key={item.name} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-zinc-300">
+                      {item.name}
+                    </span>
+                    <span className="font-semibold text-zinc-100 tabular-nums">
+                      {formatMoney(item.amount, sym)}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-900">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#d4af37]/60 to-[#d4af37] transition-all duration-500"
+                      style={{ width: `${widthPct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Pending Monthly Dues & Goals */}
+        <div className="space-y-6 lg:col-span-6">
+          <div className="rounded-2xl border border-white/10 bg-[#111114] p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-zinc-100">
+                  Pending Monthly Action Items
+                </h3>
+                <p className="text-xs text-zinc-400">
+                  Mark EMIs, bills, or home allowance as completed
+                </p>
+              </div>
+              <span className="rounded-full border border-[#d4af37]/30 bg-[#d4af37]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#d4af37]">
+                {pendingItems.length} left
+              </span>
+            </div>
+
+            {pendingItems.length === 0 ? (
+              <div className="flex items-center gap-3 rounded-xl border border-white/5 bg-[#09090b] p-4 text-xs text-zinc-400">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#d4af37]" />
+                All EMIs, bills, and home allowances for this month are settled!
+              </div>
+            ) : (
+              <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                {pendingItems.map((item) => (
+                  <div
+                    key={`${item.type}-${item.id}`}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="rounded bg-[#d4af37]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#d4af37]">
+                          {item.type}
+                        </span>
+                        <p className="truncate text-sm font-medium text-zinc-100">
+                          {item.title}
+                        </p>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-zinc-400">
+                        {item.subtitle}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <span className="text-sm font-semibold text-zinc-100 tabular-nums">
+                        {formatMoney(item.amount, sym)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={item.onToggle}
+                        className="rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/10 px-2.5 py-1 text-[11px] font-semibold text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#09090b]"
+                      >
+                        Mark Paid
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Savings Goals Snapshot */}
+          <div className="rounded-2xl border border-white/10 bg-[#111114] p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <PiggyBank className="h-4 w-4 text-[#d4af37]" />
+                <h3 className="text-sm font-semibold text-zinc-100">
+                  Savings Goals Vault
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate("goals")}
+                className="text-xs font-medium text-[#d4af37] hover:underline"
+              >
+                Manage Goals
+              </button>
+            </div>
+
+            {savingsGoals.length === 0 ? (
+              <p className="text-xs text-zinc-400">
+                No savings goals yet. Create one in the Goals tab.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {savingsGoals.slice(0, 3).map((g) => {
+                  const pct = Math.min(
+                    100,
+                    Math.round(
+                      (g.savedAmount / Math.max(1, g.targetAmount)) * 100,
+                    ),
+                  );
+                  return (
+                    <div key={g._id} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-zinc-200">
+                          {g.title}
+                        </span>
+                        <span className="text-zinc-400 tabular-nums">
+                          <span className="font-semibold text-[#d4af37]">
+                            {formatMoney(g.savedAmount, sym)}
+                          </span>{" "}
+                          / {formatMoney(g.targetAmount, sym)} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-900">
+                        <div
+                          className="h-full rounded-full bg-[#d4af37] transition-all duration-500"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

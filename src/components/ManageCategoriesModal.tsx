@@ -1,0 +1,288 @@
+"use client";
+
+import { Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { CATEGORY_ICON_OPTIONS, getCategoryIcon } from "@/lib/icons";
+import type { CategoryItem } from "@/lib/types";
+import { Modal } from "./Modal";
+
+interface ManageCategoriesModalProps {
+  open: boolean;
+  onClose: () => void;
+  type: "EXPENSE" | "BILL";
+  categories: CategoryItem[];
+  currencySymbol: string;
+  onCreate: (payload: {
+    name: string;
+    type: "EXPENSE" | "BILL";
+    icon?: string;
+    quickAmount?: number;
+  }) => Promise<void>;
+  onUpdate: (
+    id: string,
+    payload: { name?: string; icon?: string; quickAmount?: number },
+  ) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+}
+
+export function ManageCategoriesModal({
+  open,
+  onClose,
+  type,
+  categories,
+  currencySymbol,
+  onCreate,
+  onUpdate,
+  onDelete,
+}: ManageCategoriesModalProps) {
+  const [name, setName] = useState("");
+  const [icon, setIcon] = useState(type === "BILL" ? "receipt" : "tag");
+  const [quickAmount, setQuickAmount] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editIcon, setEditIcon] = useState("tag");
+  const [editQuick, setEditQuick] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const filtered = categories.filter((c) => c.type === type);
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setSaving(true);
+    try {
+      await onCreate({
+        name: name.trim(),
+        type,
+        icon,
+        quickAmount: type === "EXPENSE" ? Number(quickAmount) || 0 : 0,
+      });
+      setName("");
+      setQuickAmount("");
+      setIcon(type === "BILL" ? "receipt" : "tag");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function startEdit(cat: CategoryItem) {
+    setEditingId(cat._id);
+    setEditName(cat.name);
+    setEditIcon(cat.icon || "tag");
+    setEditQuick(cat.quickAmount ? String(cat.quickAmount) : "");
+  }
+
+  async function saveEdit(id: string) {
+    if (!editName.trim()) return;
+    setSaving(true);
+    try {
+      await onUpdate(id, {
+        name: editName.trim(),
+        icon: editIcon,
+        quickAmount: type === "EXPENSE" ? Number(editQuick) || 0 : 0,
+      });
+      setEditingId(null);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={
+        type === "EXPENSE"
+          ? "Manage Expense Categories"
+          : "Manage Bill Categories"
+      }
+      subtitle="Create, rename, or remove categories and customize 1-tap quick log amounts."
+    >
+      <div className="space-y-5">
+        <form
+          onSubmit={handleCreate}
+          autoComplete="off"
+          className="space-y-3 rounded-2xl border border-white/10 bg-[#09090b] p-4"
+        >
+          <p className="text-xs font-semibold text-[#d4af37]">
+            Add New Category
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <input
+              type="text"
+              required
+              autoComplete="off"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={
+                type === "EXPENSE" ? "e.g. Gym, Snacks, Parking" : "e.g. Gas, Water"
+              }
+              className="w-full rounded-xl border border-white/10 bg-[#111114] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+            />
+            {type === "EXPENSE" && (
+              <input
+                type="number"
+                min="0"
+                step="any"
+                autoComplete="off"
+                value={quickAmount}
+                onChange={(e) => setQuickAmount(e.target.value)}
+                placeholder={`Quick log ${currencySymbol} (optional)`}
+                className="w-full rounded-xl border border-white/10 bg-[#111114] px-3 py-2 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+              />
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {CATEGORY_ICON_OPTIONS.map((opt) => {
+              const Icon = opt.icon;
+              const active = icon === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setIcon(opt.key)}
+                  title={opt.label}
+                  className={`flex items-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] transition ${
+                    active
+                      ? "border-[#d4af37] bg-[#d4af37]/15 text-[#d4af37]"
+                      : "border-white/10 bg-[#111114] text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#d4af37] py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add Category
+          </button>
+        </form>
+
+        <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+          {filtered.map((cat) => {
+            const Icon = getCategoryIcon(cat.icon);
+            const isEditing = editingId === cat._id;
+
+            if (isEditing) {
+              return (
+                <div
+                  key={cat._id}
+                  className="space-y-2.5 rounded-xl border border-[#d4af37]/40 bg-[#09090b] p-3"
+                >
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="rounded-lg border border-white/10 bg-[#111114] px-3 py-1.5 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+                    />
+                    {type === "EXPENSE" && (
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        autoComplete="off"
+                        placeholder="Quick log amount"
+                        value={editQuick}
+                        onChange={(e) => setEditQuick(e.target.value)}
+                        className="rounded-lg border border-white/10 bg-[#111114] px-3 py-1.5 text-xs text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                      />
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1">
+                      {CATEGORY_ICON_OPTIONS.map((opt) => {
+                        const OptIcon = opt.icon;
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => setEditIcon(opt.key)}
+                            className={`rounded-md border p-1 ${
+                              editIcon === opt.key
+                                ? "border-[#d4af37] bg-[#d4af37]/15 text-[#d4af37]"
+                                : "border-white/10 text-zinc-400"
+                            }`}
+                          >
+                            <OptIcon className="h-3 w-3" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="rounded-lg border border-white/10 px-2.5 py-1 text-[11px] text-zinc-300"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void saveEdit(cat._id)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#d4af37] px-2.5 py-1 text-[11px] font-semibold text-[#09090b]"
+                      >
+                        <Check className="h-3 w-3" />
+                        Save
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={cat._id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] px-3.5 py-2.5"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#d4af37]/25 bg-[#d4af37]/10 text-[#d4af37]">
+                    <Icon className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-zinc-100">
+                      {cat.name}
+                    </p>
+                    {type === "EXPENSE" && cat.quickAmount > 0 && (
+                      <p className="text-[11px] text-[#d4af37] tabular-nums">
+                        1-Tap Quick Log: {currencySymbol}
+                        {cat.quickAmount}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => startEdit(cat)}
+                    className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-[#d4af37]"
+                    aria-label={`Edit ${cat.name}`}
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void onDelete(cat._id)}
+                    className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-zinc-200"
+                    aria-label={`Delete ${cat.name}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </Modal>
+  );
+}

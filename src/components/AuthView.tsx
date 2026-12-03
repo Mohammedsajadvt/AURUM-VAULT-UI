@@ -1,0 +1,294 @@
+"use client";
+
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  PiggyBank,
+  ShieldCheck,
+  User,
+} from "lucide-react";
+import { useState } from "react";
+import { api, setAuthSession } from "@/lib/api";
+import type { AuthResponse } from "@/lib/types";
+
+interface AuthViewProps {
+  onSuccess: (auth: AuthResponse) => void;
+}
+
+const HIGHLIGHTS = [
+  "Track your monthly salary and live bank balance in one place",
+  "Stay on top of EMIs, bills, and personal debt repayments",
+  "Manage family home allowance and daily petrol, tea, food & travel",
+  "Set savings goals and monitor your monthly savings rate",
+];
+
+export function AuthView({ onSuccess }: AuthViewProps) {
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [signupUnlocked, setSignupUnlocked] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function switchMode(nextMode: "signin" | "signup") {
+    setMode(nextMode);
+    setError(null);
+    setName("");
+    setEmail("");
+    setPassword("");
+    setShowPassword(false);
+    setSignupUnlocked(false);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const auth =
+        mode === "signup"
+          ? await api.signUp({
+              name: name.trim(),
+              email: email.trim(),
+              password,
+            })
+          : await api.signIn({
+              email: email.trim(),
+              password,
+            });
+      setAuthSession(auth);
+      onSuccess(auth);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Authentication failed",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#09090b] text-zinc-100 flex items-center justify-center px-4 py-10">
+      <div className="grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-3xl border border-white/10 bg-[#111114] shadow-2xl shadow-black/80 lg:grid-cols-12">
+        {/* Brand & Value Panel */}
+        <div className="flex flex-col justify-between border-b border-white/8 bg-gradient-to-br from-[#18181c] via-[#111114] to-[#09090b] p-7 sm:p-9 lg:col-span-5 lg:border-b-0 lg:border-r">
+          <div className="space-y-6">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#d4af37]/40 bg-gradient-to-br from-[#d4af37]/25 to-[#d4af37]/5 text-[#d4af37]">
+                <PiggyBank className="h-5 w-5" />
+              </div>
+              <div>
+                <h1 className="text-base font-bold tracking-tight text-white">
+                  AURUM VAULT
+                </h1>
+                <p className="text-xs text-zinc-400">Personal Savings OS</p>
+              </div>
+            </div>
+
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-white">
+                Your finances, strictly yours.
+              </h2>
+              <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+                Sign in or create your personal account to manage your salary, bank balance, EMIs, bills, debts, family support, and daily expenses.
+              </p>
+            </div>
+
+            <ul className="space-y-3 pt-2">
+              {HIGHLIGHTS.map((text) => (
+                <li
+                  key={text}
+                  className="flex items-start gap-2.5 text-xs text-zinc-300"
+                >
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d4af37]" />
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="mt-8 flex items-center gap-2 rounded-xl border border-[#d4af37]/25 bg-[#d4af37]/10 px-3.5 py-2.5 text-[11px] text-[#d4af37]">
+            <ShieldCheck className="h-4 w-4 shrink-0" />
+            <span>Private & encrypted personal finance workspace</span>
+          </div>
+        </div>
+
+        {/* Auth Form Panel */}
+        <div className="p-7 sm:p-9 lg:col-span-7">
+          <div className="mb-6 flex rounded-xl border border-white/10 bg-[#09090b] p-1">
+            <button
+              type="button"
+              onClick={() => switchMode("signin")}
+              className={`flex-1 rounded-lg py-2.5 text-xs font-semibold transition ${
+                mode === "signin"
+                  ? "bg-[#d4af37] text-[#09090b]"
+                  : "text-zinc-400 hover:text-zinc-100"
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("signup")}
+              className={`flex-1 rounded-lg py-2.5 text-xs font-semibold transition ${
+                mode === "signup"
+                  ? "bg-[#d4af37] text-[#09090b]"
+                  : "text-zinc-400 hover:text-zinc-100"
+              }`}
+            >
+              Create Account
+            </button>
+          </div>
+
+          <div className="mb-5">
+            <h3 className="text-xl font-semibold text-white">
+              {mode === "signin" ? "Welcome back" : "Create your savings vault"}
+            </h3>
+            <p className="mt-1 text-xs text-zinc-400">
+              {mode === "signin"
+                ? "Enter your email and password to access your vault."
+                : "Set up your private space for salary, bills, expenses, and goals."}
+            </p>
+          </div>
+
+          {error && (
+            <div className="mb-4 rounded-xl border border-[#d4af37]/40 bg-[#d4af37]/10 px-3.5 py-2.5 text-xs text-[#f5dfa0]">
+              {error}
+            </div>
+          )}
+
+          <form
+            key={mode}
+            onSubmit={handleSubmit}
+            autoComplete={mode === "signin" ? "on" : "off"}
+            className="space-y-4"
+          >
+            {mode === "signup" && (
+              <div>
+                <label
+                  htmlFor="signup-name"
+                  className="mb-1.5 block text-xs font-medium text-zinc-400"
+                >
+                  Full Name
+                </label>
+                <div className="relative">
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                  <input
+                    id="signup-name"
+                    name="vault_display_label"
+                    type="text"
+                    required
+                    minLength={2}
+                    autoComplete="one-time-code"
+                    data-lpignore="true"
+                    data-form-type="other"
+                    readOnly={!signupUnlocked}
+                    onFocus={() => setSignupUnlocked(true)}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Enter your name"
+                    className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-3.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label
+                htmlFor={mode === "signin" ? "signin-email" : "signup-email"}
+                className="mb-1.5 block text-xs font-medium text-zinc-400"
+              >
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                <input
+                  id={mode === "signin" ? "signin-email" : "signup-email"}
+                  name={mode === "signin" ? "email" : "vault_contact_handle"}
+                  type="email"
+                  required
+                  autoComplete={mode === "signin" ? "username" : "one-time-code"}
+                  data-lpignore={mode === "signup" ? "true" : undefined}
+                  data-form-type={mode === "signup" ? "other" : undefined}
+                  readOnly={mode === "signup" && !signupUnlocked}
+                  onFocus={() => {
+                    if (mode === "signup") setSignupUnlocked(true);
+                  }}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-3.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor={
+                  mode === "signin" ? "signin-password" : "signup-password"
+                }
+                className="mb-1.5 block text-xs font-medium text-zinc-400"
+              >
+                Password {mode === "signup" ? "(min 6 characters)" : ""}
+              </label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                <input
+                  id={mode === "signin" ? "signin-password" : "signup-password"}
+                  name={mode === "signin" ? "password" : "vault_new_secret"}
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={mode === "signup" ? 6 : 1}
+                  autoComplete={
+                    mode === "signin" ? "current-password" : "new-password"
+                  }
+                  data-lpignore={mode === "signup" ? "true" : undefined}
+                  data-form-type={mode === "signup" ? "other" : undefined}
+                  readOnly={mode === "signup" && !signupUnlocked}
+                  onFocus={() => {
+                    if (mode === "signup") setSignupUnlocked(true);
+                  }}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-10 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label="Toggle password visibility"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="mt-2 w-full rounded-xl bg-[#d4af37] py-3 text-sm font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
+            >
+              {loading
+                ? mode === "signup"
+                  ? "Creating Vault..."
+                  : "Signing In..."
+                : mode === "signup"
+                  ? "Create Account & Enter Vault"
+                  : "Sign In to Vault"}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
