@@ -391,7 +391,7 @@ export function downloadBillInvoice(
       { label: "Bill Title", value: bill.title },
       { label: "Category", value: bill.category },
       { label: "Amount", value: formatMoney(bill.amount, sym) },
-      { label: "Due Day", value: `Day ${bill.dueDay}` },
+      { label: "Due Day", value: bill.dueDay > 0 ? `Day ${bill.dueDay}` : "Flexible" },
       { label: "Autopay", value: bill.autopay ? "Enabled" : "Manual" },
       { label: "Status", value: bill.paidCurrentMonth ? "Paid" : "Pending" },
     ],
@@ -464,7 +464,7 @@ export function downloadFullInvoicePdf(data: DashboardData, user: AuthUser): voi
     ? `<table><thead><tr><th>Bill</th><th>Category</th><th>Due Day</th><th>Autopay</th><th>Status</th><th class="num">Amount</th></tr></thead><tbody>${bills
         .map(
           (b) =>
-            `<tr><td>${esc(b.title)}</td><td>${esc(b.category)}</td><td>Day ${b.dueDay}</td><td>${b.autopay ? "Yes" : "No"}</td><td>${b.paidCurrentMonth ? "PAID" : "PENDING"}</td><td class="num">${esc(formatMoney(b.amount, sym))}</td></tr>`,
+            `<tr><td>${esc(b.title)}</td><td>${esc(b.category)}</td><td>${b.dueDay > 0 ? `Day ${b.dueDay}` : "Flexible"}</td><td>${b.autopay ? "Yes" : "No"}</td><td>${b.paidCurrentMonth ? "PAID" : "PENDING"}</td><td class="num">${esc(formatMoney(b.amount, sym))}</td></tr>`,
         )
         .join("")}</tbody></table>`
     : `<p class="empty">No bills recorded.</p>`;

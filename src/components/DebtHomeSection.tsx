@@ -278,7 +278,7 @@ export function DebtHomeSection({
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-zinc-400">
-                      Starts {item.month}
+                      Flexible · Starts {item.month}
                       {item.note ? ` · ${item.note}` : ""}
                     </p>
                   </div>
@@ -401,7 +401,7 @@ export function DebtHomeSection({
                           )}
                         </div>
                         <p className="mt-0.5 text-xs text-zinc-400">
-                          {debt.dueDate ? `Due ${debt.dueDate}` : "No due date"}
+                          {debt.dueDate ? `Target ${debt.dueDate}` : "Flexible (no fixed date)"}
                           {debt.note ? ` · ${debt.note}` : ""}
                         </p>
                       </div>

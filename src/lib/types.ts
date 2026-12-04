@@ -27,6 +27,13 @@ export interface FinanceProfile {
   currencySymbol: string;
   currentSalary: number;
   salaryDay: number;
+  salaryIsFlexible?: boolean;
+  salaryCreditedMonths?: string[];
+  salaryCreditLogs?: Array<{
+    month: string;
+    creditedDate: string;
+    amount: number;
+  }>;
   currentBankBalance: number;
   monthlySavingsTarget: number;
 }
@@ -271,13 +278,21 @@ export interface IntelligenceData {
     loans: LoanAnalytics[];
   };
   forecasting: {
+    salaryCreditedThisMonth?: boolean;
+    expectedSalaryIncoming?: number;
+    salaryCutoffDay?: number;
+    preSalaryDuesTotal?: number;
+    postSalaryDuesTotal?: number;
+    availableWithExpectedSalary?: number;
     endOfCurrentMonthBalance: number;
     nextMonthBalance: number;
     upcomingDeductions: Array<{
       id: string;
       type: "EMI" | "BILL" | "HOME";
       title: string;
-      dueDay: number;
+      dueDay: number | null;
+      scheduleType?: "FIXED_DATE" | "FLEXIBLE";
+      phase?: "PRE_SALARY" | "POST_SALARY";
       amount: number;
     }>;
     totalUpcomingDeductions: number;
@@ -309,6 +324,10 @@ export interface AssistantResponse {
 
 export interface DashboardSummary {
   currentSalary: number;
+  salaryCreditedThisMonth?: boolean;
+  salaryCreditedDate?: string | null;
+  expectedSalaryIncoming?: number;
+  preSalaryEmiDue?: number;
   currentBankBalance: number;
   monthlySavingsTarget: number;
   totalMonthlyEmi: number;

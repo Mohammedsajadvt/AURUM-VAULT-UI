@@ -69,8 +69,10 @@ export function ForecastSection({
           <p className="mt-2 text-2xl font-bold text-white tabular-nums">
             {formatMoney(forecasting.endOfCurrentMonthBalance, currencySymbol)}
           </p>
-          <p className="mt-1 text-[11px] text-zinc-500">
-            After {formatMoney(forecasting.totalUpcomingDeductions, currencySymbol)} remaining dues
+          <p className="mt-1 text-[11px] text-zinc-500 tabular-nums">
+            {forecasting.salaryCreditedThisMonth
+              ? `After ${formatMoney(forecasting.totalUpcomingDeductions, currencySymbol)} remaining dues`
+              : `Includes +${formatMoney(forecasting.expectedSalaryIncoming ?? 0, currencySymbol)} pending salary`}
           </p>
         </div>
 
@@ -197,7 +199,10 @@ export function ForecastSection({
                 Upcoming EMI & Bill Deductions
               </h3>
               <p className="text-xs text-zinc-400">
-                Unpaid commitments ordered by due day
+                {!forecasting.salaryCreditedThisMonth &&
+                (forecasting.preSalaryDuesTotal ?? 0) > 0
+                  ? `Pre-salary (≤ day ${forecasting.salaryCutoffDay ?? 5}): ${formatMoney(forecasting.preSalaryDuesTotal ?? 0, currencySymbol)} · Post-salary: ${formatMoney(forecasting.postSalaryDuesTotal ?? 0, currencySymbol)}`
+                  : "EMIs fixed-date; Bills & Home flexible"}
               </p>
             </div>
             <span className="text-xs font-semibold text-[#d4af37] tabular-nums">
@@ -217,16 +222,21 @@ export function ForecastSection({
                   className="flex items-center justify-between rounded-xl border border-white/8 bg-[#09090b] px-3.5 py-3 text-xs"
                 >
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded bg-[#d4af37]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#d4af37]">
                         {item.type}
                       </span>
                       <span className="font-medium text-zinc-100">
                         {item.title}
                       </span>
+                      {item.phase === "PRE_SALARY" && (
+                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-zinc-200">
+                          Before Salary
+                        </span>
+                      )}
                     </div>
                     <p className="mt-0.5 text-[11px] text-zinc-500">
-                      Due Day {item.dueDay}
+                      {item.dueDay ? `Fixed Day ${item.dueDay}` : "Flexible (no fixed date)"}
                     </p>
                   </div>
                   <span className="font-semibold text-white tabular-nums">

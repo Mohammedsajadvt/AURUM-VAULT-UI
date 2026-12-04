@@ -166,7 +166,7 @@ export function CommitmentsSection({
       title: billTitle.trim(),
       category: activeBillCategory,
       amount: Number(billAmount),
-      dueDay: Number(billDueDay) || 10,
+      dueDay: billDueDay.trim() ? Math.min(31, Math.max(0, Number(billDueDay) || 0)) : 0,
       autopay,
     });
     setBillTitle("");
@@ -476,7 +476,7 @@ export function CommitmentsSection({
                     </div>
                     <p className="mt-1 flex items-center gap-1 text-xs text-zinc-400">
                       <CalendarClock className="h-3 w-3 text-zinc-500" />
-                      Due day {bill.dueDay}
+                      {bill.dueDay > 0 ? `Due day ${bill.dueDay}` : "Flexible schedule"}
                     </p>
                   </div>
 
@@ -753,14 +753,14 @@ export function CommitmentsSection({
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-                Due Day (1–31)
+                Due Day (optional, 1–31)
               </label>
               <input
                 type="number"
-                min="1"
+                min="0"
                 max="31"
                 autoComplete="off"
-                placeholder="10"
+                placeholder="Flexible"
                 value={billDueDay}
                 onChange={(e) => setBillDueDay(e.target.value)}
                 className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"

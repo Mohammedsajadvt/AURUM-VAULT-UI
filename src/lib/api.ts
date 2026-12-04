@@ -169,6 +169,11 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
+  toggleSalaryCredited: (month: string, adjustBalance = true) =>
+    request<FinanceProfile>(
+      `/profile/toggle-salary-credited?month=${encodeURIComponent(month)}&adjustBalance=${adjustBalance}`,
+      { method: "PATCH" },
+    ),
 
   // Dynamic Categories
   createCategory: (payload: {

@@ -31,7 +31,10 @@ export function ProfileModal({
   const [currentSalary, setCurrentSalary] = useState(
     profile.currentSalary ? String(profile.currentSalary) : "",
   );
-  const [salaryDay, setSalaryDay] = useState(String(profile.salaryDay));
+  const [salaryDay, setSalaryDay] = useState(String(profile.salaryDay || 5));
+  const [salaryIsFlexible, setSalaryIsFlexible] = useState(
+    profile.salaryIsFlexible ?? true,
+  );
   const [currentBankBalance, setCurrentBankBalance] = useState(
     profile.currentBankBalance ? String(profile.currentBankBalance) : "",
   );
@@ -49,7 +52,8 @@ export function ProfileModal({
         currency,
         currencySymbol,
         currentSalary: Number(currentSalary) || 0,
-        salaryDay: Math.min(31, Math.max(1, Number(salaryDay) || 1)),
+        salaryDay: Math.min(31, Math.max(1, Number(salaryDay) || 5)),
+        salaryIsFlexible,
         currentBankBalance: Number(currentBankBalance) || 0,
         monthlySavingsTarget: Number(monthlySavingsTarget) || 0,
       });
@@ -155,7 +159,9 @@ export function ProfileModal({
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-              Salary Credit Day (1–31)
+              {salaryIsFlexible
+                ? "Expected After Day (1–31)"
+                : "Fixed Salary Day (1–31)"}
             </label>
             <input
               type="number"
@@ -168,6 +174,23 @@ export function ProfileModal({
             />
           </div>
         </div>
+
+        <label className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-3 text-xs text-zinc-300">
+          <input
+            type="checkbox"
+            checked={salaryIsFlexible}
+            onChange={(e) => setSalaryIsFlexible(e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-[#d4af37]"
+          />
+          <div>
+            <span className="font-medium text-zinc-100">
+              Flexible salary credit date (after day {salaryDay || 5})
+            </span>
+            <p className="mt-0.5 text-[11px] text-zinc-400">
+              EMIs due on or before day {salaryDay || 5} are checked against your current bank balance; remaining dues calculate against your post-salary balance until you press &ldquo;Mark Credited&rdquo;.
+            </p>
+          </div>
+        </label>
 
         <div className="flex justify-end gap-2.5 pt-2">
           <button

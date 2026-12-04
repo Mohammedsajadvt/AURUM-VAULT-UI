@@ -570,6 +570,11 @@ export function SavingsApp() {
                   setExpenseModalOpen(true);
                 }}
                 onOpenInvoiceModal={() => setInvoiceModalOpen(true)}
+                onToggleSalaryCredited={() =>
+                  runAction("Updating salary credit...", () =>
+                    api.toggleSalaryCredited(activeMonth, true),
+                  )
+                }
                 onToggleEmi={(id) =>
                   runAction("Updating EMI...", () =>
                     api.toggleEmiPaid(id, true),

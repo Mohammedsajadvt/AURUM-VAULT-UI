@@ -39,6 +39,7 @@ interface OverviewSectionProps {
   onEditProfile: () => void;
   onQuickAddExpense: () => void;
   onOpenInvoiceModal: () => void;
+  onToggleSalaryCredited: () => Promise<void>;
   onToggleEmi: (id: string) => Promise<void>;
   onToggleBill: (id: string) => Promise<void>;
   onToggleAllowance: (id: string) => Promise<void>;
@@ -51,6 +52,7 @@ export function OverviewSection({
   onEditProfile,
   onQuickAddExpense,
   onOpenInvoiceModal,
+  onToggleSalaryCredited,
   onToggleEmi,
   onToggleBill,
   onToggleAllowance,
@@ -114,14 +116,33 @@ export function OverviewSection({
   const maxCatAmount = Math.max(...expenseCategories.map((c) => c.amount), 1);
 
   const pendingItems = [
+    ...(summary.currentSalary > 0 && !summary.salaryCreditedThisMonth
+      ? [
+          {
+            id: "salary-credit",
+            type: "SALARY" as const,
+            title: "Monthly Salary Credit",
+            subtitle:
+              profile.salaryIsFlexible !== false
+                ? `Flexible · Expected after day ${profile.salaryDay || 5}`
+                : `Day ${profile.salaryDay || 5} · Add to Bank Balance`,
+            amount: summary.currentSalary,
+            actionLabel: "Mark Credited",
+            isPositive: true,
+            onToggle: onToggleSalaryCredited,
+          },
+        ]
+      : []),
     ...emis
       .filter((e) => e.active && !e.paidCurrentMonth)
       .map((e) => ({
         id: e._id,
         type: "EMI" as const,
         title: e.title,
-        subtitle: `${e.lender || "Loan"} · Day ${e.dueDay}`,
+        subtitle: `${e.lender || "Loan"} · Fixed Day ${e.dueDay}`,
         amount: e.monthlyAmount,
+        actionLabel: "Mark Paid",
+        isPositive: false,
         onToggle: () => onToggleEmi(e._id),
       })),
     ...bills
@@ -130,8 +151,10 @@ export function OverviewSection({
         id: b._id,
         type: "BILL" as const,
         title: b.title,
-        subtitle: `${b.category} · Day ${b.dueDay}`,
+        subtitle: `${b.category} · ${b.dueDay > 0 ? `Day ${b.dueDay}` : "Flexible"}`,
         amount: b.amount,
+        actionLabel: "Mark Paid",
+        isPositive: false,
         onToggle: () => onToggleBill(b._id),
       })),
     ...homeAllowances
@@ -140,7 +163,7 @@ export function OverviewSection({
         id: h._id,
         type: "HOME" as const,
         title: h.recipient,
-        subtitle: `Home Allowance · ${
+        subtitle: `Home Allowance · Flexible · ${
           h.frequency === "BI_MONTHLY"
             ? "Every 2 Months"
             : h.frequency === "EVERY_3_MONTHS"
@@ -152,6 +175,8 @@ export function OverviewSection({
                   : "Monthly"
         }`,
         amount: h.amount,
+        actionLabel: "Mark Paid",
+        isPositive: false,
         onToggle: () => onToggleAllowance(h._id),
       })),
   ];
@@ -205,8 +230,23 @@ export function OverviewSection({
           <p className="mt-3 text-2xl font-bold tracking-tight text-white tabular-nums sm:text-3xl">
             {formatMoney(summary.currentBankBalance, sym)}
           </p>
-          <p className="mt-2 text-xs text-zinc-400">
-            Liquid cash available across accounts
+          <p className="mt-2 text-xs text-zinc-400 tabular-nums">
+            {!summary.salaryCreditedThisMonth && summary.currentSalary > 0 ? (
+              <>
+                After salary:{" "}
+                <span className="text-[#d4af37] font-medium">
+                  {formatMoney(
+                    summary.currentBankBalance + summary.currentSalary,
+                    sym,
+                  )}
+                </span>
+                {(summary.preSalaryEmiDue ?? 0) > 0
+                  ? ` · Pre-salary EMI: ${formatMoney(summary.preSalaryEmiDue ?? 0, sym)}`
+                  : ""}
+              </>
+            ) : (
+              "Liquid cash available across accounts"
+            )}
           </p>
         </div>
 
@@ -229,10 +269,42 @@ export function OverviewSection({
           <p className="mt-3 text-2xl font-bold tracking-tight text-zinc-100 tabular-nums sm:text-3xl">
             {formatMoney(summary.currentSalary, sym)}
           </p>
-          <p className="mt-2 text-xs text-zinc-400">
-            Credited on day{" "}
-            <span className="text-zinc-200">{profile.salaryDay}</span> each month
-          </p>
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-zinc-400">
+              {profile.salaryIsFlexible !== false ? (
+                <>
+                  Flexible · After day{" "}
+                  <span className="text-zinc-200">{profile.salaryDay || 5}</span>
+                </>
+              ) : (
+                <>
+                  Fixed · Day{" "}
+                  <span className="text-zinc-200">{profile.salaryDay || 5}</span>
+                </>
+              )}
+            </p>
+            {summary.currentSalary > 0 && (
+              <button
+                type="button"
+                onClick={() => void onToggleSalaryCredited()}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                  summary.salaryCreditedThisMonth
+                    ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                    : "border border-[#d4af37]/40 bg-[#d4af37]/15 text-[#d4af37] hover:bg-[#d4af37] hover:text-[#09090b]"
+                }`}
+                title={
+                  summary.salaryCreditedThisMonth
+                    ? "Click to undo salary credit for this month"
+                    : "Click when salary arrives to add to Bank Balance"
+                }
+              >
+                <CheckCircle2 className="h-3 w-3" />
+                {summary.salaryCreditedThisMonth
+                  ? `Credited${summary.salaryCreditedDate ? ` (${summary.salaryCreditedDate.slice(5)})` : ""}`
+                  : "Mark Credited"}
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Fixed + Variable Outflow */}
@@ -515,6 +587,7 @@ export function OverviewSection({
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
                       <span className="text-sm font-semibold text-zinc-100 tabular-nums">
+                        {item.isPositive ? "+" : ""}
                         {formatMoney(item.amount, sym)}
                       </span>
                       <button
@@ -522,7 +595,7 @@ export function OverviewSection({
                         onClick={item.onToggle}
                         className="rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/10 px-2.5 py-1 text-[11px] font-semibold text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#09090b]"
                       >
-                        Mark Paid
+                        {item.actionLabel}
                       </button>
                     </div>
                   </div>
