@@ -1,12 +1,16 @@
 "use client";
 
 import {
+  BarChart3,
+  Bot,
   ChevronLeft,
   ChevronRight,
+  Compass,
   CreditCard,
   FileDown,
   Fuel,
   Home,
+  Landmark,
   LayoutDashboard,
   LogOut,
   PiggyBank,
@@ -25,53 +29,94 @@ import {
   getStoredUser,
   UnauthorizedError,
 } from "@/lib/api";
-import type { AuthResponse, AuthUser, DashboardData } from "@/lib/types";
+import type {
+  AuthResponse,
+  AuthUser,
+  DashboardData,
+  IntelligenceData,
+} from "@/lib/types";
+import { AnalyticsSection } from "./AnalyticsSection";
+import { AssistantSection } from "./AssistantSection";
 import { AuthView } from "./AuthView";
 import { CommitmentsSection } from "./CommitmentsSection";
 import { DebtHomeSection } from "./DebtHomeSection";
 import { ExpensesSection } from "./ExpensesSection";
+import { ForecastSection } from "./ForecastSection";
 import { GoalsSection } from "./GoalsSection";
 import { InvoiceModal } from "./InvoiceModal";
-import { OverviewSection } from "./OverviewSection";
+import { NetWorthSection } from "./NetWorthSection";
+import { OverviewSection, type VaultNavTab } from "./OverviewSection";
 import { ProfileModal } from "./ProfileModal";
 
-type NavTab = "overview" | "expenses" | "commitments" | "debt_home" | "goals";
-
 const NAV_ITEMS: Array<{
-  id: NavTab;
+  id: VaultNavTab;
   label: string;
   mobileLabel: string;
+  group: "CORE" | "INTEL";
   icon: typeof LayoutDashboard;
 }> = [
   {
     id: "overview",
     label: "Overview",
     mobileLabel: "Home",
+    group: "CORE",
     icon: LayoutDashboard,
   },
   {
     id: "expenses",
     label: "My Expenses",
     mobileLabel: "Expenses",
+    group: "CORE",
     icon: Fuel,
   },
   {
     id: "commitments",
     label: "EMIs & Bills",
     mobileLabel: "EMI/Bills",
+    group: "CORE",
     icon: CreditCard,
   },
   {
     id: "debt_home",
     label: "Debt & Home",
     mobileLabel: "Debt/Home",
+    group: "CORE",
     icon: Home,
   },
   {
     id: "goals",
     label: "Savings Goals",
     mobileLabel: "Goals",
+    group: "CORE",
     icon: PiggyBank,
+  },
+  {
+    id: "net_worth",
+    label: "Net Worth",
+    mobileLabel: "Net Worth",
+    group: "INTEL",
+    icon: Landmark,
+  },
+  {
+    id: "analytics",
+    label: "Expense Analytics",
+    mobileLabel: "Analytics",
+    group: "INTEL",
+    icon: BarChart3,
+  },
+  {
+    id: "forecast",
+    label: "Forecasting",
+    mobileLabel: "Forecast",
+    group: "INTEL",
+    icon: Compass,
+  },
+  {
+    id: "assistant",
+    label: "AI Assistant",
+    mobileLabel: "AI Chat",
+    group: "INTEL",
+    icon: Bot,
   },
 ];
 
@@ -95,9 +140,10 @@ export function SavingsApp() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<NavTab>("overview");
+  const [activeTab, setActiveTab] = useState<VaultNavTab>("overview");
   const [activeMonth, setActiveMonth] = useState("");
   const [data, setData] = useState<DashboardData | null>(null);
+  const [intelligence, setIntelligence] = useState<IntelligenceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -153,8 +199,12 @@ export function SavingsApp() {
     };
   }, []);
 
-  const fetchMonthData = useCallback((monthToLoad: string) => {
-    return api.getDashboard(monthToLoad);
+  const fetchMonthData = useCallback(async (monthToLoad: string) => {
+    const [dash, intel] = await Promise.all([
+      api.getDashboard(monthToLoad),
+      api.getIntelligence(monthToLoad).catch(() => null),
+    ]);
+    return { dash, intel };
   }, []);
 
   const loadAll = useCallback(async () => {
@@ -163,9 +213,10 @@ export function SavingsApp() {
     setLoading(true);
     setError(null);
     try {
-      const dash = await fetchMonthData(monthToLoad);
+      const { dash, intel } = await fetchMonthData(monthToLoad);
       setActiveMonth(monthToLoad);
       setData(dash);
+      setIntelligence(intel);
     } catch (err) {
       if (err instanceof UnauthorizedError) {
         handleSignOut();
@@ -186,10 +237,11 @@ export function SavingsApp() {
     let cancelled = false;
     const monthToLoad = activeMonth || new Date().toISOString().slice(0, 7);
     fetchMonthData(monthToLoad)
-      .then((dash) => {
+      .then(({ dash, intel }) => {
         if (cancelled) return;
         if (!activeMonth) setActiveMonth(monthToLoad);
         setData(dash);
+        setIntelligence(intel);
         setError(null);
       })
       .catch((err) => {
@@ -218,8 +270,9 @@ export function SavingsApp() {
     try {
       await fn();
       const monthToLoad = activeMonth || new Date().toISOString().slice(0, 7);
-      const dash = await api.getDashboard(monthToLoad);
+      const { dash, intel } = await fetchMonthData(monthToLoad);
       setData(dash);
+      setIntelligence(intel);
     } catch (err) {
       if (err instanceof UnauthorizedError) {
         handleSignOut();
@@ -271,26 +324,56 @@ export function SavingsApp() {
             </div>
           </div>
 
-          <nav className="space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
-                    active
-                      ? "border border-[#d4af37]/30 bg-[#d4af37]/12 text-[#d4af37]"
-                      : "border border-transparent text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {item.label}
-                </button>
-              );
-            })}
+          <nav className="space-y-4">
+            <div className="space-y-1">
+              <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                Core Vault
+              </p>
+              {NAV_ITEMS.filter((i) => i.group === "CORE").map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition ${
+                      active
+                        ? "border border-[#d4af37]/30 bg-[#d4af37]/12 text-[#d4af37]"
+                        : "border border-transparent text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-1">
+              <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-[#d4af37]/80">
+                Intelligence OS
+              </p>
+              {NAV_ITEMS.filter((i) => i.group === "INTEL").map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition ${
+                      active
+                        ? "border border-[#d4af37]/30 bg-[#d4af37]/12 text-[#d4af37]"
+                        : "border border-transparent text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
           </nav>
 
           {data && (
@@ -480,6 +563,7 @@ export function SavingsApp() {
             {activeTab === "overview" && (
               <OverviewSection
                 data={data}
+                intelligence={intelligence}
                 onEditProfile={() => setProfileModalOpen(true)}
                 onQuickAddExpense={() => {
                   setActiveTab("expenses");
@@ -547,6 +631,7 @@ export function SavingsApp() {
                 currencySymbol={data.profile.currencySymbol}
                 user={authUser}
                 vaultName={data.profile.ownerName}
+                debtManager={intelligence?.debtManager}
                 onAddEmi={(payload) =>
                   runAction("Adding EMI...", () => api.createEmi(payload))
                 }
@@ -630,6 +715,7 @@ export function SavingsApp() {
                 currencySymbol={data.profile.currencySymbol}
                 user={authUser}
                 vaultName={data.profile.ownerName}
+                savingsPlanner={intelligence?.savingsPlanner}
                 onAddGoal={(payload) =>
                   runAction("Creating goal...", () => api.createGoal(payload))
                 }
@@ -641,6 +727,62 @@ export function SavingsApp() {
                 onDeleteGoal={(id) =>
                   runAction("Deleting goal...", () => api.deleteGoal(id))
                 }
+              />
+            )}
+
+            {["net_worth", "analytics", "forecast", "assistant"].includes(
+              activeTab,
+            ) &&
+              !intelligence && (
+                <div className="rounded-2xl border border-white/10 bg-[#111114] p-8 text-center space-y-3">
+                  <p className="text-sm font-semibold text-zinc-200">
+                    Intelligence Engine Unavailable
+                  </p>
+                  <p className="text-xs text-zinc-400">
+                    Unable to load intelligence analytics right now. Make sure the backend is running or retry.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void loadAll()}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] px-4 py-2 text-xs font-semibold text-[#09090b]"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Retry Intelligence Sync
+                  </button>
+                </div>
+              )}
+
+            {activeTab === "net_worth" && intelligence && (
+              <NetWorthSection
+                intelligence={intelligence}
+                currencySymbol={data.profile.currencySymbol}
+                onAddAsset={(payload) =>
+                  runAction("Saving asset...", () => api.createAsset(payload))
+                }
+                onDeleteAsset={(id) =>
+                  runAction("Deleting asset...", () => api.deleteAsset(id))
+                }
+              />
+            )}
+
+            {activeTab === "analytics" && intelligence && (
+              <AnalyticsSection
+                intelligence={intelligence}
+                currencySymbol={data.profile.currencySymbol}
+              />
+            )}
+
+            {activeTab === "forecast" && intelligence && (
+              <ForecastSection
+                intelligence={intelligence}
+                currencySymbol={data.profile.currencySymbol}
+              />
+            )}
+
+            {activeTab === "assistant" && intelligence && (
+              <AssistantSection
+                intelligence={intelligence}
+                activeMonth={activeMonth}
               />
             )}
 
@@ -668,7 +810,7 @@ export function SavingsApp() {
 
       {/* Mobile Bottom Navigation */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#0c0c0f]/95 backdrop-blur-lg lg:hidden">
-        <div className="grid grid-cols-5">
+        <div className="flex overflow-x-auto no-scrollbar">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -677,12 +819,12 @@ export function SavingsApp() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition ${
+                className={`flex min-w-[72px] flex-1 flex-col items-center justify-center gap-1 px-2 py-2.5 text-[10px] font-medium transition ${
                   active ? "text-[#d4af37]" : "text-zinc-400"
                 }`}
               >
-                <Icon className="h-4 w-4" />
-                <span>{item.mobileLabel}</span>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="whitespace-nowrap">{item.mobileLabel}</span>
               </button>
             );
           })}

@@ -1,10 +1,21 @@
 "use client";
 
-import { CheckCircle2, FileDown, PiggyBank, Plus, Sparkles, Target, Trash2 } from "lucide-react";
+import {
+  CalendarClock,
+  CheckCircle2,
+  FileDown,
+  Lightbulb,
+  PiggyBank,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { formatMoney } from "@/lib/api";
 import { downloadGoalInvoice } from "@/lib/invoice";
-import type { AuthUser, SavingsGoal } from "@/lib/types";
+import type { AuthUser, IntelligenceData, SavingsGoal } from "@/lib/types";
 import { Modal } from "./Modal";
 
 interface GoalsSectionProps {
@@ -12,6 +23,7 @@ interface GoalsSectionProps {
   currencySymbol: string;
   user: AuthUser;
   vaultName?: string;
+  savingsPlanner?: IntelligenceData["savingsPlanner"];
   onAddGoal: (payload: Partial<SavingsGoal>) => Promise<void>;
   onContributeGoal: (
     id: string,
@@ -26,6 +38,7 @@ export function GoalsSection({
   currencySymbol,
   user,
   vaultName,
+  savingsPlanner,
   onAddGoal,
   onContributeGoal,
   onDeleteGoal,
@@ -41,10 +54,15 @@ export function GoalsSection({
   const [savedAmount, setSavedAmount] = useState("");
   const [targetDate, setTargetDate] = useState("");
   const [priority, setPriority] = useState<"HIGH" | "MEDIUM" | "LOW">("HIGH");
+  const [isEmergencyFund, setIsEmergencyFund] = useState(false);
   const [note, setNote] = useState("");
 
   const totalSaved = goals.reduce((s, g) => s + g.savedAmount, 0);
   const totalTarget = goals.reduce((s, g) => s + g.targetAmount, 0);
+
+  const plannerByGoalId = new Map(
+    (savingsPlanner?.goals ?? []).map((g) => [g.id, g]),
+  );
 
   async function submitGoal(e: React.FormEvent) {
     e.preventDefault();
@@ -55,12 +73,14 @@ export function GoalsSection({
       savedAmount: Number(savedAmount) || 0,
       targetDate,
       priority,
+      isEmergencyFund,
       note: note.trim(),
     });
     setTitle("");
     setTargetAmount("");
     setSavedAmount("");
     setTargetDate("");
+    setIsEmergencyFund(false);
     setNote("");
     setCreateOpen(false);
   }
@@ -107,6 +127,84 @@ export function GoalsSection({
         </button>
       </div>
 
+      {/* Emergency Fund Tracker & Smart Recommendations */}
+      {savingsPlanner && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="rounded-2xl border border-[#d4af37]/30 bg-[#111114] p-5 lg:col-span-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[#d4af37]" />
+                <h3 className="text-sm font-semibold text-white">
+                  Emergency Fund Tracker
+                </h3>
+              </div>
+              <span className="rounded-full bg-[#d4af37]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#d4af37] tabular-nums">
+                {savingsPlanner.liquidCoverageMonths} /{" "}
+                {savingsPlanner.recommendedEmergencyMonths} months
+              </span>
+            </div>
+            <p className="text-xs text-zinc-400 tabular-nums">
+              Safety net:{" "}
+              <strong className="text-zinc-100">
+                {formatMoney(savingsPlanner.totalLiquidSafetyNet, currencySymbol)}
+              </strong>{" "}
+              vs recommended 6-mo target{" "}
+              <strong className="text-zinc-100">
+                {formatMoney(savingsPlanner.emergencyTargetAmount, currencySymbol)}
+              </strong>
+            </p>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-900">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#d4af37]/70 to-[#e5c158] transition-all"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.round(
+                      (savingsPlanner.totalLiquidSafetyNet /
+                        Math.max(1, savingsPlanner.emergencyTargetAmount)) *
+                        100,
+                    ),
+                  )}%`,
+                }}
+              />
+            </div>
+            <p className="text-[11px] text-zinc-500 tabular-nums">
+              Monthly essential baseline:{" "}
+              {formatMoney(savingsPlanner.essentialMonthlyNeed, currencySymbol)}
+              /mo
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 lg:col-span-7 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Lightbulb className="h-4 w-4 text-[#d4af37]" />
+                <h3 className="text-sm font-semibold text-white">
+                  Smart Savings Recommendations
+                </h3>
+              </div>
+              <span className="text-xs text-zinc-400 tabular-nums">
+                Monthly surplus:{" "}
+                <strong className="text-[#d4af37]">
+                  {formatMoney(savingsPlanner.monthlySurplus, currencySymbol)}
+                </strong>
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {savingsPlanner.recommendations.slice(0, 4).map((rec, i) => (
+                <div
+                  key={i}
+                  className="rounded-xl border border-white/8 bg-[#09090b] p-3 text-xs"
+                >
+                  <p className="font-semibold text-zinc-100">{rec.title}</p>
+                  <p className="mt-1 text-[11px] text-zinc-400">{rec.detail}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {goals.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/10 bg-[#111114] p-10 text-center">
           <Target className="mx-auto h-8 w-8 text-[#d4af37]" />
@@ -128,6 +226,7 @@ export function GoalsSection({
             );
             const remaining = Math.max(0, goal.targetAmount - goal.savedAmount);
             const isCompleted = goal.savedAmount >= goal.targetAmount;
+            const plan = plannerByGoalId.get(goal._id);
             return (
               <div
                 key={goal._id}
@@ -181,6 +280,40 @@ export function GoalsSection({
                       style={{ width: `${pct}%` }}
                     />
                   </div>
+
+                  {plan && !isCompleted && (
+                    <div className="mt-3 rounded-xl border border-white/8 bg-[#09090b] p-2.5 text-[11px] text-zinc-300 space-y-1 tabular-nums">
+                      <div className="flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1 text-zinc-400">
+                          <CalendarClock className="h-3 w-3 text-[#d4af37]" />
+                          Est. Completion
+                        </span>
+                        <span className="font-semibold text-[#f5dfa0]">
+                          {plan.predictedCompletionMonth
+                            ? `${plan.predictedCompletionMonth} (${plan.predictedMonthsAtCurrentPace} mo)`
+                            : "Needs positive surplus"}
+                        </span>
+                      </div>
+                      {plan.requiredMonthlyContribution !== null && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-zinc-400">Needed / month</span>
+                          <span className="font-medium text-zinc-200">
+                            {formatMoney(plan.requiredMonthlyContribution, currencySymbol)}
+                            /mo
+                          </span>
+                        </div>
+                      )}
+                      {plan.recommendedMonthlyAllocation > 0 && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-zinc-400">Suggested pace</span>
+                          <span className="font-medium text-[#d4af37]">
+                            {formatMoney(plan.recommendedMonthlyAllocation, currencySymbol)}
+                            /mo
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/8 pt-3.5">
@@ -326,6 +459,16 @@ export function GoalsSection({
               className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
             />
           </div>
+
+          <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-300">
+            <input
+              type="checkbox"
+              checked={isEmergencyFund}
+              onChange={(e) => setIsEmergencyFund(e.target.checked)}
+              className="h-4 w-4 accent-[#d4af37]"
+            />
+            Count this goal toward my Emergency Fund Runway
+          </label>
 
           <div className="flex justify-end gap-2.5 pt-2">
             <button

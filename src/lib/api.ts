@@ -1,4 +1,6 @@
 import type {
+  AssetItem,
+  AssistantResponse,
   AuthResponse,
   AuthUser,
   Bill,
@@ -9,6 +11,7 @@ import type {
   Expense,
   FinanceProfile,
   HomeAllowance,
+  IntelligenceData,
   SavingsGoal,
 } from "./types";
 
@@ -112,7 +115,47 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  forgotPassword: (email: string) =>
+    request<{ message: string }>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+  verifyResetToken: (token: string) =>
+    request<{ valid: boolean }>("/auth/verify-reset-token", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    }),
+  resetPassword: (payload: { token: string; password: string }) =>
+    request<{ message: string }>("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   me: () => request<AuthUser>("/auth/me"),
+
+  // Intelligence Platform
+  getIntelligence: (month: string) =>
+    request<IntelligenceData>(
+      `/intelligence?month=${encodeURIComponent(month)}`,
+    ),
+  askAssistant: (question: string, month?: string) =>
+    request<AssistantResponse>("/assistant/ask", {
+      method: "POST",
+      body: JSON.stringify({ question, month }),
+    }),
+
+  // Assets
+  createAsset: (payload: Partial<AssetItem>) =>
+    request<AssetItem>("/assets", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateAsset: (id: string, payload: Partial<AssetItem>) =>
+    request<AssetItem>(`/assets/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteAsset: (id: string) =>
+    request<{ deleted: boolean }>(`/assets/${id}`, { method: "DELETE" }),
 
   // Dashboard
   getDashboard: (month: string) =>

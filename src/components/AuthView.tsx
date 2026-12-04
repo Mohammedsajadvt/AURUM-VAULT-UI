@@ -26,7 +26,7 @@ const HIGHLIGHTS = [
 ];
 
 export function AuthView({ onSuccess }: AuthViewProps) {
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,16 +34,20 @@ export function AuthView({ onSuccess }: AuthViewProps) {
   const [signupUnlocked, setSignupUnlocked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     api.health().catch(() => undefined);
   }, []);
 
-  function switchMode(nextMode: "signin" | "signup") {
+  function switchMode(nextMode: "signin" | "signup" | "forgot") {
     setMode(nextMode);
     setError(null);
+    setNotice(null);
     setName("");
-    setEmail("");
+    if (nextMode !== "forgot") {
+      setEmail("");
+    }
     setPassword("");
     setShowPassword(false);
     setSignupUnlocked(false);
@@ -52,8 +56,14 @@ export function AuthView({ onSuccess }: AuthViewProps) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     setLoading(true);
     try {
+      if (mode === "forgot") {
+        const res = await api.forgotPassword(email.trim());
+        setNotice(res.message);
+        return;
+      }
       const auth =
         mode === "signup"
           ? await api.signUp({
@@ -129,7 +139,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
               type="button"
               onClick={() => switchMode("signin")}
               className={`flex-1 rounded-lg py-2.5 text-xs font-semibold transition ${
-                mode === "signin"
+                mode === "signin" || mode === "forgot"
                   ? "bg-[#d4af37] text-[#09090b]"
                   : "text-zinc-400 hover:text-zinc-100"
               }`}
@@ -151,18 +161,30 @@ export function AuthView({ onSuccess }: AuthViewProps) {
 
           <div className="mb-5">
             <h3 className="text-xl font-semibold text-white">
-              {mode === "signin" ? "Welcome back" : "Create your savings vault"}
+              {mode === "signin"
+                ? "Welcome back"
+                : mode === "forgot"
+                  ? "Reset your password"
+                  : "Create your savings vault"}
             </h3>
             <p className="mt-1 text-xs text-zinc-400">
               {mode === "signin"
                 ? "Enter your email and password to access your vault."
-                : "Set up your private space for salary, bills, expenses, and goals."}
+                : mode === "forgot"
+                  ? "Enter your registered email to receive a 15-minute reset link."
+                  : "Set up your private space for salary, bills, expenses, and goals."}
             </p>
           </div>
 
           {error && (
             <div className="mb-4 rounded-xl border border-[#d4af37]/40 bg-[#d4af37]/10 px-3.5 py-2.5 text-xs text-[#f5dfa0]">
               {error}
+            </div>
+          )}
+
+          {notice && (
+            <div className="mb-4 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200">
+              {notice}
             </div>
           )}
 
@@ -231,51 +253,64 @@ export function AuthView({ onSuccess }: AuthViewProps) {
               </div>
             </div>
 
-            <div>
-              <label
-                htmlFor={
-                  mode === "signin" ? "signin-password" : "signup-password"
-                }
-                className="mb-1.5 block text-xs font-medium text-zinc-400"
-              >
-                Password {mode === "signup" ? "(min 6 characters)" : ""}
-              </label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                <input
-                  id={mode === "signin" ? "signin-password" : "signup-password"}
-                  name={mode === "signin" ? "password" : "vault_new_secret"}
-                  type={showPassword ? "text" : "password"}
-                  required
-                  minLength={mode === "signup" ? 6 : 1}
-                  autoComplete={
-                    mode === "signin" ? "current-password" : "new-password"
-                  }
-                  data-lpignore={mode === "signup" ? "true" : undefined}
-                  data-form-type={mode === "signup" ? "other" : undefined}
-                  readOnly={mode === "signup" && !signupUnlocked}
-                  onFocus={() => {
-                    if (mode === "signup") setSignupUnlocked(true);
-                  }}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-10 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label="Toggle password visibility"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200"
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
+            {mode !== "forgot" && (
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label
+                    htmlFor={
+                      mode === "signin" ? "signin-password" : "signup-password"
+                    }
+                    className="block text-xs font-medium text-zinc-400"
+                  >
+                    Password {mode === "signup" ? "(min 6 characters)" : ""}
+                  </label>
+                  {mode === "signin" && (
+                    <button
+                      type="button"
+                      onClick={() => switchMode("forgot")}
+                      className="text-xs font-medium text-[#d4af37] hover:underline"
+                    >
+                      Forgot password?
+                    </button>
                   )}
-                </button>
+                </div>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                  <input
+                    id={mode === "signin" ? "signin-password" : "signup-password"}
+                    name={mode === "signin" ? "password" : "vault_new_secret"}
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={mode === "signup" ? 6 : 1}
+                    autoComplete={
+                      mode === "signin" ? "current-password" : "new-password"
+                    }
+                    data-lpignore={mode === "signup" ? "true" : undefined}
+                    data-form-type={mode === "signup" ? "other" : undefined}
+                    readOnly={mode === "signup" && !signupUnlocked}
+                    onFocus={() => {
+                      if (mode === "signup") setSignupUnlocked(true);
+                    }}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-10 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label="Toggle password visibility"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             <button
               type="submit"
@@ -285,11 +320,25 @@ export function AuthView({ onSuccess }: AuthViewProps) {
               {loading
                 ? mode === "signup"
                   ? "Creating Vault..."
-                  : "Signing In..."
+                  : mode === "forgot"
+                    ? "Sending Reset Link..."
+                    : "Signing In..."
                 : mode === "signup"
                   ? "Create Account & Enter Vault"
-                  : "Sign In to Vault"}
+                  : mode === "forgot"
+                    ? "Send Password Reset Link"
+                    : "Sign In to Vault"}
             </button>
+
+            {mode === "forgot" && (
+              <button
+                type="button"
+                onClick={() => switchMode("signin")}
+                className="w-full rounded-xl border border-white/10 py-2.5 text-xs font-medium text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+              >
+                Back to Sign In
+              </button>
+            )}
           </form>
         </div>
       </div>

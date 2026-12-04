@@ -1,10 +1,12 @@
 "use client";
 
 import {
+  Calculator,
   CalendarClock,
   Check,
   CreditCard,
   FileDown,
+  History,
   Plus,
   Receipt,
   SlidersHorizontal,
@@ -13,7 +15,14 @@ import {
 import { useMemo, useState } from "react";
 import { formatMoney } from "@/lib/api";
 import { downloadBillInvoice, downloadEmiInvoice } from "@/lib/invoice";
-import type { AuthUser, Bill, CategoryItem, Emi } from "@/lib/types";
+import type {
+  AuthUser,
+  Bill,
+  CategoryItem,
+  Emi,
+  IntelligenceData,
+  LoanAnalytics,
+} from "@/lib/types";
 import { ManageCategoriesModal } from "./ManageCategoriesModal";
 import { Modal } from "./Modal";
 
@@ -24,6 +33,7 @@ interface CommitmentsSectionProps {
   currencySymbol: string;
   user: AuthUser;
   vaultName?: string;
+  debtManager?: IntelligenceData["debtManager"];
   onAddEmi: (payload: Partial<Emi>) => Promise<void>;
   onToggleEmi: (id: string, adjustBalance: boolean) => Promise<void>;
   onDeleteEmi: (id: string) => Promise<void>;
@@ -43,6 +53,29 @@ interface CommitmentsSectionProps {
   onDeleteCategory: (id: string) => Promise<void>;
 }
 
+function simulateCustomPayoff(
+  principal: number,
+  monthlyPayment: number,
+  annualRate: number,
+): { months: number; totalInterest: number } {
+  if (principal <= 0 || monthlyPayment <= 0) return { months: 0, totalInterest: 0 };
+  const r = annualRate / 1200;
+  if (r <= 0) {
+    return { months: Math.ceil(principal / monthlyPayment), totalInterest: 0 };
+  }
+  let balance = principal;
+  let totalInterest = 0;
+  let months = 0;
+  while (balance > 0.5 && months < 360) {
+    const interest = balance * r;
+    if (monthlyPayment <= interest) return { months: 360, totalInterest: Math.round(totalInterest) };
+    balance -= Math.min(balance, monthlyPayment - interest);
+    totalInterest += interest;
+    months += 1;
+  }
+  return { months, totalInterest: Math.round(totalInterest) };
+}
+
 export function CommitmentsSection({
   emis,
   bills,
@@ -50,6 +83,7 @@ export function CommitmentsSection({
   currencySymbol,
   user,
   vaultName,
+  debtManager,
   onAddEmi,
   onToggleEmi,
   onDeleteEmi,
@@ -69,6 +103,9 @@ export function CommitmentsSection({
   const [emiModalOpen, setEmiModalOpen] = useState(false);
   const [billModalOpen, setBillModalOpen] = useState(false);
   const [manageBillCatsOpen, setManageBillCatsOpen] = useState(false);
+  const [simulatorLoan, setSimulatorLoan] = useState<LoanAnalytics | null>(null);
+  const [extraMonthly, setExtraMonthly] = useState("2000");
+  const [historyEmiId, setHistoryEmiId] = useState<string | null>(null);
 
   // EMI form
   const [emiTitle, setEmiTitle] = useState("");
@@ -77,6 +114,13 @@ export function CommitmentsSection({
   const [totalMonths, setTotalMonths] = useState("");
   const [remainingMonths, setRemainingMonths] = useState("");
   const [emiDueDay, setEmiDueDay] = useState("");
+  const [interestRateAnnual, setInterestRateAnnual] = useState("");
+  const [principalAmount, setPrincipalAmount] = useState("");
+
+  const loanById = useMemo(
+    () => new Map((debtManager?.loans ?? []).map((l) => [l.id, l])),
+    [debtManager],
+  );
 
   // Bill form
   const [billTitle, setBillTitle] = useState("");
@@ -101,6 +145,8 @@ export function CommitmentsSection({
       totalMonths: Number(totalMonths) || 12,
       remainingMonths: Number(remainingMonths) || Number(totalMonths) || 12,
       dueDay: Number(emiDueDay) || 5,
+      interestRateAnnual: Number(interestRateAnnual) || 0,
+      principalAmount: Number(principalAmount) || 0,
     });
     setEmiTitle("");
     setLender("");
@@ -108,6 +154,8 @@ export function CommitmentsSection({
     setTotalMonths("");
     setRemainingMonths("");
     setEmiDueDay("");
+    setInterestRateAnnual("");
+    setPrincipalAmount("");
     setEmiModalOpen(false);
   }
 
@@ -131,11 +179,24 @@ export function CommitmentsSection({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#111114] px-5 py-3.5">
-        <div className="text-xs text-zinc-400">
-          Combined Monthly Fixed Commitments:{" "}
-          <strong className="text-sm text-[#d4af37] tabular-nums">
-            {formatMoney(totalEmi + totalBills, currencySymbol)}
-          </strong>
+        <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400">
+          <span>
+            Combined Monthly Fixed Commitments:{" "}
+            <strong className="text-sm text-[#d4af37] tabular-nums">
+              {formatMoney(totalEmi + totalBills, currencySymbol)}
+            </strong>
+          </span>
+          {debtManager && debtManager.totalLoanOutstanding > 0 && (
+            <span>
+              Total Loan Principal Left:{" "}
+              <strong className="text-sm text-zinc-100 tabular-nums">
+                {formatMoney(debtManager.totalLoanOutstanding, currencySymbol)}
+              </strong>{" "}
+              <span className="text-zinc-500">
+                (DTI {debtManager.debtToIncomePercent}%)
+              </span>
+            </span>
+          )}
         </div>
         <label className="flex items-center gap-2 text-xs text-zinc-300">
           <input
@@ -190,6 +251,9 @@ export function CommitmentsSection({
                   100,
                   Math.round((completed / Math.max(1, emi.totalMonths)) * 100),
                 );
+                const loanMeta = loanById.get(emi._id);
+                const history = emi.paymentHistory ?? [];
+                const showHistory = historyEmiId === emi._id;
                 return (
                   <div
                     key={emi._id}
@@ -210,12 +274,20 @@ export function CommitmentsSection({
                         <p className="mt-0.5 text-xs text-zinc-400">
                           {emi.lender || "Lender"} · Due day {emi.dueDay} ·{" "}
                           {emi.remainingMonths} of {emi.totalMonths} months left
+                          {loanMeta?.predictedCompletionMonth
+                            ? ` · Ends ${loanMeta.predictedCompletionMonth}`
+                            : ""}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
                         <p className="text-sm font-bold text-zinc-100 tabular-nums">
                           {formatMoney(emi.monthlyAmount, currencySymbol)}/mo
                         </p>
+                        {loanMeta && (
+                          <p className="text-[10px] text-zinc-500 tabular-nums">
+                            Bal: {formatMoney(loanMeta.estimatedPrincipalLeft, currencySymbol)}
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -225,6 +297,71 @@ export function CommitmentsSection({
                         style={{ width: `${progressPct}%` }}
                       />
                     </div>
+
+                    {loanMeta && (
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 tabular-nums">
+                        <span>
+                          Principal {loanMeta.principalSharePercent}% · Interest{" "}
+                          {loanMeta.interestSharePercent}%
+                          {loanMeta.interestRateAnnual > 0
+                            ? ` (${loanMeta.interestRateAnnual}% p.a.)`
+                            : ""}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSimulatorLoan(loanMeta);
+                              setExtraMonthly(
+                                String(loanMeta.earlyRepaymentScenarios[1]?.extraMonthly ?? 2000),
+                              );
+                            }}
+                            className="inline-flex items-center gap-1 text-[#d4af37] hover:underline"
+                          >
+                            <Calculator className="h-3 w-3" />
+                            Foreclosure / Prepay
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setHistoryEmiId(showHistory ? null : emi._id)
+                            }
+                            className="inline-flex items-center gap-1 text-zinc-300 hover:text-white"
+                          >
+                            <History className="h-3 w-3" />
+                            History ({history.length})
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {showHistory && (
+                      <div className="mt-2.5 rounded-lg border border-white/8 bg-[#111114] p-2.5 text-[11px]">
+                        {history.length === 0 ? (
+                          <p className="text-zinc-500">
+                            No recorded EMI payments yet — mark paid to log history.
+                          </p>
+                        ) : (
+                          <div className="max-h-28 space-y-1 overflow-y-auto tabular-nums">
+                            {[...history].reverse().map((h, idx) => (
+                              <div
+                                key={`${h.month}-${idx}`}
+                                className="flex items-center justify-between text-zinc-300"
+                              >
+                                <span>
+                                  {h.date} ({h.month})
+                                </span>
+                                <span>
+                                  {formatMoney(h.amount, currencySymbol)} · P:{" "}
+                                  {formatMoney(h.principalPaid, currencySymbol)} / I:{" "}
+                                  {formatMoney(h.interestPaid, currencySymbol)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     <div className="mt-3 flex items-center justify-between gap-2">
                       <span className="text-[11px] text-zinc-500 tabular-nums">
@@ -477,20 +614,53 @@ export function CommitmentsSection({
             </div>
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-              Due Day of Month (1–31)
-            </label>
-            <input
-              type="number"
-              min="1"
-              max="31"
-              autoComplete="off"
-              placeholder="5"
-              value={emiDueDay}
-              onChange={(e) => setEmiDueDay(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
-            />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Due Day (1–31)
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="31"
+                autoComplete="off"
+                placeholder="5"
+                value={emiDueDay}
+                onChange={(e) => setEmiDueDay(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Interest Rate (% p.a.)
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="0.1"
+                autoComplete="off"
+                placeholder="10.5"
+                value={interestRateAnnual}
+                onChange={(e) => setInterestRateAnnual(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Original Loan ({currencySymbol})
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                autoComplete="off"
+                placeholder="150000"
+                value={principalAmount}
+                onChange={(e) => setPrincipalAmount(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+              />
+            </div>
           </div>
 
           <div className="flex justify-end gap-2.5 pt-2">
@@ -636,6 +806,96 @@ export function CommitmentsSection({
         onUpdate={onUpdateCategory}
         onDelete={onDeleteCategory}
       />
+
+      {/* Foreclosure & Early Repayment Simulator Modal */}
+      <Modal
+        open={Boolean(simulatorLoan)}
+        onClose={() => setSimulatorLoan(null)}
+        title={`Foreclosure & Prepayment — ${simulatorLoan?.title ?? ""}`}
+        subtitle="Compare early repayment scenarios and full foreclosure cost."
+      >
+        {simulatorLoan && (() => {
+          const base = simulateCustomPayoff(
+            simulatorLoan.estimatedPrincipalLeft,
+            simulatorLoan.monthlyAmount,
+            simulatorLoan.interestRateAnnual,
+          );
+          const customExtra = Math.max(0, Number(extraMonthly) || 0);
+          const customSim = simulateCustomPayoff(
+            simulatorLoan.estimatedPrincipalLeft,
+            simulatorLoan.monthlyAmount + customExtra,
+            simulatorLoan.interestRateAnnual,
+          );
+          const monthsSaved = Math.max(0, base.months - customSim.months);
+          const interestSaved = Math.max(
+            0,
+            base.totalInterest - customSim.totalInterest,
+          );
+
+          return (
+            <div className="space-y-4 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-white/8 bg-[#09090b] p-3">
+                  <p className="text-zinc-400">Foreclosure Principal</p>
+                  <p className="mt-1 text-base font-bold text-[#d4af37] tabular-nums">
+                    {formatMoney(simulatorLoan.estimatedPrincipalLeft, currencySymbol)}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-white/8 bg-[#09090b] p-3">
+                  <p className="text-zinc-400">Est. Remaining Interest</p>
+                  <p className="mt-1 text-base font-bold text-white tabular-nums">
+                    {formatMoney(simulatorLoan.estimatedInterestLeft, currencySymbol)}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block font-medium text-zinc-400">
+                  Extra Monthly Payment ({currencySymbol})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={extraMonthly}
+                  onChange={(e) => setExtraMonthly(e.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                />
+                <div className="mt-2 rounded-xl border border-[#d4af37]/30 bg-[#d4af37]/10 p-3 text-[#f5dfa0] tabular-nums">
+                  Paying{" "}
+                  <strong>
+                    {formatMoney(
+                      simulatorLoan.monthlyAmount + customExtra,
+                      currencySymbol,
+                    )}
+                    /mo
+                  </strong>{" "}
+                  clears the loan in <strong>{customSim.months} months</strong>{" "}
+                  (saves <strong>{monthsSaved} months</strong> &{" "}
+                  <strong>{formatMoney(interestSaved, currencySymbol)}</strong>{" "}
+                  interest).
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="font-semibold text-zinc-300">Preset Scenarios</p>
+                {simulatorLoan.earlyRepaymentScenarios.map((sc) => (
+                  <div
+                    key={sc.label}
+                    className="flex items-center justify-between rounded-xl border border-white/8 bg-[#09090b] px-3 py-2 tabular-nums"
+                  >
+                    <span className="text-zinc-200">{sc.label}</span>
+                    <span className="text-zinc-400">
+                      {sc.newMonthsToPayoff} mo · ends {sc.completionMonth}
+                      {sc.monthsSaved > 0 ? ` (−${sc.monthsSaved} mo)` : ""}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
     </div>
   );
 }
