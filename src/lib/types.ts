@@ -108,6 +108,7 @@ export interface Expense {
   date: string;
   month: string;
   paymentMethod: PaymentMethod;
+  deductedFromBalance?: boolean;
   note: string;
 }
 

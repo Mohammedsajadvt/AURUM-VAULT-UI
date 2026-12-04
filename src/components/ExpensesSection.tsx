@@ -125,7 +125,10 @@ export function ExpensesSection({
   }
 
   async function handlePreset(preset: CategoryItem) {
-    const today = `${activeMonth}-${String(new Date().getDate()).padStart(2, "0")}`;
+    const [yr, mo] = activeMonth.split("-").map(Number);
+    const maxDays = yr && mo ? new Date(yr, mo, 0).getDate() : 28;
+    const clampedDay = Math.min(new Date().getDate(), maxDays);
+    const today = `${activeMonth}-${String(clampedDay).padStart(2, "0")}`;
     await onAddExpense({
       title: preset.name,
       category: preset.name,
@@ -279,6 +282,7 @@ export function ExpensesSection({
                       </p>
                       <p className="mt-0.5 text-[11px] text-zinc-400">
                         {item.category} · {item.date} · {item.paymentMethod}
+                        {item.deductedFromBalance !== false ? " · Bank synced" : ""}
                         {item.note ? ` · ${item.note}` : ""}
                       </p>
                     </div>

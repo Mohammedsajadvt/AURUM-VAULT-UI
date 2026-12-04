@@ -253,7 +253,9 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   deleteExpense: (id: string) =>
-    request<{ deleted: boolean }>(`/expenses/${id}`, { method: "DELETE" }),
+    request<{ deleted: boolean; refundedAmount?: number }>(`/expenses/${id}`, {
+      method: "DELETE",
+    }),
 
   // Savings Goals
   createGoal: (payload: Partial<SavingsGoal>) =>
