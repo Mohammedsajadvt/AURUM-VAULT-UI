@@ -4,12 +4,17 @@ import type {
   AuthResponse,
   AuthUser,
   Bill,
+  BudgetSummaryData,
   CategoryItem,
   DashboardData,
   Debt,
   Emi,
   Expense,
   FinanceProfile,
+  HobbyCategory,
+  HobbyItem,
+  HobbySearchResult,
+  HobbyStatus,
   HomeAllowance,
   IntelligenceData,
   SavingsGoal,
@@ -270,6 +275,92 @@ export const api = {
     }),
   deleteGoal: (id: string) =>
     request<{ deleted: boolean }>(`/goals/${id}`, { method: "DELETE" }),
+
+  // Hobby Tracker & Live Web Search
+  searchHobbies: (q: string, category: HobbyCategory = "MOVIE") =>
+    request<HobbySearchResult[]>(
+      `/hobbies/search?q=${encodeURIComponent(q)}&category=${encodeURIComponent(category)}`,
+    ),
+  listHobbies: (category?: HobbyCategory, status?: HobbyStatus) => {
+    const params = new URLSearchParams();
+    if (category) params.set("category", category);
+    if (status) params.set("status", status);
+    const qs = params.toString();
+    return request<HobbyItem[]>(`/hobbies${qs ? `?${qs}` : ""}`);
+  },
+  createHobby: (payload: Partial<HobbyItem>) =>
+    request<HobbyItem>("/hobbies", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateHobby: (id: string, payload: Partial<HobbyItem>) =>
+    request<HobbyItem>(`/hobbies/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteHobby: (id: string) =>
+    request<{ deleted: boolean }>(`/hobbies/${id}`, { method: "DELETE" }),
+
+  // Advanced Budgeting
+  getBudgetSummary: (month: string) =>
+    request<BudgetSummaryData>(`/budgets?month=${encodeURIComponent(month)}`),
+  upsertBudget: (
+    payload: {
+      monthlyBudget?: number;
+      yearlyBudget?: number;
+      rolloverEnabled?: boolean;
+      rolloverStartMonth?: string;
+      alertThresholdPercent?: number;
+      savingsTargetPercent?: number;
+      categoryLimits?: Array<{
+        category: string;
+        monthlyLimit: number;
+        rolloverEnabled?: boolean;
+      }>;
+    },
+    month?: string,
+  ) =>
+    request<BudgetSummaryData>(
+      `/budgets${month ? `?month=${encodeURIComponent(month)}` : ""}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      },
+    ),
+  setCategoryLimit: (
+    payload: {
+      category: string;
+      monthlyLimit: number;
+      rolloverEnabled?: boolean;
+    },
+    month?: string,
+  ) =>
+    request<BudgetSummaryData>(
+      `/budgets/category-limit${month ? `?month=${encodeURIComponent(month)}` : ""}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      },
+    ),
+  setMonthlyBudgetOverride: (month: string, monthlyBudget: number) =>
+    request<BudgetSummaryData>("/budgets/override", {
+      method: "PUT",
+      body: JSON.stringify({ month, monthlyBudget }),
+    }),
+  clearMonthlyBudgetOverride: (month: string) =>
+    request<BudgetSummaryData>(
+      `/budgets/override/${encodeURIComponent(month)}`,
+      {
+        method: "DELETE",
+      },
+    ),
+  applyRecommendedBudget: (month: string, includeCategories = true) =>
+    request<BudgetSummaryData>(
+      `/budgets/apply-recommended?month=${encodeURIComponent(month)}&includeCategories=${includeCategories}`,
+      {
+        method: "POST",
+      },
+    ),
 };
 
 export function formatMoney(amount: number, symbol = "₹"): string {

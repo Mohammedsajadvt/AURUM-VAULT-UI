@@ -5,6 +5,7 @@ import {
   Bot,
   ChevronLeft,
   ChevronRight,
+  Clapperboard,
   Compass,
   CreditCard,
   FileDown,
@@ -18,6 +19,7 @@ import {
   RefreshCw,
   RotateCcw,
   Settings,
+  Target,
   User,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -32,17 +34,20 @@ import {
 import type {
   AuthResponse,
   AuthUser,
+  BudgetSummaryData,
   DashboardData,
   IntelligenceData,
 } from "@/lib/types";
 import { AnalyticsSection } from "./AnalyticsSection";
 import { AssistantSection } from "./AssistantSection";
 import { AuthView } from "./AuthView";
+import { BudgetsSection } from "./BudgetsSection";
 import { CommitmentsSection } from "./CommitmentsSection";
 import { DebtHomeSection } from "./DebtHomeSection";
 import { ExpensesSection } from "./ExpensesSection";
 import { ForecastSection } from "./ForecastSection";
 import { GoalsSection } from "./GoalsSection";
+import { HobbyTrackerSection } from "./HobbyTrackerSection";
 import { InvoiceModal } from "./InvoiceModal";
 import { NetWorthSection } from "./NetWorthSection";
 import { OverviewSection, type VaultNavTab } from "./OverviewSection";
@@ -70,6 +75,13 @@ const NAV_ITEMS: Array<{
     icon: Fuel,
   },
   {
+    id: "budgets",
+    label: "Budgets & Limits",
+    mobileLabel: "Budgets",
+    group: "CORE",
+    icon: Target,
+  },
+  {
     id: "commitments",
     label: "EMIs & Bills",
     mobileLabel: "EMI/Bills",
@@ -89,6 +101,13 @@ const NAV_ITEMS: Array<{
     mobileLabel: "Goals",
     group: "CORE",
     icon: PiggyBank,
+  },
+  {
+    id: "hobby",
+    label: "Hobby Tracker",
+    mobileLabel: "Hobbies",
+    group: "CORE",
+    icon: Clapperboard,
   },
   {
     id: "net_worth",
@@ -144,6 +163,7 @@ export function SavingsApp() {
   const [activeMonth, setActiveMonth] = useState("");
   const [data, setData] = useState<DashboardData | null>(null);
   const [intelligence, setIntelligence] = useState<IntelligenceData | null>(null);
+  const [budget, setBudget] = useState<BudgetSummaryData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -155,6 +175,8 @@ export function SavingsApp() {
     clearAuthSession();
     setAuthUser(null);
     setData(null);
+    setIntelligence(null);
+    setBudget(null);
     setError(null);
   }, []);
 
@@ -200,11 +222,12 @@ export function SavingsApp() {
   }, []);
 
   const fetchMonthData = useCallback(async (monthToLoad: string) => {
-    const [dash, intel] = await Promise.all([
+    const [dash, intel, budgetSummary] = await Promise.all([
       api.getDashboard(monthToLoad),
       api.getIntelligence(monthToLoad).catch(() => null),
+      api.getBudgetSummary(monthToLoad).catch(() => null),
     ]);
-    return { dash, intel };
+    return { dash, intel, budgetSummary };
   }, []);
 
   const loadAll = useCallback(async () => {
@@ -213,10 +236,11 @@ export function SavingsApp() {
     setLoading(true);
     setError(null);
     try {
-      const { dash, intel } = await fetchMonthData(monthToLoad);
+      const { dash, intel, budgetSummary } = await fetchMonthData(monthToLoad);
       setActiveMonth(monthToLoad);
       setData(dash);
       setIntelligence(intel);
+      setBudget(budgetSummary);
     } catch (err) {
       if (err instanceof UnauthorizedError) {
         handleSignOut();
@@ -237,11 +261,12 @@ export function SavingsApp() {
     let cancelled = false;
     const monthToLoad = activeMonth || new Date().toISOString().slice(0, 7);
     fetchMonthData(monthToLoad)
-      .then(({ dash, intel }) => {
+      .then(({ dash, intel, budgetSummary }) => {
         if (cancelled) return;
         if (!activeMonth) setActiveMonth(monthToLoad);
         setData(dash);
         setIntelligence(intel);
+        setBudget(budgetSummary);
         setError(null);
       })
       .catch((err) => {
@@ -270,9 +295,10 @@ export function SavingsApp() {
     try {
       await fn();
       const monthToLoad = activeMonth || new Date().toISOString().slice(0, 7);
-      const { dash, intel } = await fetchMonthData(monthToLoad);
+      const { dash, intel, budgetSummary } = await fetchMonthData(monthToLoad);
       setData(dash);
       setIntelligence(intel);
+      setBudget(budgetSummary);
     } catch (err) {
       if (err instanceof UnauthorizedError) {
         handleSignOut();
@@ -337,14 +363,23 @@ export function SavingsApp() {
                     key={item.id}
                     type="button"
                     onClick={() => setActiveTab(item.id)}
-                    className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition ${
                       active
                         ? "border border-[#d4af37]/30 bg-[#d4af37]/12 text-[#d4af37]"
                         : "border border-transparent text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
                     }`}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    {item.label}
+                    <span className="flex items-center gap-3">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {item.label}
+                    </span>
+                    {item.id === "budgets" &&
+                      budget &&
+                      budget.notifications.length > 0 && (
+                        <span className="rounded-full bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300 tabular-nums">
+                          {budget.notifications.length}
+                        </span>
+                      )}
                   </button>
                 );
               })}
@@ -362,14 +397,23 @@ export function SavingsApp() {
                     key={item.id}
                     type="button"
                     onClick={() => setActiveTab(item.id)}
-                    className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition ${
                       active
                         ? "border border-[#d4af37]/30 bg-[#d4af37]/12 text-[#d4af37]"
                         : "border border-transparent text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
                     }`}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    {item.label}
+                    <span className="flex items-center gap-3">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {item.label}
+                    </span>
+                    {item.id === "budgets" &&
+                      budget &&
+                      budget.notifications.length > 0 && (
+                        <span className="rounded-full bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300 tabular-nums">
+                          {budget.notifications.length}
+                        </span>
+                      )}
                   </button>
                 );
               })}
@@ -564,6 +608,7 @@ export function SavingsApp() {
               <OverviewSection
                 data={data}
                 intelligence={intelligence}
+                budget={budget}
                 onEditProfile={() => setProfileModalOpen(true)}
                 onQuickAddExpense={() => {
                   setActiveTab("expenses");
@@ -598,6 +643,7 @@ export function SavingsApp() {
               <ExpensesSection
                 expenses={data.expenses}
                 categories={data.categories}
+                budget={budget}
                 currencySymbol={data.profile.currencySymbol}
                 activeMonth={activeMonth}
                 externalModalOpen={expenseModalOpen}
@@ -627,6 +673,60 @@ export function SavingsApp() {
                 }
               />
             )}
+
+            {activeTab === "budgets" &&
+              (budget ? (
+                <BudgetsSection
+                  budget={budget}
+                  currencySymbol={data.profile.currencySymbol}
+                  activeMonth={activeMonth}
+                  onUpsertBudget={(payload) =>
+                    runAction("Updating budgets...", () =>
+                      api.upsertBudget(payload, activeMonth),
+                    )
+                  }
+                  onSetCategoryLimit={(payload) =>
+                    runAction("Saving category limit...", () =>
+                      api.setCategoryLimit(payload, activeMonth),
+                    )
+                  }
+                  onSetMonthlyOverride={(month, amount) =>
+                    runAction("Saving monthly override...", () =>
+                      api.setMonthlyBudgetOverride(month, amount),
+                    )
+                  }
+                  onClearMonthlyOverride={(month) =>
+                    runAction("Clearing monthly override...", () =>
+                      api.clearMonthlyBudgetOverride(month),
+                    )
+                  }
+                  onApplyRecommended={(includeCategories) =>
+                    runAction("Applying recommended budget...", () =>
+                      api.applyRecommendedBudget(
+                        activeMonth,
+                        includeCategories,
+                      ),
+                    )
+                  }
+                />
+              ) : (
+                <div className="rounded-2xl border border-white/10 bg-[#111114] p-8 text-center space-y-3">
+                  <p className="text-sm font-semibold text-zinc-200">
+                    Budget Engine Unavailable
+                  </p>
+                  <p className="text-xs text-zinc-400">
+                    Unable to load advanced budgeting data right now. Make sure the backend is running or retry.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void loadAll()}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] px-4 py-2 text-xs font-semibold text-[#09090b]"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Retry Budget Sync
+                  </button>
+                </div>
+              ))}
 
             {activeTab === "commitments" && (
               <CommitmentsSection
@@ -732,6 +832,12 @@ export function SavingsApp() {
                 onDeleteGoal={(id) =>
                   runAction("Deleting goal...", () => api.deleteGoal(id))
                 }
+              />
+            )}
+
+            {activeTab === "hobby" && (
+              <HobbyTrackerSection
+                currencySymbol={data.profile.currencySymbol}
               />
             )}
 

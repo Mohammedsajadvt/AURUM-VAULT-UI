@@ -323,6 +323,42 @@ export interface AssistantResponse {
   generatedAt: string;
 }
 
+export type HobbyCategory =
+  | "MOVIE"
+  | "TRAVEL"
+  | "SERIES"
+  | "BOOK"
+  | "GAME"
+  | "OTHER";
+
+export type HobbyStatus = "COMPLETED" | "IN_PROGRESS" | "WISHLIST";
+
+export interface HobbyItem {
+  _id: string;
+  title: string;
+  category: HobbyCategory;
+  status: HobbyStatus;
+  imageUrl: string;
+  subtitle: string;
+  date: string;
+  rating: number;
+  spentAmount: number;
+  sourceUrl: string;
+  note: string;
+}
+
+export interface HobbySearchResult {
+  id: string;
+  title: string;
+  subtitle: string;
+  category: HobbyCategory;
+  imageUrl: string;
+  summary: string;
+  sourceUrl: string;
+  googleSearchUrl: string;
+  source: string;
+}
+
 export interface DashboardSummary {
   currentSalary: number;
   salaryCreditedThisMonth?: boolean;
@@ -362,4 +398,149 @@ export interface DashboardData {
   expenses: Expense[];
   savingsGoals: SavingsGoal[];
   summary: DashboardSummary;
+}
+
+export interface BudgetCategoryComparison {
+  category: string;
+  icon: string;
+  baseLimit: number;
+  rolloverAmount: number;
+  effectiveLimit: number;
+  rolloverEnabled: boolean;
+  actualSpent: number;
+  previousMonthSpent: number;
+  remaining: number;
+  utilizationPercent: number;
+  yearlyLimit: number;
+  yearlySpent: number;
+  status: "NO_LIMIT" | "ON_TRACK" | "NEAR_LIMIT" | "OVER_BUDGET";
+}
+
+export interface BudgetNotification {
+  id: string;
+  scope: "MONTHLY" | "YEARLY" | "CATEGORY" | "DAILY" | "SAVINGS";
+  severity: "CRITICAL" | "WARNING" | "INFO";
+  title: string;
+  message: string;
+  category?: string;
+  budgetAmount: number;
+  actualAmount: number;
+  overByAmount: number;
+  utilizationPercent: number;
+}
+
+export interface YearlyMonthBreakdown {
+  month: string;
+  label: string;
+  budget: number;
+  actual: number;
+  variance: number;
+  utilizationPercent: number;
+  isOverride: boolean;
+}
+
+export interface BudgetSummaryData {
+  month: string;
+  year: string;
+  config: {
+    monthlyBudget: number;
+    yearlyBudget: number;
+    rolloverEnabled: boolean;
+    rolloverStartMonth: string;
+    alertThresholdPercent: number;
+    savingsTargetPercent: number;
+    hasMonthOverride: boolean;
+    monthOverrideAmount: number | null;
+    monthlyOverrides: Array<{ month: string; monthlyBudget: number }>;
+    categoryLimits: Array<{
+      category: string;
+      monthlyLimit: number;
+      rolloverEnabled: boolean;
+    }>;
+  };
+  monthly: {
+    baseBudget: number;
+    rolloverAmount: number;
+    effectiveBudget: number;
+    actualSpent: number;
+    remaining: number;
+    variance: number;
+    utilizationPercent: number;
+    status: "UNSET" | "ON_TRACK" | "NEAR_LIMIT" | "OVER_BUDGET";
+    previousMonth: string;
+    previousMonthBudget: number;
+    previousMonthSpent: number;
+    allocatedCategoryTotal: number;
+    unallocatedBudget: number;
+  };
+  yearly: {
+    year: string;
+    configuredYearlyBudget: number;
+    effectiveYearlyBudget: number;
+    isCustomYearly: boolean;
+    actualSpentYtd: number;
+    remaining: number;
+    variance: number;
+    utilizationPercent: number;
+    projectedYearEndSpend: number;
+    monthsWithData: number;
+    status: "UNSET" | "ON_TRACK" | "NEAR_LIMIT" | "OVER_BUDGET";
+    monthlyBreakdown: YearlyMonthBreakdown[];
+  };
+  dailyAllowance: {
+    daysInMonth: number;
+    daysElapsed: number;
+    remainingDaysInMonth: number;
+    dailyBaseAllowance: number;
+    dailyAllowanceForToday: number;
+    safeDailyAllowance: number;
+    spentToday: number;
+    todayRemaining: number;
+    expectedSpendToDate: number;
+    paceDelta: number;
+    paceStatus: "UNSET" | "AHEAD" | "ON_PACE" | "OVER_PACE";
+  };
+  categories: BudgetCategoryComparison[];
+  notifications: BudgetNotification[];
+  recommendation: {
+    monthlyIncome: number;
+    fixedCommitments: number;
+    disposableAfterFixed: number;
+    recommendedSavingsAmount: number;
+    recommendedMonthlyBudget: number;
+    recommendedYearlyBudget: number;
+    historicalAvgExpense: number;
+    rationale: string;
+    suggestedCategoryLimits: Array<{
+      category: string;
+      suggestedLimit: number;
+      historicalAvg: number;
+    }>;
+  };
+  savingsTracking: {
+    monthlyIncome: number;
+    fixedCommitments: number;
+    totalOutflow: number;
+    actualSavings: number;
+    actualSavingsPercent: number;
+    budgetedSavings: number;
+    budgetedSavingsPercent: number;
+    targetSavingsPercent: number;
+    targetSavingsAmount: number;
+    savingsGap: number;
+    onTrack: boolean;
+    yearlyIncome: number;
+    yearlyFixedCommitments: number;
+    yearlyActualSavings: number;
+    yearlySavingsPercent: number;
+    monthlyTrend: Array<{
+      month: string;
+      income: number;
+      outflow: number;
+      expenses: number;
+      savingsAmount: number;
+      savingsPercent: number;
+      targetPercent: number;
+    }>;
+  };
 }
