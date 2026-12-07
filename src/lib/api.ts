@@ -8,6 +8,7 @@ import type {
   CategoryItem,
   DashboardData,
   Debt,
+  Earning,
   Emi,
   Expense,
   FinanceProfile,
@@ -284,6 +285,22 @@ export const api = {
     }),
   deleteExpense: (id: string) =>
     request<{ deleted: boolean; refundedAmount?: number }>(`/expenses/${id}`, {
+      method: "DELETE",
+    }),
+
+  // Earnings (Cashback, Incentives & Extra Income)
+  createEarning: (payload: Partial<Earning> & { creditToBalance?: boolean }) =>
+    request<Earning>("/earnings", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateEarning: (id: string, payload: Partial<Earning>) =>
+    request<Earning>(`/earnings/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteEarning: (id: string) =>
+    request<{ deleted: boolean; reversedAmount?: number }>(`/earnings/${id}`, {
       method: "DELETE",
     }),
 

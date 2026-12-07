@@ -1,0 +1,567 @@
+"use client";
+
+import {
+  Award,
+  Banknote,
+  Gift,
+  Landmark,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Trash2,
+  TrendingUp,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { formatMoney } from "@/lib/api";
+import type { Earning, PaymentMethod } from "@/lib/types";
+import { Modal } from "./Modal";
+
+const EARNING_CATEGORIES: Array<{
+  name: string;
+  icon: typeof Sparkles;
+}> = [
+  { name: "UPI Cashback", icon: Sparkles },
+  { name: "Incentive", icon: Award },
+  { name: "Bonus", icon: TrendingUp },
+  { name: "Refund", icon: RotateCcw },
+  { name: "Freelance", icon: Banknote },
+  { name: "Interest", icon: Landmark },
+  { name: "Gift", icon: Gift },
+  { name: "Other", icon: TrendingUp },
+];
+
+const QUICK_EARNING_PRESETS: Array<{
+  title: string;
+  category: string;
+  amount: number;
+}> = [
+  { title: "GPay Cashback", category: "UPI Cashback", amount: 15 },
+  { title: "PhonePe Cashback", category: "UPI Cashback", amount: 20 },
+  { title: "Paytm Cashback", category: "UPI Cashback", amount: 10 },
+  { title: "CRED Reward", category: "UPI Cashback", amount: 25 },
+  { title: "Incentive", category: "Incentive", amount: 500 },
+];
+
+function getCategoryIcon(category: string) {
+  const found = EARNING_CATEGORIES.find(
+    (c) => c.name.toLowerCase() === category.toLowerCase(),
+  );
+  return found?.icon ?? Sparkles;
+}
+
+interface EarningsSectionProps {
+  earnings: Earning[];
+  currentBankBalance: number;
+  currencySymbol: string;
+  activeMonth: string;
+  onAddEarning: (
+    payload: Partial<Earning> & { creditToBalance?: boolean },
+  ) => Promise<void>;
+  onUpdateEarning: (id: string, payload: Partial<Earning>) => Promise<void>;
+  onDeleteEarning: (id: string) => Promise<void>;
+  externalModalOpen?: boolean;
+  onCloseExternalModal?: () => void;
+}
+
+export function EarningsSection({
+  earnings,
+  currentBankBalance,
+  currencySymbol,
+  activeMonth,
+  onAddEarning,
+  onUpdateEarning,
+  onDeleteEarning,
+  externalModalOpen,
+  onCloseExternalModal,
+}: EarningsSectionProps) {
+  const [filterCat, setFilterCat] = useState<string>("ALL");
+  const [search, setSearch] = useState("");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingEarning, setEditingEarning] = useState<Earning | null>(null);
+
+  const [title, setTitle] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("UPI Cashback");
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("UPI");
+  const [note, setNote] = useState("");
+  const [creditToBalance, setCreditToBalance] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  const effectiveDate = date || `${activeMonth}-01`;
+  const isOpen = modalOpen || Boolean(externalModalOpen);
+
+  const closeModal = () => {
+    setModalOpen(false);
+    setEditingEarning(null);
+    onCloseExternalModal?.();
+  };
+
+  function openAddModal() {
+    setEditingEarning(null);
+    setTitle("");
+    setSelectedCategory("UPI Cashback");
+    setAmount("");
+    setDate("");
+    setPaymentMethod("UPI");
+    setNote("");
+    setCreditToBalance(true);
+    setModalOpen(true);
+  }
+
+  function openEditModal(item: Earning) {
+    setEditingEarning(item);
+    setTitle(item.title);
+    setSelectedCategory(item.category || "UPI Cashback");
+    setAmount(String(item.amount));
+    setDate(item.date);
+    setPaymentMethod(item.paymentMethod);
+    setNote(item.note || "");
+    setCreditToBalance(item.creditedToBalance !== false);
+    setModalOpen(true);
+  }
+
+  const filtered = useMemo(() => {
+    return earnings.filter((e) => {
+      if (filterCat !== "ALL" && e.category !== filterCat) return false;
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        return (
+          e.title.toLowerCase().includes(q) ||
+          e.note.toLowerCase().includes(q) ||
+          e.category.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [earnings, filterCat, search]);
+
+  const filteredTotal = filtered.reduce((sum, e) => sum + e.amount, 0);
+  const monthTotal = earnings.reduce((sum, e) => sum + e.amount, 0);
+
+  const parsedAmount = Number(amount) || 0;
+  const previewBalance = editingEarning
+    ? editingEarning.creditedToBalance !== false
+      ? currentBankBalance + (parsedAmount - editingEarning.amount)
+      : currentBankBalance
+    : creditToBalance
+      ? currentBankBalance + parsedAmount
+      : currentBankBalance;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!title.trim() || !amount) return;
+    setSubmitting(true);
+    try {
+      if (editingEarning) {
+        await onUpdateEarning(editingEarning._id, {
+          title: title.trim(),
+          category: selectedCategory,
+          amount: Number(amount),
+          date: effectiveDate,
+          paymentMethod,
+          note: note.trim(),
+        });
+      } else {
+        await onAddEarning({
+          title: title.trim(),
+          category: selectedCategory,
+          amount: Number(amount),
+          date: effectiveDate,
+          paymentMethod,
+          note: note.trim(),
+          creditToBalance,
+        });
+      }
+      setEditingEarning(null);
+      setTitle("");
+      setAmount("");
+      setNote("");
+      closeModal();
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handlePreset(preset: (typeof QUICK_EARNING_PRESETS)[number]) {
+    const [yr, mo] = activeMonth.split("-").map(Number);
+    const maxDays = yr && mo ? new Date(yr, mo, 0).getDate() : 28;
+    const clampedDay = Math.min(new Date().getDate(), maxDays);
+    const today = `${activeMonth}-${String(clampedDay).padStart(2, "0")}`;
+    await onAddEarning({
+      title: preset.title,
+      category: preset.category,
+      amount: preset.amount,
+      date: today,
+      paymentMethod: "UPI",
+      note: "Quick earning log",
+      creditToBalance: true,
+    });
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* Header + Quick Presets */}
+      <div className="rounded-2xl border border-white/10 bg-[#111114] p-5">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-lg font-semibold text-zinc-100">
+              Earnings, Cashback & Incentives
+            </h2>
+            <p className="text-xs text-zinc-400">
+              Log UPI cashbacks, rewards, incentives, refunds, or extra income — updates your Bank Balance instantly
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200 tabular-nums">
+              Bank Balance:{" "}
+              <strong className="text-emerald-300">
+                {formatMoney(currentBankBalance, currencySymbol)}
+              </strong>
+            </div>
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d4af37] px-4 py-2.5 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+            >
+              <Plus className="h-4 w-4" />
+              Add Earning
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+            1-Tap Cashback & Incentive Log (Credits Bank Balance Now)
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {QUICK_EARNING_PRESETS.map((p) => {
+              const Icon = getCategoryIcon(p.category);
+              return (
+                <button
+                  key={p.title}
+                  type="button"
+                  onClick={() => handlePreset(p)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#09090b] px-3 py-1.5 text-xs text-zinc-200 transition hover:border-emerald-400/50 hover:text-emerald-300"
+                >
+                  <Icon className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>{p.title}</span>
+                  <span className="font-semibold text-emerald-300 tabular-nums">
+                    +{formatMoney(p.amount, currencySymbol)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] px-4 py-2.5 text-xs tabular-nums">
+          <span className="text-zinc-300">
+            Total Earned This Month:{" "}
+            <strong className="text-emerald-300">
+              +{formatMoney(monthTotal, currencySymbol)}
+            </strong>
+          </span>
+          <span className="text-zinc-400">
+            {earnings.length} {earnings.length === 1 ? "entry" : "entries"} logged
+          </span>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex gap-1.5 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => setFilterCat("ALL")}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+              filterCat === "ALL"
+                ? "bg-[#d4af37] text-[#09090b]"
+                : "border border-white/10 bg-[#111114] text-zinc-300 hover:border-[#d4af37]/40"
+            }`}
+          >
+            All
+          </button>
+          {EARNING_CATEGORIES.map((cat) => (
+            <button
+              key={cat.name}
+              type="button"
+              onClick={() => setFilterCat(cat.name)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                filterCat === cat.name
+                  ? "bg-[#d4af37] text-[#09090b]"
+                  : "border border-white/10 bg-[#111114] text-zinc-300 hover:border-[#d4af37]/40"
+              }`}
+            >
+              {cat.name}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+          <input
+            type="text"
+            autoComplete="off"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search earnings..."
+            className="w-full rounded-xl border border-white/10 bg-[#111114] py-2 pl-9 pr-3 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+          />
+        </div>
+      </div>
+
+      {/* Earnings List */}
+      <div className="rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-5">
+        <div className="mb-3 flex items-center justify-between text-xs text-zinc-400">
+          <span>
+            Showing <strong className="text-zinc-200">{filtered.length}</strong>{" "}
+            entries
+          </span>
+          <span className="tabular-nums">
+            Total:{" "}
+            <strong className="text-emerald-300">
+              +{formatMoney(filteredTotal, currencySymbol)}
+            </strong>
+          </span>
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-white/10 bg-[#09090b] p-8 text-center text-xs text-zinc-400">
+            No earnings logged yet for this filter. Use 1-Tap Cashback or Add Earning above.
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {filtered.map((item) => {
+              const Icon = getCategoryIcon(item.category);
+              return (
+                <div
+                  key={item._id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] px-4 py-3 transition hover:border-white/15"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-zinc-100">
+                        {item.title}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-zinc-400">
+                        {item.category} · {item.date} · {item.paymentMethod}
+                        {item.creditedToBalance !== false
+                          ? " · Bank synced"
+                          : ""}
+                        {item.note ? ` · ${item.note}` : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="mr-1 text-sm font-semibold text-emerald-300 tabular-nums">
+                      +{formatMoney(item.amount, currencySymbol)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(item)}
+                      aria-label="Edit earning"
+                      title="Edit earning"
+                      className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteEarning(item._id)}
+                      aria-label="Delete earning"
+                      className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-zinc-200"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Add / Edit Earning Modal */}
+      <Modal
+        open={isOpen}
+        onClose={closeModal}
+        title={
+          editingEarning
+            ? "Edit Earning / Cashback"
+            : "Log Earning / Cashback"
+        }
+        subtitle={
+          editingEarning
+            ? "Update source, amount, date, or note."
+            : "Record UPI cashback, incentives, refunds, or extra income and update your Bank Balance."
+        }
+      >
+        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
+          <div>
+            <span className="mb-2 block text-xs font-medium text-zinc-400">
+              Earning Type
+            </span>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {EARNING_CATEGORIES.map((cat) => {
+                const Icon = cat.icon;
+                const active = selectedCategory === cat.name;
+                return (
+                  <button
+                    key={cat.name}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.name)}
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition ${
+                      active
+                        ? "border-emerald-400 bg-emerald-500/15 text-emerald-300"
+                        : "border-white/10 bg-[#09090b] text-zinc-300 hover:border-white/20"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{cat.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Source / Title
+              </label>
+              <input
+                type="text"
+                required
+                autoComplete="off"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="GPay Scratch Card / Office Incentive"
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Amount ({currencySymbol})
+              </label>
+              <input
+                type="number"
+                min="0.01"
+                step="any"
+                required
+                autoComplete="off"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="50"
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Date
+              </label>
+              <input
+                type="date"
+                required
+                value={effectiveDate}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Received Via
+              </label>
+              <select
+                value={paymentMethod}
+                onChange={(e) =>
+                  setPaymentMethod(e.target.value as PaymentMethod)
+                }
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              >
+                <option value="UPI">UPI</option>
+                <option value="BANK">Bank Transfer</option>
+                <option value="CASH">Cash</option>
+                <option value="CARD">Card</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+              Note (optional)
+            </label>
+            <input
+              type="text"
+              autoComplete="off"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="App name, offer, or incentive details..."
+              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+            />
+          </div>
+
+          {editingEarning ? (
+            editingEarning.creditedToBalance !== false && (
+              <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200 tabular-nums">
+                Bank balance is synced — updating amount adjusts Bank Balance right now to{" "}
+                <strong>{formatMoney(previewBalance, currencySymbol)}</strong>.
+              </div>
+            )
+          ) : (
+            <>
+              <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-300">
+                <input
+                  type="checkbox"
+                  checked={creditToBalance}
+                  onChange={(e) => setCreditToBalance(e.target.checked)}
+                  className="h-4 w-4 accent-[#d4af37]"
+                />
+                Add this amount to Current Bank Balance automatically
+              </label>
+              {creditToBalance && parsedAmount > 0 && (
+                <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200 tabular-nums">
+                  New Bank Balance Preview:{" "}
+                  {formatMoney(currentBankBalance, currencySymbol)} +{" "}
+                  {formatMoney(parsedAmount, currencySymbol)} ={" "}
+                  <strong className="text-emerald-300">
+                    {formatMoney(previewBalance, currencySymbol)}
+                  </strong>
+                </div>
+              )}
+            </>
+          )}
+
+          <div className="flex justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={closeModal}
+              className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:bg-white/5"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
+            >
+              {submitting
+                ? "Saving..."
+                : editingEarning
+                  ? "Update Earning"
+                  : "Save & Credit Balance"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}

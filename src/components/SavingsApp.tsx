@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clapperboard,
+  Coins,
   Compass,
   CreditCard,
   FileDown,
@@ -44,6 +45,7 @@ import { AuthView } from "./AuthView";
 import { BudgetsSection } from "./BudgetsSection";
 import { CommitmentsSection } from "./CommitmentsSection";
 import { DebtHomeSection } from "./DebtHomeSection";
+import { EarningsSection } from "./EarningsSection";
 import { ExpensesSection } from "./ExpensesSection";
 import { ForecastSection } from "./ForecastSection";
 import { GoalsSection } from "./GoalsSection";
@@ -73,6 +75,13 @@ const NAV_ITEMS: Array<{
     mobileLabel: "Expenses",
     group: "CORE",
     icon: Fuel,
+  },
+  {
+    id: "earnings",
+    label: "Earnings & Cashback",
+    mobileLabel: "Earnings",
+    group: "CORE",
+    icon: Coins,
   },
   {
     id: "budgets",
@@ -168,6 +177,7 @@ export function SavingsApp() {
   const [error, setError] = useState<string | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
+  const [earningModalOpen, setEarningModalOpen] = useState(false);
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [busyMessage, setBusyMessage] = useState<string | null>(null);
 
@@ -552,6 +562,18 @@ export function SavingsApp() {
             <button
               type="button"
               onClick={() => {
+                setActiveTab("earnings");
+                setEarningModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
+              title="Log Cashback / Incentive / Earning"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Quick Earning</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 setActiveTab("expenses");
                 setExpenseModalOpen(true);
               }}
@@ -614,6 +636,10 @@ export function SavingsApp() {
                   setActiveTab("expenses");
                   setExpenseModalOpen(true);
                 }}
+                onQuickAddEarning={() => {
+                  setActiveTab("earnings");
+                  setEarningModalOpen(true);
+                }}
                 onOpenInvoiceModal={() => setInvoiceModalOpen(true)}
                 onToggleSalaryCredited={() =>
                   runAction("Updating salary credit...", () =>
@@ -675,6 +701,30 @@ export function SavingsApp() {
                   runAction("Deleting category...", () =>
                     api.deleteCategory(id),
                   )
+                }
+              />
+            )}
+
+            {activeTab === "earnings" && (
+              <EarningsSection
+                earnings={data.earnings ?? []}
+                currentBankBalance={data.profile.currentBankBalance}
+                currencySymbol={data.profile.currencySymbol}
+                activeMonth={activeMonth}
+                externalModalOpen={earningModalOpen}
+                onCloseExternalModal={() => setEarningModalOpen(false)}
+                onAddEarning={(payload) =>
+                  runAction("Crediting earning to balance...", () =>
+                    api.createEarning(payload),
+                  )
+                }
+                onUpdateEarning={(id, payload) =>
+                  runAction("Updating earning...", () =>
+                    api.updateEarning(id, payload),
+                  )
+                }
+                onDeleteEarning={(id) =>
+                  runAction("Deleting earning...", () => api.deleteEarning(id))
                 }
               />
             )}
@@ -788,6 +838,30 @@ export function SavingsApp() {
                   runAction("Deleting category...", () =>
                     api.deleteCategory(id),
                   )
+                }
+              />
+            )}
+
+            {activeTab === "earnings" && (
+              <EarningsSection
+                earnings={data.earnings ?? []}
+                currentBankBalance={data.profile.currentBankBalance}
+                currencySymbol={data.profile.currencySymbol}
+                activeMonth={activeMonth}
+                externalModalOpen={earningModalOpen}
+                onCloseExternalModal={() => setEarningModalOpen(false)}
+                onAddEarning={(payload) =>
+                  runAction("Crediting earning to balance...", () =>
+                    api.createEarning(payload),
+                  )
+                }
+                onUpdateEarning={(id, payload) =>
+                  runAction("Updating earning...", () =>
+                    api.updateEarning(id, payload),
+                  )
+                }
+                onDeleteEarning={(id) =>
+                  runAction("Deleting earning...", () => api.deleteEarning(id))
                 }
               />
             )}

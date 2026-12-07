@@ -112,6 +112,18 @@ export interface Expense {
   note: string;
 }
 
+export interface Earning {
+  _id: string;
+  title: string;
+  category: string;
+  amount: number;
+  date: string;
+  month: string;
+  paymentMethod: PaymentMethod;
+  creditedToBalance?: boolean;
+  note: string;
+}
+
 export interface SavingsGoal {
   _id: string;
   title: string;
@@ -380,6 +392,8 @@ export interface DashboardSummary {
   pendingHomeAllowance: number;
   totalMonthExpenses: number;
   expensesByCategory: Record<string, number>;
+  totalMonthEarnings?: number;
+  earningsByCategory?: Record<string, number>;
   totalOutflow: number;
   projectedMonthlySavings: number;
   savingsRatePercent: number;
@@ -396,6 +410,7 @@ export interface DashboardData {
   debts: Debt[];
   homeAllowances: HomeAllowance[];
   expenses: Expense[];
+  earnings?: Earning[];
   savingsGoals: SavingsGoal[];
   summary: DashboardSummary;
 }
