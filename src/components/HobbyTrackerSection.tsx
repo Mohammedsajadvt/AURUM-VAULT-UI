@@ -10,6 +10,7 @@ import {
   Gamepad2,
   Globe,
   Image as ImageIcon,
+  Pencil,
   Plane,
   Plus,
   Search,
@@ -18,7 +19,7 @@ import {
   Trash2,
   Tv,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api, formatMoney } from "@/lib/api";
 import type {
   HobbyCategory,
@@ -85,8 +86,9 @@ export function HobbyTrackerSection({
   const [filterStatus, setFilterStatus] = useState<"ALL" | HobbyStatus>("ALL");
   const [localSearch, setLocalSearch] = useState("");
 
-  // Add modal state
+  // Add / Edit modal state
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingHobby, setEditingHobby] = useState<HobbyItem | null>(null);
   const [category, setCategory] = useState<HobbyCategory>("MOVIE");
   const [status, setStatus] = useState<HobbyStatus>("COMPLETED");
   const [searchQuery, setSearchQuery] = useState("");
@@ -104,24 +106,32 @@ export function HobbyTrackerSection({
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const loadHobbies = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const list = await api.listHobbies();
-      setItems(list);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Unable to load hobbies right now.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    void loadHobbies();
-  }, [loadHobbies]);
+    let cancelled = false;
+    api
+      .listHobbies()
+      .then((list) => {
+        if (!cancelled) {
+          setItems(list);
+          setError(null);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load hobbies right now.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
@@ -188,6 +198,9 @@ export function HobbyTrackerSection({
   }
 
   function resetModal() {
+    setEditingHobby(null);
+    setCategory("MOVIE");
+    setStatus("COMPLETED");
     setSearchQuery("");
     setSearchResults([]);
     setSearchMessage(null);
@@ -201,13 +214,31 @@ export function HobbyTrackerSection({
     setNote("");
   }
 
+  function openEditModal(item: HobbyItem) {
+    setEditingHobby(item);
+    setCategory(item.category);
+    setStatus(item.status);
+    setSearchQuery("");
+    setSearchResults([]);
+    setSearchMessage(null);
+    setTitle(item.title);
+    setSubtitle(item.subtitle || "");
+    setImageUrl(item.imageUrl || "");
+    setSourceUrl(item.sourceUrl || "");
+    setDate(item.date || new Date().toISOString().slice(0, 10));
+    setRating(item.rating ?? 0);
+    setSpentAmount(item.spentAmount ? String(item.spentAmount) : "");
+    setNote(item.note || "");
+    setModalOpen(true);
+  }
+
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim()) return;
     setSaving(true);
     setError(null);
     try {
-      const created = await api.createHobby({
+      const payload: Partial<HobbyItem> = {
         title: title.trim(),
         category,
         status,
@@ -220,8 +251,16 @@ export function HobbyTrackerSection({
           sourceUrl.trim() ||
           `https://www.google.com/search?q=${encodeURIComponent(title.trim())}`,
         note: note.trim(),
-      });
-      setItems((prev) => [created, ...prev]);
+      };
+      if (editingHobby) {
+        const updated = await api.updateHobby(editingHobby._id, payload);
+        setItems((prev) =>
+          prev.map((x) => (x._id === editingHobby._id ? updated : x)),
+        );
+      } else {
+        const created = await api.createHobby(payload);
+        setItems((prev) => [created, ...prev]);
+      }
       resetModal();
       setModalOpen(false);
     } catch (err) {
@@ -504,6 +543,15 @@ export function HobbyTrackerSection({
                     </a>
                     <button
                       type="button"
+                      onClick={() => openEditModal(item)}
+                      className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                      title="Edit hobby"
+                      aria-label="Edit hobby item"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => void handleDelete(item._id)}
                       className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-rose-400"
                       aria-label="Delete hobby item"
@@ -518,12 +566,23 @@ export function HobbyTrackerSection({
         </div>
       )}
 
-      {/* Add & Live Web Search Modal */}
+      {/* Add / Edit & Live Web Search Modal */}
       <Modal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title="Add Hobby with Live Web Search"
-        subtitle="Search movies, travel destinations, series, or books from the internet and attach their image."
+        onClose={() => {
+          setModalOpen(false);
+          setEditingHobby(null);
+        }}
+        title={
+          editingHobby
+            ? "Edit Hobby Entry"
+            : "Add Hobby with Live Web Search"
+        }
+        subtitle={
+          editingHobby
+            ? "Update status, rating, cost, date, notes, or image."
+            : "Search movies, travel destinations, series, or books from the internet and attach their image."
+        }
       >
         <div className="space-y-4">
           {/* Category Picker */}
@@ -791,7 +850,10 @@ export function HobbyTrackerSection({
             <div className="flex justify-end gap-2.5 pt-1">
               <button
                 type="button"
-                onClick={() => setModalOpen(false)}
+                onClick={() => {
+                  setModalOpen(false);
+                  setEditingHobby(null);
+                }}
                 className="rounded-xl border border-white/10 px-4 py-2 text-xs font-medium text-zinc-300"
               >
                 Cancel
@@ -801,7 +863,11 @@ export function HobbyTrackerSection({
                 disabled={saving}
                 className="rounded-xl bg-[#d4af37] px-5 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
               >
-                {saving ? "Saving..." : "Save Hobby"}
+                {saving
+                  ? "Saving..."
+                  : editingHobby
+                    ? "Update Hobby"
+                    : "Save Hobby"}
               </button>
             </div>
           </form>

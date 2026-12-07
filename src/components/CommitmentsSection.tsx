@@ -7,6 +7,7 @@ import {
   CreditCard,
   FileDown,
   History,
+  Pencil,
   Plus,
   Receipt,
   SlidersHorizontal,
@@ -35,9 +36,11 @@ interface CommitmentsSectionProps {
   vaultName?: string;
   debtManager?: IntelligenceData["debtManager"];
   onAddEmi: (payload: Partial<Emi>) => Promise<void>;
+  onUpdateEmi: (id: string, payload: Partial<Emi>) => Promise<void>;
   onToggleEmi: (id: string, adjustBalance: boolean) => Promise<void>;
   onDeleteEmi: (id: string) => Promise<void>;
   onAddBill: (payload: Partial<Bill>) => Promise<void>;
+  onUpdateBill: (id: string, payload: Partial<Bill>) => Promise<void>;
   onToggleBill: (id: string, adjustBalance: boolean) => Promise<void>;
   onDeleteBill: (id: string) => Promise<void>;
   onCreateCategory: (payload: {
@@ -85,9 +88,11 @@ export function CommitmentsSection({
   vaultName,
   debtManager,
   onAddEmi,
+  onUpdateEmi,
   onToggleEmi,
   onDeleteEmi,
   onAddBill,
+  onUpdateBill,
   onToggleBill,
   onDeleteBill,
   onCreateCategory,
@@ -101,7 +106,9 @@ export function CommitmentsSection({
 
   const [adjustBalance, setAdjustBalance] = useState(true);
   const [emiModalOpen, setEmiModalOpen] = useState(false);
+  const [editingEmi, setEditingEmi] = useState<Emi | null>(null);
   const [billModalOpen, setBillModalOpen] = useState(false);
+  const [editingBill, setEditingBill] = useState<Bill | null>(null);
   const [manageBillCatsOpen, setManageBillCatsOpen] = useState(false);
   const [simulatorLoan, setSimulatorLoan] = useState<LoanAnalytics | null>(null);
   const [extraMonthly, setExtraMonthly] = useState("2000");
@@ -135,19 +142,76 @@ export function CommitmentsSection({
   const totalEmi = emis.reduce((s, e) => s + e.monthlyAmount, 0);
   const totalBills = bills.reduce((s, b) => s + b.amount, 0);
 
+  function openAddEmiModal() {
+    setEditingEmi(null);
+    setEmiTitle("");
+    setLender("");
+    setEmiAmount("");
+    setTotalMonths("");
+    setRemainingMonths("");
+    setEmiDueDay("");
+    setInterestRateAnnual("");
+    setPrincipalAmount("");
+    setEmiModalOpen(true);
+  }
+
+  function openEditEmiModal(emi: Emi) {
+    setEditingEmi(emi);
+    setEmiTitle(emi.title);
+    setLender(emi.lender || "");
+    setEmiAmount(String(emi.monthlyAmount));
+    setTotalMonths(String(emi.totalMonths));
+    setRemainingMonths(String(emi.remainingMonths));
+    setEmiDueDay(String(emi.dueDay));
+    setInterestRateAnnual(
+      emi.interestRateAnnual ? String(emi.interestRateAnnual) : "",
+    );
+    setPrincipalAmount(emi.principalAmount ? String(emi.principalAmount) : "");
+    setEmiModalOpen(true);
+  }
+
+  function openAddBillModal() {
+    setEditingBill(null);
+    setBillTitle("");
+    setBillCategory(billCategories[0]?.name || "Utility");
+    setBillAmount("");
+    setBillDueDay("");
+    setAutopay(false);
+    setBillModalOpen(true);
+  }
+
+  function openEditBillModal(bill: Bill) {
+    setEditingBill(bill);
+    setBillTitle(bill.title);
+    setBillCategory(bill.category);
+    setBillAmount(String(bill.amount));
+    setBillDueDay(bill.dueDay > 0 ? String(bill.dueDay) : "");
+    setAutopay(Boolean(bill.autopay));
+    setBillModalOpen(true);
+  }
+
   async function submitEmi(e: React.FormEvent) {
     e.preventDefault();
-    if (!emiTitle.trim() || !emiAmount) return;
-    await onAddEmi({
+    if (!emiTitle.trim() || emiAmount === "") return;
+    const payload: Partial<Emi> = {
       title: emiTitle.trim(),
       lender: lender.trim(),
       monthlyAmount: Number(emiAmount),
       totalMonths: Number(totalMonths) || 12,
-      remainingMonths: Number(remainingMonths) || Number(totalMonths) || 12,
+      remainingMonths:
+        remainingMonths !== ""
+          ? Number(remainingMonths)
+          : Number(totalMonths) || 12,
       dueDay: Number(emiDueDay) || 5,
       interestRateAnnual: Number(interestRateAnnual) || 0,
       principalAmount: Number(principalAmount) || 0,
-    });
+    };
+    if (editingEmi) {
+      await onUpdateEmi(editingEmi._id, payload);
+    } else {
+      await onAddEmi(payload);
+    }
+    setEditingEmi(null);
     setEmiTitle("");
     setLender("");
     setEmiAmount("");
@@ -161,14 +225,22 @@ export function CommitmentsSection({
 
   async function submitBill(e: React.FormEvent) {
     e.preventDefault();
-    if (!billTitle.trim() || !billAmount) return;
-    await onAddBill({
+    if (!billTitle.trim() || billAmount === "") return;
+    const payload: Partial<Bill> = {
       title: billTitle.trim(),
       category: activeBillCategory,
       amount: Number(billAmount),
-      dueDay: billDueDay.trim() ? Math.min(31, Math.max(0, Number(billDueDay) || 0)) : 0,
+      dueDay: billDueDay.trim()
+        ? Math.min(31, Math.max(0, Number(billDueDay) || 0))
+        : 0,
       autopay,
-    });
+    };
+    if (editingBill) {
+      await onUpdateBill(editingBill._id, payload);
+    } else {
+      await onAddBill(payload);
+    }
+    setEditingBill(null);
     setBillTitle("");
     setBillAmount("");
     setBillDueDay("");
@@ -228,7 +300,7 @@ export function CommitmentsSection({
             </div>
             <button
               type="button"
-              onClick={() => setEmiModalOpen(true)}
+              onClick={openAddEmiModal}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] px-3.5 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -397,6 +469,15 @@ export function CommitmentsSection({
                         </button>
                         <button
                           type="button"
+                          onClick={() => openEditEmiModal(emi)}
+                          className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                          title="Edit EMI"
+                          aria-label="Edit EMI"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => onDeleteEmi(emi._id)}
                           className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-zinc-200"
                           aria-label="Delete EMI"
@@ -440,7 +521,7 @@ export function CommitmentsSection({
               </button>
               <button
                 type="button"
-                onClick={() => setBillModalOpen(true)}
+                onClick={openAddBillModal}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] px-3.5 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -514,6 +595,15 @@ export function CommitmentsSection({
                       </button>
                       <button
                         type="button"
+                        onClick={() => openEditBillModal(bill)}
+                        className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                        title="Edit bill"
+                        aria-label="Edit bill"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => onDeleteBill(bill._id)}
                         className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-zinc-200"
                         aria-label="Delete bill"
@@ -529,12 +619,19 @@ export function CommitmentsSection({
         </section>
       </div>
 
-      {/* Add EMI Modal */}
+      {/* Add / Edit EMI Modal */}
       <Modal
         open={emiModalOpen}
-        onClose={() => setEmiModalOpen(false)}
-        title="Add Monthly EMI"
-        subtitle="Track bike, car, phone, or personal loan EMIs."
+        onClose={() => {
+          setEmiModalOpen(false);
+          setEditingEmi(null);
+        }}
+        title={editingEmi ? "Edit Monthly EMI" : "Add Monthly EMI"}
+        subtitle={
+          editingEmi
+            ? "Update EMI amount, remaining tenure, due day, or loan details."
+            : "Track bike, car, phone, or personal loan EMIs."
+        }
       >
         <form onSubmit={submitEmi} autoComplete="off" className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -666,7 +763,10 @@ export function CommitmentsSection({
           <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
-              onClick={() => setEmiModalOpen(false)}
+              onClick={() => {
+                setEmiModalOpen(false);
+                setEditingEmi(null);
+              }}
               className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300"
             >
               Cancel
@@ -675,18 +775,25 @@ export function CommitmentsSection({
               type="submit"
               className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] hover:bg-[#e5c158]"
             >
-              Save EMI
+              {editingEmi ? "Update EMI" : "Save EMI"}
             </button>
           </div>
         </form>
       </Modal>
 
-      {/* Add Bill Modal */}
+      {/* Add / Edit Bill Modal */}
       <Modal
         open={billModalOpen}
-        onClose={() => setBillModalOpen(false)}
-        title="Add Monthly Bill"
-        subtitle="Track electricity, Wi-Fi, rent, mobile recharge & subscriptions."
+        onClose={() => {
+          setBillModalOpen(false);
+          setEditingBill(null);
+        }}
+        title={editingBill ? "Edit Monthly Bill" : "Add Monthly Bill"}
+        subtitle={
+          editingBill
+            ? "Update bill title, category, amount, or due schedule."
+            : "Track electricity, Wi-Fi, rent, mobile recharge & subscriptions."
+        }
       >
         <form onSubmit={submitBill} autoComplete="off" className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -781,7 +888,10 @@ export function CommitmentsSection({
           <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
-              onClick={() => setBillModalOpen(false)}
+              onClick={() => {
+                setBillModalOpen(false);
+                setEditingBill(null);
+              }}
               className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300"
             >
               Cancel
@@ -790,7 +900,7 @@ export function CommitmentsSection({
               type="submit"
               className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] hover:bg-[#e5c158]"
             >
-              Save Bill
+              {editingBill ? "Update Bill" : "Save Bill"}
             </button>
           </div>
         </form>

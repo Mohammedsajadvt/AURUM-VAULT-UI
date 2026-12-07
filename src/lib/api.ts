@@ -205,6 +205,11 @@ export const api = {
   // EMIs
   createEmi: (payload: Partial<Emi>) =>
     request<Emi>("/emis", { method: "POST", body: JSON.stringify(payload) }),
+  updateEmi: (id: string, payload: Partial<Emi>) =>
+    request<Emi>(`/emis/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
   toggleEmiPaid: (id: string, adjustBalance: boolean) =>
     request<Emi>(`/emis/${id}/toggle-paid?adjustBalance=${adjustBalance}`, {
       method: "PATCH",
@@ -215,6 +220,11 @@ export const api = {
   // Bills
   createBill: (payload: Partial<Bill>) =>
     request<Bill>("/bills", { method: "POST", body: JSON.stringify(payload) }),
+  updateBill: (id: string, payload: Partial<Bill>) =>
+    request<Bill>(`/bills/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
   toggleBillPaid: (id: string, adjustBalance: boolean) =>
     request<Bill>(`/bills/${id}/toggle-paid?adjustBalance=${adjustBalance}`, {
       method: "PATCH",
@@ -225,6 +235,11 @@ export const api = {
   // Debts
   createDebt: (payload: Partial<Debt>) =>
     request<Debt>("/debts", { method: "POST", body: JSON.stringify(payload) }),
+  updateDebt: (id: string, payload: Partial<Debt>) =>
+    request<Debt>(`/debts/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
   repayDebt: (id: string, amount: number, adjustBalance: boolean) =>
     request<Debt>(`/debts/${id}/repay`, {
       method: "POST",
@@ -237,6 +252,11 @@ export const api = {
   createHomeAllowance: (payload: Partial<HomeAllowance>) =>
     request<HomeAllowance>("/home-allowances", {
       method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateHomeAllowance: (id: string, payload: Partial<HomeAllowance>) =>
+    request<HomeAllowance>(`/home-allowances/${id}`, {
+      method: "PATCH",
       body: JSON.stringify(payload),
     }),
   toggleAllowanceSent: (id: string, adjustBalance: boolean, month?: string) =>
@@ -257,6 +277,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  updateExpense: (id: string, payload: Partial<Expense>) =>
+    request<Expense>(`/expenses/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
   deleteExpense: (id: string) =>
     request<{ deleted: boolean; refundedAmount?: number }>(`/expenses/${id}`, {
       method: "DELETE",
@@ -266,6 +291,11 @@ export const api = {
   createGoal: (payload: Partial<SavingsGoal>) =>
     request<SavingsGoal>("/goals", {
       method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateGoal: (id: string, payload: Partial<SavingsGoal>) =>
+    request<SavingsGoal>(`/goals/${id}`, {
+      method: "PATCH",
       body: JSON.stringify(payload),
     }),
   contributeGoal: (id: string, amount: number, deductFromBalance: boolean) =>

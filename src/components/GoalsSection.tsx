@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   FileDown,
   Lightbulb,
+  Pencil,
   PiggyBank,
   Plus,
   ShieldCheck,
@@ -25,6 +26,7 @@ interface GoalsSectionProps {
   vaultName?: string;
   savingsPlanner?: IntelligenceData["savingsPlanner"];
   onAddGoal: (payload: Partial<SavingsGoal>) => Promise<void>;
+  onUpdateGoal: (id: string, payload: Partial<SavingsGoal>) => Promise<void>;
   onContributeGoal: (
     id: string,
     amount: number,
@@ -40,10 +42,12 @@ export function GoalsSection({
   vaultName,
   savingsPlanner,
   onAddGoal,
+  onUpdateGoal,
   onContributeGoal,
   onDeleteGoal,
 }: GoalsSectionProps) {
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
   const [contributeTarget, setContributeTarget] =
     useState<SavingsGoal | null>(null);
   const [contributeAmount, setContributeAmount] = useState("");
@@ -64,10 +68,34 @@ export function GoalsSection({
     (savingsPlanner?.goals ?? []).map((g) => [g.id, g]),
   );
 
+  function openCreateModal() {
+    setEditingGoal(null);
+    setTitle("");
+    setTargetAmount("");
+    setSavedAmount("");
+    setTargetDate("");
+    setPriority("HIGH");
+    setIsEmergencyFund(false);
+    setNote("");
+    setCreateOpen(true);
+  }
+
+  function openEditModal(goal: SavingsGoal) {
+    setEditingGoal(goal);
+    setTitle(goal.title);
+    setTargetAmount(String(goal.targetAmount));
+    setSavedAmount(String(goal.savedAmount));
+    setTargetDate(goal.targetDate || "");
+    setPriority(goal.priority);
+    setIsEmergencyFund(Boolean(goal.isEmergencyFund));
+    setNote(goal.note || "");
+    setCreateOpen(true);
+  }
+
   async function submitGoal(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim() || !targetAmount) return;
-    await onAddGoal({
+    const payload: Partial<SavingsGoal> = {
       title: title.trim(),
       targetAmount: Number(targetAmount),
       savedAmount: Number(savedAmount) || 0,
@@ -75,7 +103,13 @@ export function GoalsSection({
       priority,
       isEmergencyFund,
       note: note.trim(),
-    });
+    };
+    if (editingGoal) {
+      await onUpdateGoal(editingGoal._id, payload);
+    } else {
+      await onAddGoal(payload);
+    }
+    setEditingGoal(null);
     setTitle("");
     setTargetAmount("");
     setSavedAmount("");
@@ -119,7 +153,7 @@ export function GoalsSection({
         </div>
         <button
           type="button"
-          onClick={() => setCreateOpen(true)}
+          onClick={openCreateModal}
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d4af37] px-4 py-2.5 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
         >
           <Plus className="h-4 w-4" />
@@ -251,14 +285,25 @@ export function GoalsSection({
                         {goal.title}
                       </h3>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteGoal(goal._id)}
-                      className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-zinc-200"
-                      aria-label="Delete goal"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(goal)}
+                        className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                        title="Edit goal"
+                        aria-label="Edit goal"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteGoal(goal._id)}
+                        className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-zinc-200"
+                        aria-label="Delete goal"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
 
                   {goal.note && (
@@ -359,12 +404,19 @@ export function GoalsSection({
         </div>
       )}
 
-      {/* New Goal Modal */}
+      {/* New / Edit Goal Modal */}
       <Modal
         open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title="Create Savings Goal"
-        subtitle="Set a target amount and track your progress."
+        onClose={() => {
+          setCreateOpen(false);
+          setEditingGoal(null);
+        }}
+        title={editingGoal ? "Edit Savings Goal" : "Create Savings Goal"}
+        subtitle={
+          editingGoal
+            ? "Update goal target, saved balance, priority, or target date."
+            : "Set a target amount and track your progress."
+        }
       >
         <form onSubmit={submitGoal} autoComplete="off" className="space-y-4">
           <div>
@@ -473,7 +525,10 @@ export function GoalsSection({
           <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
-              onClick={() => setCreateOpen(false)}
+              onClick={() => {
+                setCreateOpen(false);
+                setEditingGoal(null);
+              }}
               className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300"
             >
               Cancel
@@ -482,7 +537,7 @@ export function GoalsSection({
               type="submit"
               className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] hover:bg-[#e5c158]"
             >
-              Create Goal
+              {editingGoal ? "Update Goal" : "Create Goal"}
             </button>
           </div>
         </form>

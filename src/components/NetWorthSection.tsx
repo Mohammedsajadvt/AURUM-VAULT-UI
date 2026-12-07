@@ -6,6 +6,7 @@ import {
   Building2,
   Coins,
   Landmark,
+  Pencil,
   Plus,
   ShieldAlert,
   Trash2,
@@ -22,6 +23,7 @@ interface NetWorthSectionProps {
   intelligence: IntelligenceData;
   currencySymbol: string;
   onAddAsset: (payload: Partial<AssetItem>) => Promise<void>;
+  onUpdateAsset: (id: string, payload: Partial<AssetItem>) => Promise<void>;
   onDeleteAsset: (id: string) => Promise<void>;
 }
 
@@ -38,27 +40,53 @@ export function NetWorthSection({
   intelligence,
   currencySymbol,
   onAddAsset,
+  onUpdateAsset,
   onDeleteAsset,
 }: NetWorthSectionProps) {
   const { netWorth, assets } = intelligence;
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingAsset, setEditingAsset] = useState<AssetItem | null>(null);
   const [name, setName] = useState("");
   const [category, setCategory] = useState<AssetCategory>("INVESTMENT");
   const [value, setValue] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
 
+  function openAddModal() {
+    setEditingAsset(null);
+    setName("");
+    setCategory("INVESTMENT");
+    setValue("");
+    setNote("");
+    setModalOpen(true);
+  }
+
+  function openEditModal(asset: AssetItem) {
+    setEditingAsset(asset);
+    setName(asset.name);
+    setCategory(asset.category);
+    setValue(String(asset.value));
+    setNote(asset.note || "");
+    setModalOpen(true);
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !value) return;
+    if (!name.trim() || value === "") return;
     setSaving(true);
     try {
-      await onAddAsset({
+      const payload: Partial<AssetItem> = {
         name: name.trim(),
         category,
         value: Number(value),
         note: note.trim(),
-      });
+      };
+      if (editingAsset) {
+        await onUpdateAsset(editingAsset._id, payload);
+      } else {
+        await onAddAsset(payload);
+      }
+      setEditingAsset(null);
       setName("");
       setValue("");
       setNote("");
@@ -119,7 +147,7 @@ export function NetWorthSection({
 
         <button
           type="button"
-          onClick={() => setModalOpen(true)}
+          onClick={openAddModal}
           className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#d4af37] px-4 py-2.5 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
         >
           <Plus className="h-4 w-4" />
@@ -270,14 +298,25 @@ export function NetWorthSection({
                     {formatMoney(asset.value, currencySymbol)}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void onDeleteAsset(asset._id)}
-                  className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-rose-400"
-                  title="Delete asset"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(asset)}
+                    className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                    title="Edit asset"
+                    aria-label="Edit asset"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void onDeleteAsset(asset._id)}
+                    className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-rose-400"
+                    title="Delete asset"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -286,8 +325,11 @@ export function NetWorthSection({
 
       <Modal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title="Add Asset / Holding"
+        onClose={() => {
+          setModalOpen(false);
+          setEditingAsset(null);
+        }}
+        title={editingAsset ? "Edit Asset / Holding" : "Add Asset / Holding"}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -355,7 +397,11 @@ export function NetWorthSection({
             disabled={saving}
             className="w-full rounded-xl bg-[#d4af37] py-2.5 text-sm font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
           >
-            {saving ? "Saving Asset..." : "Save Asset"}
+            {saving
+              ? "Saving Asset..."
+              : editingAsset
+                ? "Update Asset"
+                : "Save Asset"}
           </button>
         </form>
       </Modal>

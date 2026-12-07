@@ -653,6 +653,11 @@ export function SavingsApp() {
                     api.createExpense(payload),
                   )
                 }
+                onUpdateExpense={(id, payload) =>
+                  runAction("Updating expense...", () =>
+                    api.updateExpense(id, payload),
+                  )
+                }
                 onDeleteExpense={(id) =>
                   runAction("Deleting expense...", () => api.deleteExpense(id))
                 }
@@ -740,6 +745,11 @@ export function SavingsApp() {
                 onAddEmi={(payload) =>
                   runAction("Adding EMI...", () => api.createEmi(payload))
                 }
+                onUpdateEmi={(id, payload) =>
+                  runAction("Updating EMI...", () =>
+                    api.updateEmi(id, payload),
+                  )
+                }
                 onToggleEmi={(id, adjust) =>
                   runAction("Updating EMI...", () =>
                     api.toggleEmiPaid(id, adjust),
@@ -750,6 +760,11 @@ export function SavingsApp() {
                 }
                 onAddBill={(payload) =>
                   runAction("Adding bill...", () => api.createBill(payload))
+                }
+                onUpdateBill={(id, payload) =>
+                  runAction("Updating bill...", () =>
+                    api.updateBill(id, payload),
+                  )
                 }
                 onToggleBill={(id, adjust) =>
                   runAction("Updating bill...", () =>
@@ -788,6 +803,11 @@ export function SavingsApp() {
                 onAddDebt={(payload) =>
                   runAction("Saving debt...", () => api.createDebt(payload))
                 }
+                onUpdateDebt={(id, payload) =>
+                  runAction("Updating debt...", () =>
+                    api.updateDebt(id, payload),
+                  )
+                }
                 onRepayDebt={(id, amount, adjust) =>
                   runAction("Recording repayment...", () =>
                     api.repayDebt(id, amount, adjust),
@@ -799,6 +819,11 @@ export function SavingsApp() {
                 onAddAllowance={(payload) =>
                   runAction("Saving home allowance...", () =>
                     api.createHomeAllowance(payload),
+                  )
+                }
+                onUpdateAllowance={(id, payload) =>
+                  runAction("Updating home allowance...", () =>
+                    api.updateHomeAllowance(id, payload),
                   )
                 }
                 onToggleAllowance={(id, adjust) =>
@@ -823,6 +848,11 @@ export function SavingsApp() {
                 savingsPlanner={intelligence?.savingsPlanner}
                 onAddGoal={(payload) =>
                   runAction("Creating goal...", () => api.createGoal(payload))
+                }
+                onUpdateGoal={(id, payload) =>
+                  runAction("Updating goal...", () =>
+                    api.updateGoal(id, payload),
+                  )
                 }
                 onContributeGoal={(id, amount, deduct) =>
                   runAction("Adding savings...", () =>
@@ -869,6 +899,11 @@ export function SavingsApp() {
                 currencySymbol={data.profile.currencySymbol}
                 onAddAsset={(payload) =>
                   runAction("Saving asset...", () => api.createAsset(payload))
+                }
+                onUpdateAsset={(id, payload) =>
+                  runAction("Updating asset...", () =>
+                    api.updateAsset(id, payload),
+                  )
                 }
                 onDeleteAsset={(id) =>
                   runAction("Deleting asset...", () => api.deleteAsset(id))

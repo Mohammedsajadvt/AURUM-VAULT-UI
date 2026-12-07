@@ -3,6 +3,7 @@
 import {
   AlertTriangle,
   Flame,
+  Pencil,
   Plus,
   Search,
   SlidersHorizontal,
@@ -29,6 +30,7 @@ interface ExpensesSectionProps {
   onAddExpense: (
     payload: Partial<Expense> & { deductFromBalance?: boolean },
   ) => Promise<void>;
+  onUpdateExpense: (id: string, payload: Partial<Expense>) => Promise<void>;
   onDeleteExpense: (id: string) => Promise<void>;
   onCreateCategory: (payload: {
     name: string;
@@ -52,6 +54,7 @@ export function ExpensesSection({
   currencySymbol,
   activeMonth,
   onAddExpense,
+  onUpdateExpense,
   onDeleteExpense,
   onCreateCategory,
   onUpdateCategory,
@@ -78,6 +81,7 @@ export function ExpensesSection({
   const [filterCat, setFilterCat] = useState<string>("ALL");
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [manageCatsOpen, setManageCatsOpen] = useState(false);
 
   const [title, setTitle] = useState("");
@@ -95,8 +99,33 @@ export function ExpensesSection({
   const isOpen = modalOpen || Boolean(externalModalOpen);
   const closeModal = () => {
     setModalOpen(false);
+    setEditingExpense(null);
     onCloseExternalModal?.();
   };
+
+  function openAddModal() {
+    setEditingExpense(null);
+    setTitle("");
+    setSelectedCategory(expenseCategories[0]?.name || "Other");
+    setAmount("");
+    setDate("");
+    setPaymentMethod("UPI");
+    setNote("");
+    setDeductFromBalance(true);
+    setModalOpen(true);
+  }
+
+  function openEditModal(item: Expense) {
+    setEditingExpense(item);
+    setTitle(item.title);
+    setSelectedCategory(item.category);
+    setAmount(String(item.amount));
+    setDate(item.date);
+    setPaymentMethod(item.paymentMethod);
+    setNote(item.note || "");
+    setDeductFromBalance(item.deductedFromBalance !== false);
+    setModalOpen(true);
+  }
 
   const filtered = useMemo(() => {
     return expenses.filter((e) => {
@@ -129,15 +158,27 @@ export function ExpensesSection({
     if (!title.trim() || !amount) return;
     setSubmitting(true);
     try {
-      await onAddExpense({
-        title: title.trim(),
-        category: activeCategory,
-        amount: Number(amount),
-        date: effectiveDate,
-        paymentMethod,
-        note: note.trim(),
-        deductFromBalance,
-      });
+      if (editingExpense) {
+        await onUpdateExpense(editingExpense._id, {
+          title: title.trim(),
+          category: activeCategory,
+          amount: Number(amount),
+          date: effectiveDate,
+          paymentMethod,
+          note: note.trim(),
+        });
+      } else {
+        await onAddExpense({
+          title: title.trim(),
+          category: activeCategory,
+          amount: Number(amount),
+          date: effectiveDate,
+          paymentMethod,
+          note: note.trim(),
+          deductFromBalance,
+        });
+      }
+      setEditingExpense(null);
       setTitle("");
       setAmount("");
       setNote("");
@@ -187,7 +228,7 @@ export function ExpensesSection({
             </button>
             <button
               type="button"
-              onClick={() => setModalOpen(true)}
+              onClick={openAddModal}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d4af37] px-4 py-2.5 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
             >
               <Plus className="h-4 w-4" />
@@ -372,10 +413,19 @@ export function ExpensesSection({
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-sm font-semibold text-zinc-100 tabular-nums">
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="mr-1 text-sm font-semibold text-zinc-100 tabular-nums">
                       -{formatMoney(item.amount, currencySymbol)}
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(item)}
+                      aria-label="Edit expense"
+                      title="Edit expense"
+                      className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => onDeleteExpense(item._id)}
@@ -392,12 +442,16 @@ export function ExpensesSection({
         )}
       </div>
 
-      {/* Add Expense Modal */}
+      {/* Add / Edit Expense Modal */}
       <Modal
         open={isOpen}
         onClose={closeModal}
-        title="Log Personal Expense"
-        subtitle="Pick a category and record your expense."
+        title={editingExpense ? "Edit Personal Expense" : "Log Personal Expense"}
+        subtitle={
+          editingExpense
+            ? "Update expense category, amount, date, or note."
+            : "Pick a category and record your expense."
+        }
       >
         <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
           <div className="flex items-center justify-between">
@@ -535,15 +589,23 @@ export function ExpensesSection({
             />
           </div>
 
-          <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-300">
-            <input
-              type="checkbox"
-              checked={deductFromBalance}
-              onChange={(e) => setDeductFromBalance(e.target.checked)}
-              className="h-4 w-4 accent-[#d4af37]"
-            />
-            Deduct this amount from Current Bank Balance automatically
-          </label>
+          {editingExpense ? (
+            editingExpense.deductedFromBalance !== false && (
+              <div className="rounded-xl border border-[#d4af37]/25 bg-[#d4af37]/10 px-3.5 py-2.5 text-xs text-[#f5dfa0]">
+                Bank balance is synced with this expense — changing the amount automatically adjusts your bank balance by the difference.
+              </div>
+            )
+          ) : (
+            <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-300">
+              <input
+                type="checkbox"
+                checked={deductFromBalance}
+                onChange={(e) => setDeductFromBalance(e.target.checked)}
+                className="h-4 w-4 accent-[#d4af37]"
+              />
+              Deduct this amount from Current Bank Balance automatically
+            </label>
+          )}
 
           <div className="flex justify-end gap-2.5 pt-2">
             <button
@@ -558,7 +620,11 @@ export function ExpensesSection({
               disabled={submitting}
               className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
             >
-              {submitting ? "Logging..." : "Save Expense"}
+              {submitting
+                ? "Saving..."
+                : editingExpense
+                  ? "Update Expense"
+                  : "Save Expense"}
             </button>
           </div>
         </form>
