@@ -110,64 +110,6 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-  void _showServerSettings() {
-    final urlCtrl = TextEditingController(text: widget.controller.api.baseUrl);
-    showAurumSheet(
-      context: context,
-      title: 'Backend Server URL',
-      subtitle:
-          'Point Aurum Vault mobile to your local NestJS server or deployed API URL.',
-      builder: (ctx) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: urlCtrl,
-            keyboardType: TextInputType.url,
-            decoration: const InputDecoration(
-              labelText: 'API Base URL',
-              hintText: 'https://your-api.onrender.com/api',
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Tip: Android emulator uses http://10.0.2.2:4000/api for localhost. Physical phone on same Wi-Fi uses http://<PC-LAN-IP>:4000/api.',
-            style: TextStyle(fontSize: 11, color: AurumColors.textSecondary),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              TextButton(
-                onPressed: () async {
-                  await widget.controller.api.resetBaseUrl();
-                  if (ctx.mounted) Navigator.of(ctx).pop();
-                },
-                child: const Text('Reset Default',
-                    style: TextStyle(color: AurumColors.textSecondary)),
-              ),
-              const Spacer(),
-              ElevatedButton(
-                onPressed: () async {
-                  await widget.controller.api.setBaseUrl(urlCtrl.text);
-                  if (ctx.mounted) Navigator.of(ctx).pop();
-                  if (mounted) {
-                    setState(() => _notice =
-                        'Server URL updated to ${widget.controller.api.baseUrl}');
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AurumColors.gold,
-                  foregroundColor: AurumColors.obsidian,
-                ),
-                child: const Text('Save URL',
-                    style: TextStyle(fontWeight: FontWeight.w700)),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -220,12 +162,6 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                             ],
                           ),
-                        ),
-                        IconButton(
-                          onPressed: _showServerSettings,
-                          tooltip: 'Server Settings',
-                          icon: const Icon(Icons.dns_outlined,
-                              color: AurumColors.gold, size: 20),
                         ),
                       ],
                     ),

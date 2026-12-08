@@ -162,13 +162,11 @@ flutter pub get
 flutter run
 ```
 
-To configure the backend URL at build time:
+By default, the mobile app connects directly to the hosted API (`https://aurum-vault-ui.vercel.app/api`). To override the backend URL for local development builds:
 
 ```bash
-flutter run --dart-define=API_URL=https://your-backend-url/api
+flutter run --dart-define=API_URL=http://10.0.2.2:4000/api
 ```
-
-You can also change the backend **Server URL** directly inside the app via the DNS/Server icon on the Sign-In screen or from the Vault Drawer (`http://10.0.2.2:4000/api` is used by default on Android emulators).
 
 ### Root Convenience Scripts
 

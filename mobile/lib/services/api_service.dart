@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,26 +31,24 @@ String formatMoney(double amount, [String symbol = '₹']) {
 class ApiService {
   static const String _tokenKey = 'aurum_vault_token';
   static const String _userKey = 'aurum_vault_user';
-  static const String _baseUrlKey = 'aurum_vault_api_url';
-  static const String _envApiUrl = String.fromEnvironment('API_URL', defaultValue: '');
+  static const String _hostedApiUrl = 'https://aurum-vault-ui.vercel.app/api';
+  static const String _envApiUrl =
+      String.fromEnvironment('API_URL', defaultValue: '');
 
   String? _token;
   AuthUser? _user;
-  String _baseUrl = defaultApiBaseUrl();
+  final String _baseUrl = defaultApiBaseUrl();
 
   static String defaultApiBaseUrl() {
     if (_envApiUrl.isNotEmpty) {
       return _normalizeBaseUrl(_envApiUrl);
     }
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:4000/api';
-    }
-    return 'http://localhost:4000/api';
+    return _hostedApiUrl;
   }
 
   static String _normalizeBaseUrl(String raw) {
     var trimmed = raw.trim().replaceAll(RegExp(r'/+$'), '');
-    if (trimmed.isEmpty) return defaultApiBaseUrl();
+    if (trimmed.isEmpty) return _hostedApiUrl;
     if (!trimmed.endsWith('/api')) {
       trimmed = '$trimmed/api';
     }
@@ -65,10 +62,6 @@ class ApiService {
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
     _token = prefs.getString(_tokenKey);
-    final savedUrl = prefs.getString(_baseUrlKey);
-    if (savedUrl != null && savedUrl.isNotEmpty) {
-      _baseUrl = _normalizeBaseUrl(savedUrl);
-    }
     final rawUser = prefs.getString(_userKey);
     if (rawUser != null && rawUser.isNotEmpty) {
       try {
@@ -77,18 +70,6 @@ class ApiService {
         _user = null;
       }
     }
-  }
-
-  Future<void> setBaseUrl(String url) async {
-    _baseUrl = _normalizeBaseUrl(url);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_baseUrlKey, _baseUrl);
-  }
-
-  Future<void> resetBaseUrl() async {
-    _baseUrl = defaultApiBaseUrl();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_baseUrlKey);
   }
 
   Future<void> setAuthSession(AuthResponse auth) async {

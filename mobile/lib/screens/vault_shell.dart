@@ -232,39 +232,6 @@ class _VaultShellState extends State<VaultShell> {
     showInvoiceModal(context: context, data: data, user: user);
   }
 
-  void _openServerConfig() {
-    final ctrl = TextEditingController(text: c.api.baseUrl);
-    showAurumSheet(
-      context: context,
-      title: 'Backend Server URL',
-      subtitle: 'Update the NestJS API endpoint.',
-      builder: (ctx) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: ctrl,
-            keyboardType: TextInputType.url,
-            decoration: const InputDecoration(labelText: 'API Base URL'),
-          ),
-          const SizedBox(height: 14),
-          ElevatedButton(
-            onPressed: () async {
-              await c.api.setBaseUrl(ctrl.text);
-              if (ctx.mounted) Navigator.of(ctx).pop();
-              await c.loadAll();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AurumColors.gold,
-              foregroundColor: AurumColors.obsidian,
-            ),
-            child: const Text('Save & Sync',
-                style: TextStyle(fontWeight: FontWeight.w700)),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final data = c.data;
@@ -559,18 +526,12 @@ class _VaultShellState extends State<VaultShell> {
                     Row(
                       children: [
                         Expanded(
-                          child: InkWell(
-                            onTap: () {
-                              Navigator.of(context).pop();
-                              _openServerConfig();
-                            },
-                            child: Text(
-                              user.email,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 11,
-                                  color: AurumColors.textSecondary),
-                            ),
+                          child: Text(
+                            user.email,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 11,
+                                color: AurumColors.textSecondary),
                           ),
                         ),
                         IconButton(
@@ -808,11 +769,6 @@ class _VaultShellState extends State<VaultShell> {
                         'Starting new month...', () => c.api.startNewMonth()),
                     icon: const Icon(Icons.restart_alt_rounded, size: 15),
                     label: const Text('Reset Monthly Dues'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _openServerConfig,
-                    icon: const Icon(Icons.dns_outlined, size: 15),
-                    label: const Text('Server URL'),
                   ),
                 ],
               ),
