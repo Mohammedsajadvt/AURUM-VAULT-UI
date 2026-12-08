@@ -1,12 +1,20 @@
 "use client";
 
-import { FileSpreadsheet, FileText, Printer } from "lucide-react";
-import { formatMoney } from "@/lib/api";
+import {
+  CheckCircle2,
+  CloudUpload,
+  ExternalLink,
+  FileSpreadsheet,
+  FileText,
+  Printer,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { api, formatMoney } from "@/lib/api";
 import {
   downloadFullInvoicePdf,
   downloadFullStatementCsv,
 } from "@/lib/invoice";
-import type { AuthUser, DashboardData } from "@/lib/types";
+import type { AuthUser, DashboardData, DriveBackupStatus } from "@/lib/types";
 import { Modal } from "./Modal";
 
 interface InvoiceModalProps {
@@ -22,6 +30,57 @@ export function InvoiceModal({
   data,
   user,
 }: InvoiceModalProps) {
+  const [backupStatus, setBackupStatus] = useState<DriveBackupStatus | null>(
+    null,
+  );
+  const [backingUp, setBackingUp] = useState(false);
+  const [backupMessage, setBackupMessage] = useState<string | null>(null);
+  const [backupError, setBackupError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    api
+      .getBackupStatus()
+      .then((res) => {
+        if (!cancelled) setBackupStatus(res);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  function handleClose() {
+    setBackupMessage(null);
+    setBackupError(null);
+    onClose();
+  }
+
+  async function handleBackupNow() {
+    setBackingUp(true);
+    setBackupMessage(null);
+    setBackupError(null);
+    try {
+      const res = await api.backupMonthToDrive(data.month);
+      if (res.status === "SUCCESS") {
+        setBackupMessage(
+          `Saved ${data.month} PDF & CSV to your Google Drive backup folder.`,
+        );
+        const refreshed = await api.getBackupStatus().catch(() => null);
+        if (refreshed) setBackupStatus(refreshed);
+      } else {
+        setBackupError(res.errorMessage || `Backup status: ${res.status}`);
+      }
+    } catch (err) {
+      setBackupError(
+        err instanceof Error ? err.message : "Unable to back up to Google Drive.",
+      );
+    } finally {
+      setBackingUp(false);
+    }
+  }
+
   const sym = data.profile.currencySymbol;
   const completedGoals = data.savingsGoals.filter(
     (g) => g.savedAmount >= g.targetAmount,
@@ -30,11 +89,14 @@ export function InvoiceModal({
   const paidEmis = data.emis.filter((e) => e.paidCurrentMonth).length;
   const paidBills = data.bills.filter((b) => b.paidCurrentMonth).length;
   const sentAllowances = data.homeAllowances.filter((h) => h.sentThisMonth).length;
+  const driveFolderUrl =
+    backupStatus?.rootFolderUrl ||
+    "https://drive.google.com/drive/folders/1OIqi7_zP7auHgQoGJP0YYMLIB_KTTKdf";
 
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       title="Download Target Invoice & Full Statement"
       subtitle={`Complete financial report for ${data.month} including all completed & active targets.`}
     >
@@ -98,6 +160,60 @@ export function InvoiceModal({
           >
             <FileSpreadsheet className="h-4 w-4" />
             Download Full CSV Statement
+          </button>
+        </div>
+
+        {/* Auto Monthly Google Drive Backup Card */}
+        <div className="rounded-2xl border border-[#d4af37]/25 bg-[#09090b] p-4 space-y-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CloudUpload className="h-4 w-4 text-[#d4af37]" />
+              <span className="font-semibold text-zinc-100">
+                Auto Monthly Google Drive Backup
+              </span>
+            </div>
+            <a
+              href={driveFolderUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#d4af37] hover:underline"
+            >
+              Open Backup Folder
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+
+          <p className="text-[11px] text-zinc-400">
+            On the 1st day of every month, the previous month&apos;s PDF invoice &amp; CSV statement are automatically backed up per user folder in Google Drive — no manual download needed.
+          </p>
+
+          {backupStatus && !backupStatus.configured && (
+            <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+              Drive credentials not set on server yet. Add Google Drive OAuth2 / Service Account / Webhook env vars on your backend to enable uploads.
+            </p>
+          )}
+
+          {backupMessage && (
+            <p className="flex items-center gap-1.5 text-[11px] text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              {backupMessage}
+            </p>
+          )}
+
+          {backupError && (
+            <p className="text-[11px] text-rose-300">{backupError}</p>
+          )}
+
+          <button
+            type="button"
+            disabled={backingUp}
+            onClick={() => void handleBackupNow()}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#111114] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-[#d4af37]/40 hover:text-[#d4af37] disabled:opacity-60"
+          >
+            <CloudUpload className="h-3.5 w-3.5 text-[#d4af37]" />
+            {backingUp
+              ? `Backing up ${data.month} to Drive...`
+              : `Backup ${data.month} to Google Drive Now`}
           </button>
         </div>
 

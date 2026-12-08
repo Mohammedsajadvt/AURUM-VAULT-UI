@@ -559,3 +559,37 @@ export interface BudgetSummaryData {
     }>;
   };
 }
+
+export interface DriveBackupLogItem {
+  _id: string;
+  month: string;
+  status: "SUCCESS" | "FAILED" | "SKIPPED";
+  drivePdfFileId?: string;
+  driveCsvFileId?: string;
+  drivePdfLink?: string;
+  errorMessage?: string;
+  backedUpAt: string;
+}
+
+export interface DriveBackupStatus {
+  configured: boolean;
+  authMode: string;
+  rootFolderId: string;
+  rootFolderUrl: string;
+  timezone: string;
+  currentMonth: string;
+  previousMonth: string;
+  logs: DriveBackupLogItem[];
+}
+
+export interface DriveBackupRunResult {
+  userId: string;
+  email: string;
+  name: string;
+  month: string;
+  status: "SUCCESS" | "SKIPPED" | "FAILED";
+  drivePdfFileId?: string;
+  driveCsvFileId?: string;
+  drivePdfLink?: string;
+  errorMessage?: string;
+}

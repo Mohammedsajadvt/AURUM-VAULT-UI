@@ -8,6 +8,8 @@ import type {
   CategoryItem,
   DashboardData,
   Debt,
+  DriveBackupRunResult,
+  DriveBackupStatus,
   Earning,
   Emi,
   Expense,
@@ -407,6 +409,14 @@ export const api = {
       {
         method: "POST",
       },
+    ),
+
+  // Google Drive Monthly Backup
+  getBackupStatus: () => request<DriveBackupStatus>("/backup/status"),
+  backupMonthToDrive: (month?: string) =>
+    request<DriveBackupRunResult>(
+      `/backup/run-now${month ? `?month=${encodeURIComponent(month)}` : ""}`,
+      { method: "POST" },
     ),
 };
 

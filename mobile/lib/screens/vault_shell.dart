@@ -229,7 +229,7 @@ class _VaultShellState extends State<VaultShell> {
     final data = c.data;
     final user = c.authUser;
     if (data == null || user == null) return;
-    showInvoiceModal(context: context, data: data, user: user);
+    showInvoiceModal(context: context, data: data, user: user, api: c.api);
   }
 
   @override
