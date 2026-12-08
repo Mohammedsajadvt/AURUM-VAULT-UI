@@ -344,11 +344,9 @@ class InvoiceService {
     final csv = rows.map((r) => r.map(_csvCell).join(',')).join('\n');
 
     if (kIsWeb) {
-      await SharePlus.instance.share(
-        ShareParams(
-          text: csv,
-          subject: 'Aurum Vault Statement ${data.month}',
-        ),
+      await Share.share(
+        csv,
+        subject: 'Aurum Vault Statement ${data.month}',
       );
       return;
     }
@@ -356,11 +354,9 @@ class InvoiceService {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/aurum-vault-${data.month}-statement.csv');
     await file.writeAsString(csv);
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path, mimeType: 'text/csv')],
-        subject: 'Aurum Vault Statement ${data.month}',
-      ),
+    await Share.shareXFiles(
+      [XFile(file.path, mimeType: 'text/csv')],
+      subject: 'Aurum Vault Statement ${data.month}',
     );
   }
 
