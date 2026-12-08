@@ -6,7 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "web:dev": "next dev",
+    "web:build": "next build",
+    "mobile:get": "cd mobile && flutter pub get",
+    "mobile:analyze": "cd mobile && flutter analyze",
+    "mobile:test": "cd mobile && flutter test",
+    "mobile:run": "cd mobile && flutter run",
+    "mobile:apk": "cd mobile && flutter build apk --release"
   },
   "dependencies": {
     "lucide-react": "^1.87.0",

@@ -1,0 +1,568 @@
+import 'package:flutter/material.dart';
+import '../../models/vault_models.dart';
+import '../../services/api_service.dart';
+import '../../theme/aurum_theme.dart';
+import '../../widgets/aurum_widgets.dart';
+
+const List<String> _earningCategories = [
+  'UPI Cashback',
+  'Incentive',
+  'Bonus',
+  'Refund',
+  'Freelance',
+  'Interest',
+  'Gift',
+  'Other',
+];
+
+const List<Map<String, dynamic>> _quickPresets = [
+  {'title': 'GPay Cashback', 'category': 'UPI Cashback', 'amount': 15.0},
+  {'title': 'PhonePe Cashback', 'category': 'UPI Cashback', 'amount': 20.0},
+  {'title': 'Paytm Cashback', 'category': 'UPI Cashback', 'amount': 10.0},
+  {'title': 'CRED Reward', 'category': 'UPI Cashback', 'amount': 25.0},
+  {'title': 'Incentive', 'category': 'Incentive', 'amount': 500.0},
+];
+
+class EarningsSection extends StatefulWidget {
+  final List<Earning> earnings;
+  final double currentBankBalance;
+  final String currencySymbol;
+  final String activeMonth;
+  final Future<bool> Function(Map<String, dynamic> payload) onAddEarning;
+  final Future<bool> Function(String id, Map<String, dynamic> payload) onUpdateEarning;
+  final Future<bool> Function(String id) onDeleteEarning;
+
+  const EarningsSection({
+    super.key,
+    required this.earnings,
+    required this.currentBankBalance,
+    required this.currencySymbol,
+    required this.activeMonth,
+    required this.onAddEarning,
+    required this.onUpdateEarning,
+    required this.onDeleteEarning,
+  });
+
+  static Future<void> openEarningModal({
+    required BuildContext context,
+    required double currentBankBalance,
+    required String currencySymbol,
+    required String activeMonth,
+    required Future<bool> Function(Map<String, dynamic> payload) onAddEarning,
+    Future<bool> Function(String id, Map<String, dynamic> payload)? onUpdateEarning,
+    Earning? existing,
+  }) {
+    final titleCtrl = TextEditingController(text: existing?.title ?? '');
+    final amountCtrl = TextEditingController(
+        text: existing != null ? existing.amount.toStringAsFixed(0) : '');
+    final noteCtrl = TextEditingController(text: existing?.note ?? '');
+    var selectedCat = existing?.category ?? 'UPI Cashback';
+    var date = existing?.date ?? '$activeMonth-01';
+    var paymentMethod = existing?.paymentMethod ?? 'UPI';
+    var creditToBalance = existing?.creditedToBalance ?? true;
+    var saving = false;
+
+    return showAurumSheet(
+      context: context,
+      title: existing != null
+          ? 'Edit Earning / Cashback'
+          : 'Log Earning / Cashback',
+      subtitle: existing != null
+          ? 'Update source, amount, date, or note.'
+          : 'Record UPI cashback, incentives, refunds, or extra income.',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) {
+          final parsedAmt = double.tryParse(amountCtrl.text.trim()) ?? 0;
+          final previewBal = existing != null
+              ? (existing.creditedToBalance
+                  ? currentBankBalance + (parsedAmt - existing.amount)
+                  : currentBankBalance)
+              : (creditToBalance
+                  ? currentBankBalance + parsedAmt
+                  : currentBankBalance);
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('Earning Type',
+                  style: TextStyle(
+                      fontSize: 12, color: AurumColors.textSecondary)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _earningCategories.map((cat) {
+                  final active = selectedCat == cat;
+                  return ChoiceChip(
+                    label: Text(cat, style: const TextStyle(fontSize: 12)),
+                    selected: active,
+                    selectedColor: AurumColors.emerald,
+                    backgroundColor: AurumColors.obsidian,
+                    labelStyle: TextStyle(
+                      color: active ? AurumColors.obsidian : AurumColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    onSelected: (_) => setState(() => selectedCat = cat),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Source / Title',
+                  hintText: 'GPay Scratch Card / Office Incentive',
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: amountCtrl,
+                      onChanged: (_) => setState(() {}),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(
+                        labelText: 'Amount ($currencySymbol)',
+                        hintText: '50',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      value: paymentMethod,
+                      dropdownColor: AurumColors.elevated,
+                      decoration: const InputDecoration(labelText: 'Received Via'),
+                      items: const [
+                        DropdownMenuItem(value: 'UPI', child: Text('UPI')),
+                        DropdownMenuItem(value: 'BANK', child: Text('Bank')),
+                        DropdownMenuItem(value: 'CASH', child: Text('Cash')),
+                        DropdownMenuItem(value: 'CARD', child: Text('Card')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => paymentMethod = v);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              InkWell(
+                onTap: () async {
+                  final picked = await pickAurumDate(ctx, date);
+                  if (picked != null) setState(() => date = picked);
+                },
+                child: InputDecorator(
+                  decoration: const InputDecoration(
+                    labelText: 'Date',
+                    suffixIcon: Icon(Icons.calendar_today_rounded, size: 16),
+                  ),
+                  child: Text(date, style: const TextStyle(fontSize: 13)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: noteCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Note (optional)',
+                  hintText: 'App name, offer, or incentive details...',
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (existing == null)
+                CheckboxListTile(
+                  value: creditToBalance,
+                  onChanged: (v) =>
+                      setState(() => creditToBalance = v ?? true),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text(
+                    'Add to Current Bank Balance automatically',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
+              if ((existing != null && existing.creditedToBalance) ||
+                  (existing == null && creditToBalance && parsedAmt > 0))
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AurumColors.emerald.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(10),
+                    border:
+                        Border.all(color: AurumColors.emerald.withOpacity(0.35)),
+                  ),
+                  child: Text(
+                    'Bank Balance Preview: ${formatMoney(previewBal, currencySymbol)}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AurumColors.emeraldLight,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 14),
+              ElevatedButton(
+                onPressed: saving
+                    ? null
+                    : () async {
+                        final amt = double.tryParse(amountCtrl.text.trim());
+                        if (titleCtrl.text.trim().isEmpty ||
+                            amt == null ||
+                            amt <= 0) {
+                          return;
+                        }
+                        setState(() => saving = true);
+                        final payload = <String, dynamic>{
+                          'title': titleCtrl.text.trim(),
+                          'category': selectedCat,
+                          'amount': amt,
+                          'date': date,
+                          'paymentMethod': paymentMethod,
+                          'note': noteCtrl.text.trim(),
+                          if (existing == null)
+                            'creditToBalance': creditToBalance,
+                        };
+                        final ok = existing != null && onUpdateEarning != null
+                            ? await onUpdateEarning(existing.id, payload)
+                            : await onAddEarning(payload);
+                        if (ok && ctx.mounted) Navigator.of(ctx).pop();
+                        if (ctx.mounted) setState(() => saving = false);
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AurumColors.gold,
+                  foregroundColor: AurumColors.obsidian,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+                child: Text(
+                  saving
+                      ? 'Saving...'
+                      : existing != null
+                          ? 'Update Earning'
+                          : 'Save & Credit Balance',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  State<EarningsSection> createState() => _EarningsSectionState();
+}
+
+class _EarningsSectionState extends State<EarningsSection> {
+  String _filterCat = 'ALL';
+  String _search = '';
+
+  Future<void> _quickPreset(Map<String, dynamic> p) async {
+    final parts = widget.activeMonth.split('-');
+    final yr = int.tryParse(parts[0]) ?? DateTime.now().year;
+    final mo = int.tryParse(parts[1]) ?? DateTime.now().month;
+    final maxDays = DateTime(yr, mo + 1, 0).day;
+    final day = DateTime.now().day.clamp(1, maxDays);
+    final today = '${widget.activeMonth}-${day.toString().padLeft(2, '0')}';
+
+    await widget.onAddEarning({
+      'title': p['title'],
+      'category': p['category'],
+      'amount': p['amount'],
+      'date': today,
+      'paymentMethod': 'UPI',
+      'note': 'Quick earning log',
+      'creditToBalance': true,
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sym = widget.currencySymbol;
+    final monthTotal =
+        widget.earnings.fold<double>(0, (s, e) => s + e.amount);
+    final filtered = widget.earnings.where((e) {
+      if (_filterCat != 'ALL' && e.category != _filterCat) return false;
+      if (_search.trim().isNotEmpty) {
+        final q = _search.toLowerCase();
+        return e.title.toLowerCase().contains(q) ||
+            e.note.toLowerCase().contains(q) ||
+            e.category.toLowerCase().contains(q);
+      }
+      return true;
+    }).toList();
+    final filteredTotal = filtered.fold<double>(0, (s, e) => s + e.amount);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AurumCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Earnings, Cashback & Incentives',
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.w700)),
+                        SizedBox(height: 2),
+                        Text(
+                            'Credits your Bank Balance instantly',
+                            style: TextStyle(
+                                fontSize: 11,
+                                color: AurumColors.textSecondary)),
+                      ],
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () => EarningsSection.openEarningModal(
+                      context: context,
+                      currentBankBalance: widget.currentBankBalance,
+                      currencySymbol: sym,
+                      activeMonth: widget.activeMonth,
+                      onAddEarning: widget.onAddEarning,
+                    ),
+                    icon: const Icon(Icons.add_rounded, size: 16),
+                    label: const Text('Add',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w700)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AurumColors.gold,
+                      foregroundColor: AurumColors.obsidian,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                '1-TAP CASHBACK & INCENTIVE LOG',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: AurumColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _quickPresets
+                    .map((p) => ActionChip(
+                          avatar: const Icon(Icons.auto_awesome_rounded,
+                              size: 14, color: AurumColors.emeraldLight),
+                          label: Text(
+                            '${p['title']} +${formatMoney(p['amount'] as double, sym)}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          backgroundColor: AurumColors.obsidian,
+                          side: const BorderSide(
+                              color: AurumColors.borderSubtle),
+                          onPressed: () => _quickPreset(p),
+                        ))
+                    .toList(),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AurumColors.obsidian,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AurumColors.borderSubtle),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Month Total: +${formatMoney(monthTotal, sym)}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AurumColors.emeraldLight,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    Text(
+                      'Balance: ${formatMoney(widget.currentBankBalance, sym)}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AurumColors.textSecondary,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: ['ALL', ..._earningCategories].map((cat) {
+              final selected = _filterCat == cat;
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  label: Text(cat == 'ALL' ? 'All' : cat),
+                  selected: selected,
+                  selectedColor: AurumColors.gold,
+                  backgroundColor: AurumColors.surface,
+                  labelStyle: TextStyle(
+                    fontSize: 12,
+                    color: selected
+                        ? AurumColors.obsidian
+                        : AurumColors.textPrimary,
+                  ),
+                  onSelected: (_) => setState(() => _filterCat = cat),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          onChanged: (v) => setState(() => _search = v),
+          decoration: const InputDecoration(
+            hintText: 'Search earnings...',
+            prefixIcon: Icon(Icons.search_rounded, size: 18),
+          ),
+        ),
+        const SizedBox(height: 12),
+        AurumCard(
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Showing ${filtered.length} entries',
+                      style: const TextStyle(
+                          fontSize: 12, color: AurumColors.textSecondary)),
+                  Text(
+                    'Total: +${formatMoney(filteredTotal, sym)}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AurumColors.emeraldLight,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (filtered.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Text('No earnings logged yet for this filter.',
+                      style: TextStyle(
+                          fontSize: 12, color: AurumColors.textSecondary)),
+                )
+              else
+                ...filtered.map((item) => Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: AurumColors.obsidian,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AurumColors.borderSubtle),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: AurumColors.emerald.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                  color: AurumColors.emerald.withOpacity(0.3)),
+                            ),
+                            child: const Icon(Icons.monetization_on_outlined,
+                                size: 18, color: AurumColors.emeraldLight),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(item.title,
+                                    style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600)),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${item.category} · ${item.date} · ${item.paymentMethod}${item.creditedToBalance ? ' · Bank synced' : ''}${item.note.isNotEmpty ? ' · ${item.note}' : ''}',
+                                  style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AurumColors.textSecondary),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                '+${formatMoney(item.amount, sym)}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AurumColors.emeraldLight,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  InkWell(
+                                    onTap: () =>
+                                        EarningsSection.openEarningModal(
+                                      context: context,
+                                      currentBankBalance:
+                                          widget.currentBankBalance,
+                                      currencySymbol: sym,
+                                      activeMonth: widget.activeMonth,
+                                      onAddEarning: widget.onAddEarning,
+                                      onUpdateEarning: widget.onUpdateEarning,
+                                      existing: item,
+                                    ),
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(4),
+                                      child: Icon(Icons.edit_outlined,
+                                          size: 16,
+                                          color: AurumColors.textSecondary),
+                                    ),
+                                  ),
+                                  InkWell(
+                                    onTap: () => widget.onDeleteEarning(item.id),
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(4),
+                                      child: Icon(Icons.delete_outline_rounded,
+                                          size: 16,
+                                          color: AurumColors.textMuted),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    )),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
