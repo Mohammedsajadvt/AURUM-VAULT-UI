@@ -14,7 +14,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { formatMoney } from "@/lib/api";
+import { formatMoney, getCurrentDateKey } from "@/lib/api";
 import type { Earning, PaymentMethod } from "@/lib/types";
 import { Modal } from "./Modal";
 
@@ -90,16 +90,10 @@ export function EarningsSection({
   const [creditToBalance, setCreditToBalance] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  const effectiveDate = date || `${activeMonth}-01`;
+  const effectiveDate = date || getCurrentDateKey();
   const isOpen = modalOpen || Boolean(externalModalOpen);
 
-  const closeModal = () => {
-    setModalOpen(false);
-    setEditingEarning(null);
-    onCloseExternalModal?.();
-  };
-
-  function openAddModal() {
+  function resetForm() {
     setEditingEarning(null);
     setTitle("");
     setSelectedCategory("UPI Cashback");
@@ -108,6 +102,16 @@ export function EarningsSection({
     setPaymentMethod("UPI");
     setNote("");
     setCreditToBalance(true);
+  }
+
+  const closeModal = () => {
+    setModalOpen(false);
+    resetForm();
+    onCloseExternalModal?.();
+  };
+
+  function openAddModal() {
+    resetForm();
     setModalOpen(true);
   }
 

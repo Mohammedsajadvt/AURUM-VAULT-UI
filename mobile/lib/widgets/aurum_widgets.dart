@@ -194,6 +194,11 @@ Future<T?> showAurumSheet<T>({
   );
 }
 
+String currentDateIso() {
+  final now = DateTime.now();
+  return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+}
+
 Future<String?> pickAurumDate(BuildContext context, String initialIso) async {
   DateTime initial = DateTime.now();
   try {

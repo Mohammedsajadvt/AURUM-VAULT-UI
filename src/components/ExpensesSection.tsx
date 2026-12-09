@@ -10,7 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { formatMoney } from "@/lib/api";
+import { formatMoney, getCurrentDateKey } from "@/lib/api";
 import { getCategoryIcon } from "@/lib/icons";
 import type {
   BudgetSummaryData,
@@ -95,15 +95,10 @@ export function ExpensesSection({
 
   const activeCategory =
     selectedCategory || expenseCategories[0]?.name || "Other";
-  const effectiveDate = date || `${activeMonth}-01`;
+  const effectiveDate = date || getCurrentDateKey();
   const isOpen = modalOpen || Boolean(externalModalOpen);
-  const closeModal = () => {
-    setModalOpen(false);
-    setEditingExpense(null);
-    onCloseExternalModal?.();
-  };
 
-  function openAddModal() {
+  function resetForm() {
     setEditingExpense(null);
     setTitle("");
     setSelectedCategory(expenseCategories[0]?.name || "Other");
@@ -112,6 +107,16 @@ export function ExpensesSection({
     setPaymentMethod("UPI");
     setNote("");
     setDeductFromBalance(true);
+  }
+
+  const closeModal = () => {
+    setModalOpen(false);
+    resetForm();
+    onCloseExternalModal?.();
+  };
+
+  function openAddModal() {
+    resetForm();
     setModalOpen(true);
   }
 

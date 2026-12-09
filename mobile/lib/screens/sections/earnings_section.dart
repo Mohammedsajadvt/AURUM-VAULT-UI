@@ -57,7 +57,7 @@ class EarningsSection extends StatefulWidget {
         text: existing != null ? existing.amount.toStringAsFixed(0) : '');
     final noteCtrl = TextEditingController(text: existing?.note ?? '');
     var selectedCat = existing?.category ?? 'UPI Cashback';
-    var date = existing?.date ?? '$activeMonth-01';
+    var date = existing?.date ?? currentDateIso();
     var paymentMethod = existing?.paymentMethod ?? 'UPI';
     var creditToBalance = existing?.creditedToBalance ?? true;
     var saving = false;

@@ -51,7 +51,7 @@ class ExpensesSection extends StatefulWidget {
     final noteCtrl = TextEditingController(text: existing?.note ?? '');
     var selectedCat = existing?.category ??
         (expenseCategories.isNotEmpty ? expenseCategories.first.name : 'Other');
-    var date = existing?.date ?? '$activeMonth-01';
+    var date = existing?.date ?? currentDateIso();
     var paymentMethod = existing?.paymentMethod ?? 'UPI';
     var deductFromBalance = existing?.deductedFromBalance ?? true;
     var saving = false;
