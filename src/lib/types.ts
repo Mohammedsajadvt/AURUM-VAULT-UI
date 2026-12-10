@@ -571,9 +571,23 @@ export interface DriveBackupLogItem {
   backedUpAt: string;
 }
 
+export type DriveConnectionMode = "OAUTH2" | "WEBHOOK" | "SERVER_FOLDER";
+
 export interface DriveBackupStatus {
   configured: boolean;
+  userConfigured?: boolean;
+  serverConfigured?: boolean;
+  serverOAuthAvailable?: boolean;
+  serviceAccountEmail?: string | null;
   authMode: string;
+  connectionMode?: DriveConnectionMode | null;
+  connectedEmail?: string;
+  folderId?: string;
+  folderName?: string;
+  folderUrl?: string;
+  webhookUrl?: string;
+  hasWebhookSecret?: boolean;
+  hasCustomOAuthApp?: boolean;
   rootFolderId: string;
   rootFolderUrl: string;
   timezone: string;
