@@ -480,16 +480,4 @@ class ApiService {
     );
     return BudgetSummaryData.fromJson(data as Map<String, dynamic>);
   }
-
-  // Google Drive Monthly Backup
-  Future<Map<String, dynamic>> getBackupStatus() async {
-    final data = await _request('/backup/status');
-    return (data as Map<String, dynamic>?) ?? const {};
-  }
-
-  Future<Map<String, dynamic>> backupMonthToDrive([String? month]) async {
-    final qs = month != null ? '?month=${Uri.encodeComponent(month)}' : '';
-    final data = await _request('/backup/run-now$qs', method: 'POST');
-    return (data as Map<String, dynamic>?) ?? const {};
-  }
 }

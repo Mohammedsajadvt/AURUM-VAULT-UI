@@ -8,8 +8,6 @@ import type {
   CategoryItem,
   DashboardData,
   Debt,
-  DriveBackupRunResult,
-  DriveBackupStatus,
   Earning,
   Emi,
   Expense,
@@ -409,41 +407,6 @@ export const api = {
       {
         method: "POST",
       },
-    ),
-
-  // Google Drive Monthly Backup
-  getBackupStatus: () => request<DriveBackupStatus>("/backup/status"),
-  saveDriveConnection: (payload: {
-    enabled?: boolean;
-    connectionMode?: "OAUTH2" | "WEBHOOK" | "SERVER_FOLDER";
-    folderInput?: string;
-    folderName?: string;
-    webhookUrl?: string;
-    webhookSecret?: string;
-    oauthClientId?: string;
-    oauthClientSecret?: string;
-    oauthRefreshToken?: string;
-  }) =>
-    request<DriveBackupStatus>("/backup/connection", {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    }),
-  disconnectDrive: () =>
-    request<DriveBackupStatus>("/backup/connection", { method: "DELETE" }),
-  getDriveOAuthUrl: (payload: {
-    folderInput?: string;
-    origin?: string;
-    clientId?: string;
-    clientSecret?: string;
-  }) =>
-    request<{ url: string }>("/backup/oauth/url", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  backupMonthToDrive: (month?: string) =>
-    request<DriveBackupRunResult>(
-      `/backup/run-now${month ? `?month=${encodeURIComponent(month)}` : ""}`,
-      { method: "POST" },
     ),
 };
 
