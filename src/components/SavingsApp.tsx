@@ -647,6 +647,18 @@ export function SavingsApp() {
                     api.createExpense(payload),
                   )
                 }
+                onBatchImportExpenses={(items) =>
+                  runAction(`Importing ${items.length} expenses...`, async () => {
+                    for (const item of items) {
+                      await api.createExpense(item);
+                    }
+                  })
+                }
+                onCreateSplitDebt={(payload) =>
+                  runAction("Recording split debt...", () =>
+                    api.createDebt(payload),
+                  )
+                }
                 onUpdateExpense={(id, payload) =>
                   runAction("Updating expense...", () =>
                     api.updateExpense(id, payload),
@@ -679,11 +691,17 @@ export function SavingsApp() {
                 currentBankBalance={data.profile.currentBankBalance}
                 currencySymbol={data.profile.currencySymbol}
                 activeMonth={activeMonth}
+                savingsGoals={data.savingsGoals}
                 externalModalOpen={earningModalOpen}
                 onCloseExternalModal={() => setEarningModalOpen(false)}
                 onAddEarning={(payload) =>
                   runAction("Crediting earning to balance...", () =>
                     api.createEarning(payload),
+                  )
+                }
+                onRouteToGoal={(goalId, goalAmount, deduct) =>
+                  runAction("Routing earning to savings goal...", () =>
+                    api.contributeGoal(goalId, goalAmount, deduct),
                   )
                 }
                 onUpdateEarning={(id, payload) =>
@@ -705,6 +723,11 @@ export function SavingsApp() {
                 currencySymbol={data.profile.currencySymbol}
                 user={authUser}
                 vaultName={data.profile.ownerName}
+                activeMonth={activeMonth}
+                salaryDay={data.profile.salaryDay}
+                salaryIsFlexible={data.profile.salaryIsFlexible}
+                salaryCreditedThisMonth={data.summary.salaryCreditedThisMonth}
+                currentSalary={data.summary.currentSalary}
                 debtManager={intelligence?.debtManager}
                 onAddEmi={(payload) =>
                   runAction("Adding EMI...", () => api.createEmi(payload))
@@ -752,30 +775,6 @@ export function SavingsApp() {
                   runAction("Deleting category...", () =>
                     api.deleteCategory(id),
                   )
-                }
-              />
-            )}
-
-            {activeTab === "earnings" && (
-              <EarningsSection
-                earnings={data.earnings ?? []}
-                currentBankBalance={data.profile.currentBankBalance}
-                currencySymbol={data.profile.currencySymbol}
-                activeMonth={activeMonth}
-                externalModalOpen={earningModalOpen}
-                onCloseExternalModal={() => setEarningModalOpen(false)}
-                onAddEarning={(payload) =>
-                  runAction("Crediting earning to balance...", () =>
-                    api.createEarning(payload),
-                  )
-                }
-                onUpdateEarning={(id, payload) =>
-                  runAction("Updating earning...", () =>
-                    api.updateEarning(id, payload),
-                  )
-                }
-                onDeleteEarning={(id) =>
-                  runAction("Deleting earning...", () => api.deleteEarning(id))
                 }
               />
             )}

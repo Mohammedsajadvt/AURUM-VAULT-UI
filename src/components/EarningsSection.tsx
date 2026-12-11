@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatMoney, getCurrentDateKey } from "@/lib/api";
-import type { Earning, PaymentMethod } from "@/lib/types";
+import type { Earning, PaymentMethod, SavingsGoal } from "@/lib/types";
 import { Modal } from "./Modal";
 
 const EARNING_CATEGORIES: Array<{
@@ -56,8 +56,14 @@ interface EarningsSectionProps {
   currentBankBalance: number;
   currencySymbol: string;
   activeMonth: string;
+  savingsGoals?: SavingsGoal[];
   onAddEarning: (
     payload: Partial<Earning> & { creditToBalance?: boolean },
+  ) => Promise<void>;
+  onRouteToGoal?: (
+    goalId: string,
+    amount: number,
+    deductFromBalance: boolean,
   ) => Promise<void>;
   onUpdateEarning: (id: string, payload: Partial<Earning>) => Promise<void>;
   onDeleteEarning: (id: string) => Promise<void>;
@@ -70,7 +76,9 @@ export function EarningsSection({
   currentBankBalance,
   currencySymbol,
   activeMonth,
+  savingsGoals = [],
   onAddEarning,
+  onRouteToGoal,
   onUpdateEarning,
   onDeleteEarning,
   externalModalOpen,
@@ -88,7 +96,13 @@ export function EarningsSection({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("UPI");
   const [note, setNote] = useState("");
   const [creditToBalance, setCreditToBalance] = useState(true);
+  const [routeGoalId, setRouteGoalId] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const activeGoals = useMemo(
+    () => savingsGoals.filter((g) => g.savedAmount < g.targetAmount),
+    [savingsGoals],
+  );
 
   const effectiveDate = date || getCurrentDateKey();
   const isOpen = modalOpen || Boolean(externalModalOpen);
@@ -102,6 +116,7 @@ export function EarningsSection({
     setPaymentMethod("UPI");
     setNote("");
     setCreditToBalance(true);
+    setRouteGoalId("");
   }
 
   const closeModal = () => {
@@ -169,15 +184,19 @@ export function EarningsSection({
           note: note.trim(),
         });
       } else {
+        const numericAmount = Number(amount);
         await onAddEarning({
           title: title.trim(),
           category: selectedCategory,
-          amount: Number(amount),
+          amount: numericAmount,
           date: effectiveDate,
           paymentMethod,
           note: note.trim(),
           creditToBalance,
         });
+        if (routeGoalId && onRouteToGoal && numericAmount > 0) {
+          await onRouteToGoal(routeGoalId, numericAmount, creditToBalance);
+        }
       }
       setEditingEarning(null);
       setTitle("");
@@ -531,7 +550,28 @@ export function EarningsSection({
                 />
                 Add this amount to Current Bank Balance automatically
               </label>
-              {creditToBalance && parsedAmount > 0 && (
+              {activeGoals.length > 0 && onRouteToGoal && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                    Route to Savings Goal (optional)
+                  </label>
+                  <select
+                    value={routeGoalId}
+                    onChange={(e) => setRouteGoalId(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                  >
+                    <option value="">None — Keep in Bank Balance</option>
+                    {activeGoals.map((g) => (
+                      <option key={g._id} value={g._id}>
+                        {g.title} ({formatMoney(g.savedAmount, currencySymbol)} /{" "}
+                        {formatMoney(g.targetAmount, currencySymbol)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {creditToBalance && parsedAmount > 0 && !routeGoalId && (
                 <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200 tabular-nums">
                   New Bank Balance Preview:{" "}
                   {formatMoney(currentBankBalance, currencySymbol)} +{" "}

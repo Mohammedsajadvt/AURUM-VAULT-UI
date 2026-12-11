@@ -3,10 +3,12 @@
 import {
   Calculator,
   CalendarClock,
+  CalendarDays,
   Check,
   CreditCard,
   FileDown,
   History,
+  List,
   Pencil,
   Plus,
   Receipt,
@@ -34,6 +36,11 @@ interface CommitmentsSectionProps {
   currencySymbol: string;
   user: AuthUser;
   vaultName?: string;
+  activeMonth?: string;
+  salaryDay?: number;
+  salaryIsFlexible?: boolean;
+  salaryCreditedThisMonth?: boolean;
+  currentSalary?: number;
   debtManager?: IntelligenceData["debtManager"];
   onAddEmi: (payload: Partial<Emi>) => Promise<void>;
   onUpdateEmi: (id: string, payload: Partial<Emi>) => Promise<void>;
@@ -86,6 +93,11 @@ export function CommitmentsSection({
   currencySymbol,
   user,
   vaultName,
+  activeMonth,
+  salaryDay = 5,
+  salaryIsFlexible = true,
+  salaryCreditedThisMonth = false,
+  currentSalary = 0,
   debtManager,
   onAddEmi,
   onUpdateEmi,
@@ -105,6 +117,7 @@ export function CommitmentsSection({
   );
 
   const [adjustBalance, setAdjustBalance] = useState(true);
+  const [viewMode, setViewMode] = useState<"LIST" | "CALENDAR">("LIST");
   const [emiModalOpen, setEmiModalOpen] = useState(false);
   const [editingEmi, setEditingEmi] = useState<Emi | null>(null);
   const [billModalOpen, setBillModalOpen] = useState(false);
@@ -141,6 +154,23 @@ export function CommitmentsSection({
 
   const totalEmi = emis.reduce((s, e) => s + e.monthlyAmount, 0);
   const totalBills = bills.reduce((s, b) => s + b.amount, 0);
+
+  const calendarMeta = useMemo(() => {
+    const monthKey = activeMonth || new Date().toISOString().slice(0, 7);
+    const [year, month] = monthKey.split("-").map(Number);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const firstWeekday = new Date(year, month - 1, 1).getDay();
+    const label = new Date(year, month - 1, 1).toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+    });
+    return { daysInMonth, firstWeekday, label };
+  }, [activeMonth]);
+
+  const flexibleBills = useMemo(
+    () => bills.filter((b) => !b.dueDay || b.dueDay <= 0),
+    [bills],
+  );
 
   function openAddEmiModal() {
     setEditingEmi(null);
@@ -270,17 +300,192 @@ export function CommitmentsSection({
             </span>
           )}
         </div>
-        <label className="flex items-center gap-2 text-xs text-zinc-300">
-          <input
-            type="checkbox"
-            checked={adjustBalance}
-            onChange={(e) => setAdjustBalance(e.target.checked)}
-            className="h-4 w-4 accent-[#d4af37]"
-          />
-          Adjust Bank Balance when marking Paid
-        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex rounded-xl border border-white/10 bg-[#09090b] p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setViewMode("LIST")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+                viewMode === "LIST"
+                  ? "bg-[#d4af37] text-[#09090b]"
+                  : "text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              <List className="h-3.5 w-3.5" />
+              List
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("CALENDAR")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+                viewMode === "CALENDAR"
+                  ? "bg-[#d4af37] text-[#09090b]"
+                  : "text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              <CalendarDays className="h-3.5 w-3.5" />
+              Calendar
+            </button>
+          </div>
+          <label className="flex items-center gap-2 text-xs text-zinc-300">
+            <input
+              type="checkbox"
+              checked={adjustBalance}
+              onChange={(e) => setAdjustBalance(e.target.checked)}
+              className="h-4 w-4 accent-[#d4af37]"
+            />
+            Adjust Bank Balance when marking Paid
+          </label>
+        </div>
       </div>
 
+      {viewMode === "CALENDAR" && (
+        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-zinc-100">
+                {calendarMeta.label} Cash-Flow Schedule
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Salary credit, EMI due dates, and fixed monthly bills mapped by day
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-400">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                Salary / Paid
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#d4af37]" />
+                Due EMI / Bill
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+              <div key={d} className="py-1">
+                {d}
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7 gap-1.5">
+            {Array.from({ length: calendarMeta.firstWeekday }).map((_, i) => (
+              <div
+                key={`empty-${i}`}
+                className="min-h-[84px] rounded-xl border border-white/5 bg-[#09090b]/40"
+              />
+            ))}
+            {Array.from({ length: calendarMeta.daysInMonth }).map((_, idx) => {
+              const day = idx + 1;
+              const dayEmis = emis.filter(
+                (e) => e.active && Math.min(calendarMeta.daysInMonth, e.dueDay) === day,
+              );
+              const dayBills = bills.filter(
+                (b) =>
+                  b.dueDay > 0 &&
+                  Math.min(calendarMeta.daysInMonth, b.dueDay) === day,
+              );
+              const isSalaryDay =
+                currentSalary > 0 &&
+                Math.min(calendarMeta.daysInMonth, Math.max(1, salaryDay)) === day;
+
+              return (
+                <div
+                  key={day}
+                  className={`min-h-[84px] rounded-xl border p-1.5 text-[10px] space-y-1 ${
+                    isSalaryDay || dayEmis.length > 0 || dayBills.length > 0
+                      ? "border-white/15 bg-[#09090b]"
+                      : "border-white/6 bg-[#09090b]/60"
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-zinc-400 font-semibold">
+                    <span>{day}</span>
+                    {isSalaryDay && (
+                      <span className="rounded bg-emerald-500/20 px-1 py-0.5 text-[9px] text-emerald-300">
+                        {salaryIsFlexible ? "~Sal" : "Sal"}
+                      </span>
+                    )}
+                  </div>
+                  {isSalaryDay && (
+                    <div
+                      className={`truncate rounded px-1.5 py-0.5 font-medium tabular-nums ${
+                        salaryCreditedThisMonth
+                          ? "bg-emerald-500/15 text-emerald-300"
+                          : "bg-[#d4af37]/15 text-[#d4af37]"
+                      }`}
+                      title={`Salary: ${formatMoney(currentSalary, currencySymbol)}`}
+                    >
+                      +{formatMoney(currentSalary, currencySymbol)}
+                    </div>
+                  )}
+                  {dayEmis.map((e) => (
+                    <button
+                      key={e._id}
+                      type="button"
+                      onClick={() => void onToggleEmi(e._id, adjustBalance)}
+                      title={`${e.title}: ${formatMoney(e.monthlyAmount, currencySymbol)} (${e.paidCurrentMonth ? "Paid" : "Click to mark paid"})`}
+                      className={`block w-full truncate rounded px-1.5 py-0.5 text-left font-medium tabular-nums transition ${
+                        e.paidCurrentMonth
+                          ? "bg-emerald-500/15 text-emerald-300 line-through opacity-75"
+                          : "bg-[#d4af37]/15 text-[#d4af37] hover:bg-[#d4af37]/30"
+                      }`}
+                    >
+                      EMI {e.title}
+                    </button>
+                  ))}
+                  {dayBills.map((b) => (
+                    <button
+                      key={b._id}
+                      type="button"
+                      onClick={() => void onToggleBill(b._id, adjustBalance)}
+                      title={`${b.title}: ${formatMoney(b.amount, currencySymbol)}${b.autopay ? " · Autopay" : ""}`}
+                      className={`block w-full truncate rounded px-1.5 py-0.5 text-left font-medium tabular-nums transition ${
+                        b.paidCurrentMonth
+                          ? "bg-emerald-500/15 text-emerald-300 line-through opacity-75"
+                          : "bg-white/10 text-zinc-200 hover:bg-white/20"
+                      }`}
+                    >
+                      {b.autopay ? "⚡" : ""}
+                      {b.title}
+                    </button>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+
+          {flexibleBills.length > 0 && (
+            <div className="rounded-xl border border-white/8 bg-[#09090b] p-3 text-xs">
+              <p className="mb-2 font-semibold text-zinc-300">
+                Flexible Bills (No Fixed Due Day)
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {flexibleBills.map((b) => (
+                  <button
+                    key={b._id}
+                    type="button"
+                    onClick={() => void onToggleBill(b._id, adjustBalance)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] tabular-nums transition ${
+                      b.paidCurrentMonth
+                        ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+                        : "border-white/10 bg-[#111114] text-zinc-200 hover:border-[#d4af37]/40"
+                    }`}
+                  >
+                    <span>{b.title}</span>
+                    <span className="font-semibold">
+                      {formatMoney(b.amount, currencySymbol)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {viewMode === "LIST" && (
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Current EMIs */}
         <section className="rounded-2xl border border-white/10 bg-[#111114] p-5">
@@ -618,6 +823,7 @@ export function CommitmentsSection({
           )}
         </section>
       </div>
+      )}
 
       {/* Add / Edit EMI Modal */}
       <Modal

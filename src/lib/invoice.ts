@@ -645,3 +645,27 @@ export function downloadFullStatementCsv(data: DashboardData, user: AuthUser): v
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+export function downloadVaultBackupJson(
+  data: DashboardData,
+  user: AuthUser,
+): void {
+  const backup = {
+    exportedAt: new Date().toISOString(),
+    app: "Aurum Vault",
+    user: { id: user.id, name: user.name, email: user.email },
+    month: data.month,
+    data,
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], {
+    type: "application/json;charset=utf-8;",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `aurum-vault-backup-${data.month}.json`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}

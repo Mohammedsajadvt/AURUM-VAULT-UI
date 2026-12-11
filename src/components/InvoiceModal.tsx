@@ -1,10 +1,11 @@
 "use client";
 
-import { FileSpreadsheet, FileText, Printer } from "lucide-react";
+import { FileJson, FileSpreadsheet, FileText, Printer } from "lucide-react";
 import { formatMoney } from "@/lib/api";
 import {
   downloadFullInvoicePdf,
   downloadFullStatementCsv,
+  downloadVaultBackupJson,
 } from "@/lib/invoice";
 import type { AuthUser, DashboardData } from "@/lib/types";
 import { Modal } from "./Modal";
@@ -82,22 +83,30 @@ export function InvoiceModal({
           Includes Salary, Bank Balance, Completed & Active Savings Goals, Settled & Active Debts, EMIs, Bills, Home Allowance schedules, and itemized Personal Expenses.
         </p>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <button
             type="button"
             onClick={() => downloadFullInvoicePdf(data, user)}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d4af37] px-4 py-3 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d4af37] px-3.5 py-3 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
           >
-            <Printer className="h-4 w-4" />
-            Download / Print PDF Invoice
+            <Printer className="h-4 w-4 shrink-0" />
+            PDF Invoice
           </button>
           <button
             type="button"
             onClick={() => downloadFullStatementCsv(data, user)}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#d4af37]/40 bg-[#d4af37]/10 px-4 py-3 text-xs font-semibold text-[#d4af37] transition hover:bg-[#d4af37]/20"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#d4af37]/40 bg-[#d4af37]/10 px-3.5 py-3 text-xs font-semibold text-[#d4af37] transition hover:bg-[#d4af37]/20"
           >
-            <FileSpreadsheet className="h-4 w-4" />
-            Download Full CSV Statement
+            <FileSpreadsheet className="h-4 w-4 shrink-0" />
+            CSV Statement
+          </button>
+          <button
+            type="button"
+            onClick={() => downloadVaultBackupJson(data, user)}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-3 text-xs font-semibold text-zinc-200 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+          >
+            <FileJson className="h-4 w-4 shrink-0" />
+            JSON Backup
           </button>
         </div>
 

@@ -1,16 +1,26 @@
 "use client";
 
 import {
+  Bike,
+  FileUp,
   Pencil,
   Plus,
   Search,
   SlidersHorizontal,
   Trash2,
+  Users,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatMoney, getCurrentDateKey } from "@/lib/api";
+import {
+  extractOdometerKm,
+  mergeOdometerNote,
+  parseCsvExpenses,
+  parseSmsExpenses,
+  type ParsedExpenseDraft,
+} from "@/lib/expenseImport";
 import { getCategoryIcon } from "@/lib/icons";
-import type { CategoryItem, Expense, PaymentMethod } from "@/lib/types";
+import type { CategoryItem, Debt, Expense, PaymentMethod } from "@/lib/types";
 import { ManageCategoriesModal } from "./ManageCategoriesModal";
 import { Modal } from "./Modal";
 
@@ -22,6 +32,10 @@ interface ExpensesSectionProps {
   onAddExpense: (
     payload: Partial<Expense> & { deductFromBalance?: boolean },
   ) => Promise<void>;
+  onBatchImportExpenses?: (
+    items: Array<Partial<Expense> & { deductFromBalance?: boolean }>,
+  ) => Promise<void>;
+  onCreateSplitDebt?: (payload: Partial<Debt>) => Promise<void>;
   onUpdateExpense: (id: string, payload: Partial<Expense>) => Promise<void>;
   onDeleteExpense: (id: string) => Promise<void>;
   onCreateCategory: (payload: {
@@ -45,6 +59,8 @@ export function ExpensesSection({
   currencySymbol,
   activeMonth,
   onAddExpense,
+  onBatchImportExpenses,
+  onCreateSplitDebt,
   onUpdateExpense,
   onDeleteExpense,
   onCreateCategory,
@@ -81,11 +97,25 @@ export function ExpensesSection({
   const [date, setDate] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("UPI");
   const [note, setNote] = useState("");
+  const [odometerKm, setOdometerKm] = useState("");
   const [deductFromBalance, setDeductFromBalance] = useState(true);
+  const [splitEnabled, setSplitEnabled] = useState(false);
+  const [splitPerson, setSplitPerson] = useState("");
+  const [splitAmount, setSplitAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  // SMS / CSV Import modal state
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [smsText, setSmsText] = useState("");
+  const [importDrafts, setImportDrafts] = useState<ParsedExpenseDraft[]>([]);
+  const [importDeductBalance, setImportDeductBalance] = useState(true);
+  const [importing, setImporting] = useState(false);
 
   const activeCategory =
     selectedCategory || expenseCategories[0]?.name || "Other";
+  const isBikeOrFuelCategory = /(bike|petrol|fuel|motorbike)/i.test(
+    activeCategory,
+  );
   const effectiveDate = date || getCurrentDateKey();
   const isOpen = modalOpen || Boolean(externalModalOpen);
 
@@ -97,7 +127,11 @@ export function ExpensesSection({
     setDate("");
     setPaymentMethod("UPI");
     setNote("");
+    setOdometerKm("");
     setDeductFromBalance(true);
+    setSplitEnabled(false);
+    setSplitPerson("");
+    setSplitAmount("");
   }
 
   const closeModal = () => {
@@ -118,8 +152,17 @@ export function ExpensesSection({
     setAmount(String(item.amount));
     setDate(item.date);
     setPaymentMethod(item.paymentMethod);
-    setNote(item.note || "");
+    const parsedOdo = extractOdometerKm(item.note);
+    setOdometerKm(parsedOdo ? String(parsedOdo) : "");
+    setNote(
+      (item.note || "")
+        .replace(/\s*·?\s*\bODO\s*:\s*\d+(?:\.\d+)?\s*km\b/gi, "")
+        .trim(),
+    );
     setDeductFromBalance(item.deductedFromBalance !== false);
+    setSplitEnabled(false);
+    setSplitPerson("");
+    setSplitAmount("");
     setModalOpen(true);
   }
 
@@ -140,10 +183,42 @@ export function ExpensesSection({
 
   const filteredTotal = filtered.reduce((sum, e) => sum + e.amount, 0);
 
+  const bikeStats = useMemo(() => {
+    const vehicleEntries = expenses.filter((e) =>
+      /(bike|petrol|fuel|motorbike)/i.test(e.category),
+    );
+    const fuelSpend = vehicleEntries
+      .filter((e) => /(petrol|fuel)/i.test(e.category))
+      .reduce((s, e) => s + e.amount, 0);
+    const bikeSpend = vehicleEntries
+      .filter((e) => /(bike|motorbike)/i.test(e.category))
+      .reduce((s, e) => s + e.amount, 0);
+    const odoPoints = vehicleEntries
+      .map((e) => ({ date: e.date, km: extractOdometerKm(e.note) }))
+      .filter((p): p is { date: string; km: number } => p.km !== null)
+      .sort((a, b) => a.km - b.km);
+    const latestOdo = odoPoints.length > 0 ? odoPoints[odoPoints.length - 1].km : null;
+    const distance =
+      odoPoints.length >= 2 ? odoPoints[odoPoints.length - 1].km - odoPoints[0].km : 0;
+    const costPerKm =
+      distance > 0 ? (fuelSpend + bikeSpend) / distance : null;
+    return {
+      hasEntries: vehicleEntries.length > 0,
+      fuelSpend,
+      bikeSpend,
+      latestOdo,
+      distance,
+      costPerKm,
+    };
+  }, [expenses]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim() || !amount) return;
     setSubmitting(true);
+    const finalNote = isBikeOrFuelCategory
+      ? mergeOdometerNote(note, odometerKm)
+      : note.trim();
     try {
       if (editingExpense) {
         await onUpdateExpense(editingExpense._id, {
@@ -152,7 +227,7 @@ export function ExpensesSection({
           amount: Number(amount),
           date: effectiveDate,
           paymentMethod,
-          note: note.trim(),
+          note: finalNote,
         });
       } else {
         await onAddExpense({
@@ -161,17 +236,77 @@ export function ExpensesSection({
           amount: Number(amount),
           date: effectiveDate,
           paymentMethod,
-          note: note.trim(),
+          note: finalNote,
           deductFromBalance,
         });
+        const splitValue = Number(splitAmount);
+        if (
+          splitEnabled &&
+          onCreateSplitDebt &&
+          splitPerson.trim() &&
+          splitValue > 0
+        ) {
+          await onCreateSplitDebt({
+            personOrEntity: splitPerson.trim(),
+            direction: "LENT",
+            totalAmount: splitValue,
+            paidAmount: 0,
+            dueDate: effectiveDate,
+            note: `Split from expense: ${title.trim()}`,
+          });
+        }
       }
       setEditingExpense(null);
       setTitle("");
       setAmount("");
       setNote("");
+      setOdometerKm("");
       closeModal();
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  function handleParseSms() {
+    const parsed = parseSmsExpenses(smsText, categories);
+    setImportDrafts(parsed);
+  }
+
+  async function handleCsvUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const parsed = parseCsvExpenses(text, categories);
+    setImportDrafts(parsed);
+    e.target.value = "";
+  }
+
+  async function handleConfirmImport() {
+    const selected = importDrafts.filter((d) => d.selected && d.amount > 0);
+    if (selected.length === 0) return;
+    setImporting(true);
+    try {
+      const payloads = selected.map((d) => ({
+        title: d.title.trim() || d.category,
+        category: d.category,
+        amount: d.amount,
+        date: d.date,
+        paymentMethod: d.paymentMethod,
+        note: d.note,
+        deductFromBalance: importDeductBalance,
+      }));
+      if (onBatchImportExpenses) {
+        await onBatchImportExpenses(payloads);
+      } else {
+        for (const item of payloads) {
+          await onAddExpense(item);
+        }
+      }
+      setImportDrafts([]);
+      setSmsText("");
+      setImportModalOpen(false);
+    } finally {
+      setImporting(false);
     }
   }
 
@@ -205,6 +340,14 @@ export function ExpensesSection({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setImportModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-[#d4af37]/50 hover:text-[#d4af37]"
+            >
+              <FileUp className="h-3.5 w-3.5" />
+              Import SMS / CSV
+            </button>
             <button
               type="button"
               onClick={() => setManageCatsOpen(true)}
@@ -247,6 +390,47 @@ export function ExpensesSection({
                   </button>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {bikeStats.hasEntries && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] px-4 py-2.5 text-xs tabular-nums">
+            <span className="inline-flex items-center gap-2 font-medium text-zinc-200">
+              <Bike className="h-3.5 w-3.5 text-[#d4af37]" />
+              Bike & Fuel Pulse
+            </span>
+            <div className="flex flex-wrap items-center gap-4 text-zinc-400">
+              <span>
+                Fuel:{" "}
+                <strong className="text-zinc-100">
+                  {formatMoney(bikeStats.fuelSpend, currencySymbol)}
+                </strong>
+              </span>
+              <span>
+                Bike & Trips:{" "}
+                <strong className="text-zinc-100">
+                  {formatMoney(bikeStats.bikeSpend, currencySymbol)}
+                </strong>
+              </span>
+              {bikeStats.latestOdo !== null && (
+                <span>
+                  Latest ODO:{" "}
+                  <strong className="text-[#d4af37]">
+                    {bikeStats.latestOdo.toLocaleString("en-IN")} km
+                  </strong>
+                </span>
+              )}
+              {bikeStats.costPerKm !== null && (
+                <span>
+                  Running Cost:{" "}
+                  <strong className="text-emerald-300">
+                    {currencySymbol}
+                    {bikeStats.costPerKm.toFixed(2)}/km
+                  </strong>{" "}
+                  ({bikeStats.distance} km)
+                </span>
+              )}
             </div>
           </div>
         )}
@@ -483,18 +667,37 @@ export function ExpensesSection({
             </div>
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-              Note (optional)
-            </label>
-            <input
-              type="text"
-              autoComplete="off"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Where or with whom..."
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
-            />
+          <div className={`grid grid-cols-1 gap-4 ${isBikeOrFuelCategory ? "sm:grid-cols-2" : ""}`}>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Note (optional)
+              </label>
+              <input
+                type="text"
+                autoComplete="off"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Where or with whom..."
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              />
+            </div>
+            {isBikeOrFuelCategory && (
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                  Odometer Reading (km, optional)
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  autoComplete="off"
+                  value={odometerKm}
+                  onChange={(e) => setOdometerKm(e.target.value)}
+                  placeholder="e.g. 14520"
+                  className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                />
+              </div>
+            )}
           </div>
 
           {editingExpense ? (
@@ -504,15 +707,66 @@ export function ExpensesSection({
               </div>
             )
           ) : (
-            <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-300">
-              <input
-                type="checkbox"
-                checked={deductFromBalance}
-                onChange={(e) => setDeductFromBalance(e.target.checked)}
-                className="h-4 w-4 accent-[#d4af37]"
-              />
-              Deduct this amount from Current Bank Balance automatically
-            </label>
+            <div className="space-y-2.5">
+              <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-300">
+                <input
+                  type="checkbox"
+                  checked={deductFromBalance}
+                  onChange={(e) => setDeductFromBalance(e.target.checked)}
+                  className="h-4 w-4 accent-[#d4af37]"
+                />
+                Deduct this amount from Current Bank Balance automatically
+              </label>
+
+              {onCreateSplitDebt && (
+                <div className="rounded-xl border border-white/10 bg-[#09090b] p-3 space-y-2.5">
+                  <label className="flex items-center gap-2.5 text-xs text-zinc-300">
+                    <input
+                      type="checkbox"
+                      checked={splitEnabled}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setSplitEnabled(checked);
+                        if (checked && !splitAmount && Number(amount) > 0) {
+                          setSplitAmount(
+                            String(Math.round((Number(amount) / 2) * 100) / 100),
+                          );
+                        }
+                      }}
+                      className="h-4 w-4 accent-[#d4af37]"
+                    />
+                    <Users className="h-3.5 w-3.5 text-[#d4af37]" />
+                    <span>
+                      Split / Paid for someone (auto-log as LENT in Debt & Home)
+                    </span>
+                  </label>
+                  {splitEnabled && (
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        required={splitEnabled}
+                        autoComplete="off"
+                        value={splitPerson}
+                        onChange={(e) => setSplitPerson(e.target.value)}
+                        placeholder="Friend / Person name"
+                        className="w-full rounded-lg border border-white/10 bg-[#111114] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+                      />
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        required={splitEnabled}
+                        autoComplete="off"
+                        value={splitAmount}
+                        onChange={(e) => setSplitAmount(e.target.value)}
+                        placeholder={`Recoverable ${currencySymbol}`}
+                        className="w-full rounded-lg border border-white/10 bg-[#111114] px-3 py-2 text-xs text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           )}
 
           <div className="flex justify-end gap-2.5 pt-2">
@@ -536,6 +790,169 @@ export function ExpensesSection({
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        title="Import UPI / Bank SMS or CSV"
+        subtitle="Paste bank/UPI SMS alerts or upload a CSV bank statement to batch-log expenses."
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-zinc-400">
+              Paste UPI / Bank SMS Lines
+            </label>
+            <textarea
+              rows={4}
+              value={smsText}
+              onChange={(e) => setSmsText(e.target.value)}
+              placeholder={
+                "Paid ₹500 to Barath Petrol via UPI on 10-12-2026\nDebited Rs. 47.00 via UPI to Mini Tea on 10/12/2026"
+              }
+              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-[#09090b] px-3 py-2 text-xs text-zinc-300 hover:border-[#d4af37]/40 hover:text-[#d4af37]">
+                <FileUp className="h-3.5 w-3.5" />
+                <span>Upload Bank CSV</span>
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={handleCsvUpload}
+                  className="hidden"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={handleParseSms}
+                disabled={!smsText.trim()}
+                className="rounded-xl border border-[#d4af37]/40 bg-[#d4af37]/15 px-3.5 py-2 text-xs font-semibold text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#09090b] disabled:opacity-50"
+              >
+                Parse SMS Text
+              </button>
+            </div>
+          </div>
+
+          {importDrafts.length > 0 && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between text-xs text-zinc-400">
+                <span>
+                  Detected{" "}
+                  <strong className="text-zinc-100">
+                    {importDrafts.filter((d) => d.selected).length}
+                  </strong>{" "}
+                  / {importDrafts.length} entries
+                </span>
+                <label className="flex items-center gap-2 text-zinc-300">
+                  <input
+                    type="checkbox"
+                    checked={importDeductBalance}
+                    onChange={(e) => setImportDeductBalance(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-[#d4af37]"
+                  />
+                  Deduct from Bank Balance
+                </label>
+              </div>
+              <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                {importDrafts.map((draft) => (
+                  <div
+                    key={draft.id}
+                    className="grid grid-cols-12 items-center gap-2 rounded-xl border border-white/8 bg-[#09090b] p-2.5 text-xs"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={draft.selected}
+                      onChange={(e) =>
+                        setImportDrafts((prev) =>
+                          prev.map((p) =>
+                            p.id === draft.id
+                              ? { ...p, selected: e.target.checked }
+                              : p,
+                          ),
+                        )
+                      }
+                      className="col-span-1 h-4 w-4 accent-[#d4af37]"
+                    />
+                    <input
+                      type="text"
+                      value={draft.title}
+                      onChange={(e) =>
+                        setImportDrafts((prev) =>
+                          prev.map((p) =>
+                            p.id === draft.id
+                              ? { ...p, title: e.target.value }
+                              : p,
+                          ),
+                        )
+                      }
+                      className="col-span-4 rounded-lg border border-white/10 bg-[#111114] px-2 py-1 text-zinc-100 outline-none focus:border-[#d4af37]"
+                    />
+                    <select
+                      value={draft.category}
+                      onChange={(e) =>
+                        setImportDrafts((prev) =>
+                          prev.map((p) =>
+                            p.id === draft.id
+                              ? { ...p, category: e.target.value }
+                              : p,
+                          ),
+                        )
+                      }
+                      className="col-span-4 rounded-lg border border-white/10 bg-[#111114] px-2 py-1 text-zinc-100 outline-none focus:border-[#d4af37]"
+                    >
+                      {expenseCategories.map((c) => (
+                        <option key={c._id} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="any"
+                      value={draft.amount}
+                      onChange={(e) =>
+                        setImportDrafts((prev) =>
+                          prev.map((p) =>
+                            p.id === draft.id
+                              ? { ...p, amount: Number(e.target.value) || 0 }
+                              : p,
+                          ),
+                        )
+                      }
+                      className="col-span-3 rounded-lg border border-white/10 bg-[#111114] px-2 py-1 text-right text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => setImportModalOpen(false)}
+              className="rounded-xl border border-white/10 px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-white/5"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={
+                importing ||
+                importDrafts.filter((d) => d.selected && d.amount > 0).length ===
+                  0
+              }
+              onClick={handleConfirmImport}
+              className="rounded-xl bg-[#d4af37] px-4 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-50"
+            >
+              {importing
+                ? "Importing..."
+                : `Import ${importDrafts.filter((d) => d.selected && d.amount > 0).length} Selected`}
+            </button>
+          </div>
+        </div>
       </Modal>
 
       <ManageCategoriesModal
