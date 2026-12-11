@@ -1,8 +1,6 @@
 "use client";
 
 import {
-  AlertTriangle,
-  Flame,
   Pencil,
   Plus,
   Search,
@@ -12,19 +10,13 @@ import {
 import { useMemo, useState } from "react";
 import { formatMoney, getCurrentDateKey } from "@/lib/api";
 import { getCategoryIcon } from "@/lib/icons";
-import type {
-  BudgetSummaryData,
-  CategoryItem,
-  Expense,
-  PaymentMethod,
-} from "@/lib/types";
+import type { CategoryItem, Expense, PaymentMethod } from "@/lib/types";
 import { ManageCategoriesModal } from "./ManageCategoriesModal";
 import { Modal } from "./Modal";
 
 interface ExpensesSectionProps {
   expenses: Expense[];
   categories: CategoryItem[];
-  budget?: BudgetSummaryData | null;
   currencySymbol: string;
   activeMonth: string;
   onAddExpense: (
@@ -50,7 +42,6 @@ interface ExpensesSectionProps {
 export function ExpensesSection({
   expenses,
   categories,
-  budget,
   currencySymbol,
   activeMonth,
   onAddExpense,
@@ -148,15 +139,6 @@ export function ExpensesSection({
   }, [expenses, filterCat, search]);
 
   const filteredTotal = filtered.reduce((sum, e) => sum + e.amount, 0);
-  const selectedCatBudget = budget?.categories.find(
-    (c) => c.category.toLowerCase() === activeCategory.toLowerCase(),
-  );
-  const activeFilterCatBudget =
-    filterCat !== "ALL"
-      ? budget?.categories.find(
-          (c) => c.category.toLowerCase() === filterCat.toLowerCase(),
-        )
-      : undefined;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -249,7 +231,7 @@ export function ExpensesSection({
             </p>
             <div className="flex flex-wrap gap-2">
               {quickPresets.map((p) => {
-                const Icon = getCategoryIcon(p.icon);
+                const Icon = getCategoryIcon(p.icon, p.name);
                 return (
                   <button
                     key={p._id}
@@ -266,68 +248,6 @@ export function ExpensesSection({
                 );
               })}
             </div>
-          </div>
-        )}
-
-        {budget && budget.monthly.effectiveBudget > 0 && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] px-4 py-2.5 text-xs tabular-nums">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 text-zinc-300">
-                <Flame className="h-3.5 w-3.5 text-[#d4af37]" />
-                Daily Safe Allowance:{" "}
-                <strong className="text-[#d4af37]">
-                  {formatMoney(
-                    budget.dailyAllowance.safeDailyAllowance,
-                    currencySymbol,
-                  )}
-                  /day
-                </strong>
-              </span>
-              <span className="text-zinc-500">
-                Today: {formatMoney(budget.dailyAllowance.spentToday, currencySymbol)}{" "}
-                spent
-              </span>
-            </div>
-            <span
-              className={
-                budget.monthly.status === "OVER_BUDGET"
-                  ? "font-semibold text-rose-300"
-                  : budget.monthly.status === "NEAR_LIMIT"
-                    ? "font-semibold text-[#f5dfa0]"
-                    : "text-zinc-400"
-              }
-            >
-              Monthly: {formatMoney(budget.monthly.actualSpent, currencySymbol)} /{" "}
-              {formatMoney(budget.monthly.effectiveBudget, currencySymbol)} (
-              {budget.monthly.utilizationPercent}%)
-            </span>
-          </div>
-        )}
-
-        {activeFilterCatBudget && activeFilterCatBudget.effectiveLimit > 0 && (
-          <div
-            className={`mt-3 flex items-center justify-between gap-2 rounded-xl border px-4 py-2 text-xs tabular-nums ${
-              activeFilterCatBudget.status === "OVER_BUDGET"
-                ? "border-rose-500/40 bg-rose-500/10 text-rose-200"
-                : activeFilterCatBudget.status === "NEAR_LIMIT"
-                  ? "border-[#d4af37]/40 bg-[#d4af37]/10 text-[#f5dfa0]"
-                  : "border-white/8 bg-[#09090b] text-zinc-300"
-            }`}
-          >
-            <span className="flex items-center gap-1.5">
-              {activeFilterCatBudget.status !== "ON_TRACK" && (
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-              )}
-              {activeFilterCatBudget.category} Budget:{" "}
-              {formatMoney(activeFilterCatBudget.actualSpent, currencySymbol)} /{" "}
-              {formatMoney(activeFilterCatBudget.effectiveLimit, currencySymbol)} (
-              {activeFilterCatBudget.utilizationPercent}%)
-            </span>
-            <span>
-              {activeFilterCatBudget.remaining >= 0
-                ? `${formatMoney(activeFilterCatBudget.remaining, currencySymbol)} left`
-                : `Over by ${formatMoney(Math.abs(activeFilterCatBudget.remaining), currencySymbol)}`}
-            </span>
           </div>
         )}
       </div>
@@ -397,7 +317,10 @@ export function ExpensesSection({
         ) : (
           <div className="space-y-2.5">
             {filtered.map((item) => {
-              const Icon = getCategoryIcon(iconByCategory[item.category]);
+              const Icon = getCategoryIcon(
+                iconByCategory[item.category],
+                item.category,
+              );
               return (
                 <div
                   key={item._id}
@@ -475,7 +398,7 @@ export function ExpensesSection({
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {expenseCategories.map((cat) => {
-              const Icon = getCategoryIcon(cat.icon);
+              const Icon = getCategoryIcon(cat.icon, cat.name);
               const active = activeCategory === cat.name;
               return (
                 <button
@@ -494,26 +417,6 @@ export function ExpensesSection({
               );
             })}
           </div>
-
-          {selectedCatBudget && selectedCatBudget.effectiveLimit > 0 && (
-            <div
-              className={`rounded-xl border px-3 py-2 text-[11px] tabular-nums ${
-                selectedCatBudget.status === "OVER_BUDGET"
-                  ? "border-rose-500/40 bg-rose-500/10 text-rose-200"
-                  : selectedCatBudget.status === "NEAR_LIMIT"
-                    ? "border-[#d4af37]/40 bg-[#d4af37]/10 text-[#f5dfa0]"
-                    : "border-white/10 bg-[#09090b] text-zinc-400"
-              }`}
-            >
-              {selectedCatBudget.category} limit:{" "}
-              {formatMoney(selectedCatBudget.actualSpent, currencySymbol)} /{" "}
-              {formatMoney(selectedCatBudget.effectiveLimit, currencySymbol)} (
-              {selectedCatBudget.remaining >= 0
-                ? `${formatMoney(selectedCatBudget.remaining, currencySymbol)} remaining`
-                : `over by ${formatMoney(Math.abs(selectedCatBudget.remaining), currencySymbol)}`}
-              )
-            </div>
-          )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>

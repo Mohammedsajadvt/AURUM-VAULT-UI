@@ -1,4 +1,5 @@
 import {
+  Bike,
   Car,
   Coffee,
   Compass,
@@ -7,6 +8,7 @@ import {
   Gift,
   HeartPulse,
   Home,
+  Motorbike,
   Receipt,
   ShoppingBag,
   Tag,
@@ -23,6 +25,8 @@ export const CATEGORY_ICON_OPTIONS: Array<{
   icon: LucideIcon;
 }> = [
   { key: "fuel", label: "Fuel", icon: Fuel },
+  { key: "bike", label: "Bike", icon: Bike },
+  { key: "motorbike", label: "Motorbike", icon: Motorbike },
   { key: "coffee", label: "Tea", icon: Coffee },
   { key: "utensils", label: "Food", icon: Utensils },
   { key: "compass", label: "Explore", icon: Compass },
@@ -43,7 +47,22 @@ const ICON_MAP: Record<string, LucideIcon> = Object.fromEntries(
   CATEGORY_ICON_OPTIONS.map((item) => [item.key, item.icon]),
 );
 
-export function getCategoryIcon(iconKey?: string): LucideIcon {
+export function getCategoryIcon(
+  iconKey?: string,
+  categoryName?: string,
+): LucideIcon {
+  if (iconKey && iconKey !== "tag" && ICON_MAP[iconKey]) {
+    return ICON_MAP[iconKey];
+  }
+  if (categoryName) {
+    const lower = categoryName.trim().toLowerCase();
+    if (lower.includes("motorbike") || lower.includes("motorcycle")) {
+      return Motorbike;
+    }
+    if (lower.includes("bike") || lower.includes("cycle")) {
+      return Bike;
+    }
+  }
   if (!iconKey) return Tag;
   return ICON_MAP[iconKey] ?? Tag;
 }

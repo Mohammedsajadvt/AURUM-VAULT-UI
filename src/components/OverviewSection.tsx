@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  AlertTriangle,
   ArrowUpRight,
   BarChart3,
   Bot,
@@ -18,22 +17,18 @@ import {
   Plus,
   Receipt,
   Sparkles,
-  Target,
   TrendingUp,
   Wallet,
 } from "lucide-react";
+import { useState } from "react";
 import { formatMoney } from "@/lib/api";
-import type {
-  BudgetSummaryData,
-  DashboardData,
-  IntelligenceData,
-} from "@/lib/types";
+import type { DashboardData, IntelligenceData } from "@/lib/types";
+import { Modal } from "./Modal";
 
 export type VaultNavTab =
   | "overview"
   | "expenses"
   | "earnings"
-  | "budgets"
   | "commitments"
   | "debt_home"
   | "goals"
@@ -46,12 +41,11 @@ export type VaultNavTab =
 interface OverviewSectionProps {
   data: DashboardData;
   intelligence?: IntelligenceData | null;
-  budget?: BudgetSummaryData | null;
   onEditProfile: () => void;
   onQuickAddExpense: () => void;
   onQuickAddEarning: () => void;
   onOpenInvoiceModal: () => void;
-  onToggleSalaryCredited: () => Promise<void>;
+  onToggleSalaryCredited: (adjustBalance?: boolean) => Promise<void>;
   onToggleEmi: (id: string) => Promise<void>;
   onToggleBill: (id: string) => Promise<void>;
   onToggleAllowance: (id: string) => Promise<void>;
@@ -61,7 +55,6 @@ interface OverviewSectionProps {
 export function OverviewSection({
   data,
   intelligence,
-  budget,
   onEditProfile,
   onQuickAddExpense,
   onQuickAddEarning,
@@ -75,6 +68,33 @@ export function OverviewSection({
   const { profile, summary, categories, emis, bills, homeAllowances, savingsGoals } =
     data;
   const sym = profile.currencySymbol;
+  const [salaryCreditModalOpen, setSalaryCreditModalOpen] = useState(false);
+  const [targetCredited, setTargetCredited] = useState(true);
+  const [adjustBalanceOnCredit, setAdjustBalanceOnCredit] = useState(true);
+  const [savingSalaryCredit, setSavingSalaryCredit] = useState(false);
+
+  const isCurrentlyCredited = Boolean(summary.salaryCreditedThisMonth);
+
+  function openSalaryCreditModal() {
+    setTargetCredited(true);
+    setAdjustBalanceOnCredit(true);
+    setSalaryCreditModalOpen(true);
+  }
+
+  async function handleSalaryCreditSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (targetCredited === isCurrentlyCredited) {
+      setSalaryCreditModalOpen(false);
+      return;
+    }
+    setSavingSalaryCredit(true);
+    try {
+      await onToggleSalaryCredited(adjustBalanceOnCredit);
+      setSalaryCreditModalOpen(false);
+    } finally {
+      setSavingSalaryCredit(false);
+    }
+  }
 
   const isEmpty =
     profile.currentSalary === 0 &&
@@ -128,10 +148,6 @@ export function OverviewSection({
     .sort((a, b) => b.amount - a.amount);
 
   const maxCatAmount = Math.max(...expenseCategories.map((c) => c.amount), 1);
-  const budgetCatMap = new Map(
-    (budget?.categories ?? []).map((c) => [c.category.toLowerCase(), c]),
-  );
-  const activeBudgetAlerts = budget?.notifications ?? [];
 
   const pendingItems = [
     ...(summary.currentSalary > 0 && !summary.salaryCreditedThisMonth
@@ -147,7 +163,7 @@ export function OverviewSection({
             amount: summary.currentSalary,
             actionLabel: "Mark Credited",
             isPositive: true,
-            onToggle: onToggleSalaryCredited,
+            onToggle: async () => openSalaryCreditModal(),
           },
         ]
       : []),
@@ -201,38 +217,6 @@ export function OverviewSection({
 
   return (
     <div className="space-y-6">
-      {activeBudgetAlerts.length > 0 && (
-        <div
-          className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 text-xs sm:flex-row sm:items-center ${
-            activeBudgetAlerts.some((a) => a.severity === "CRITICAL")
-              ? "border-rose-500/40 bg-rose-500/10 text-rose-100"
-              : "border-[#d4af37]/40 bg-[#d4af37]/10 text-[#f5dfa0]"
-          }`}
-        >
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <div>
-              <p className="font-semibold">
-                {activeBudgetAlerts[0].title}
-                {activeBudgetAlerts.length > 1
-                  ? ` (+${activeBudgetAlerts.length - 1} more alert${activeBudgetAlerts.length > 2 ? "s" : ""})`
-                  : ""}
-              </p>
-              <p className="mt-0.5 text-zinc-300">
-                {activeBudgetAlerts[0].message}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigate("budgets")}
-            className="shrink-0 rounded-xl bg-[#d4af37] px-3.5 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
-          >
-            View Budgets
-          </button>
-        </div>
-      )}
-
       {isEmpty && (
         <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#d4af37]/30 bg-gradient-to-r from-[#d4af37]/12 via-[#111114] to-[#111114] p-5 sm:flex-row sm:items-center">
           <div className="space-y-1">
@@ -341,7 +325,7 @@ export function OverviewSection({
             {summary.currentSalary > 0 && (
               <button
                 type="button"
-                onClick={() => void onToggleSalaryCredited()}
+                onClick={openSalaryCreditModal}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                   summary.salaryCreditedThisMonth
                     ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
@@ -349,8 +333,8 @@ export function OverviewSection({
                 }`}
                 title={
                   summary.salaryCreditedThisMonth
-                    ? "Click to undo salary credit for this month"
-                    : "Click when salary arrives to add to Bank Balance"
+                    ? "Edit or undo salary credit status for this month"
+                    : "Mark salary as credited for this month"
                 }
               >
                 <CheckCircle2 className="h-3 w-3" />
@@ -594,19 +578,10 @@ export function OverviewSection({
 
           <div className="space-y-3">
             {expenseCategories.map((item) => {
-              const catBudget = budgetCatMap.get(item.name.toLowerCase());
-              const hasLimit = Boolean(catBudget && catBudget.effectiveLimit > 0);
-              const widthPct = hasLimit && catBudget
-                ? Math.min(100, catBudget.utilizationPercent)
-                : item.amount > 0
+              const widthPct =
+                item.amount > 0
                   ? Math.max(6, (item.amount / maxCatAmount) * 100)
                   : 0;
-              const barClass =
-                catBudget?.status === "OVER_BUDGET"
-                  ? "bg-rose-500"
-                  : catBudget?.status === "NEAR_LIMIT"
-                    ? "bg-[#d4af37]"
-                    : "bg-gradient-to-r from-[#d4af37]/60 to-[#d4af37]";
               return (
                 <div key={item.name} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
@@ -615,17 +590,11 @@ export function OverviewSection({
                     </span>
                     <span className="font-semibold text-zinc-100 tabular-nums">
                       {formatMoney(item.amount, sym)}
-                      {hasLimit && catBudget && (
-                        <span className="font-normal text-zinc-400">
-                          {" "}
-                          / {formatMoney(catBudget.effectiveLimit, sym)}
-                        </span>
-                      )}
                     </span>
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-900">
                     <div
-                      className={`h-full rounded-full ${barClass} transition-all duration-500`}
+                      className="h-full rounded-full bg-gradient-to-r from-[#d4af37]/60 to-[#d4af37] transition-all duration-500"
                       style={{ width: `${widthPct}%` }}
                     />
                   </div>
@@ -755,78 +724,6 @@ export function OverviewSection({
         </div>
       </div>
 
-      {/* Budget & Daily Allowance Pulse */}
-      {budget && (
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Target className="h-4 w-4 text-[#d4af37]" />
-              <div>
-                <h3 className="text-sm font-semibold text-zinc-100">
-                  Budget & Daily Allowance Pulse
-                </h3>
-                <p className="text-xs text-zinc-400">
-                  Monthly, yearly, rollover & daily spending guardrails
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate("budgets")}
-              className="text-xs font-medium text-[#d4af37] hover:underline"
-            >
-              Manage Budgets
-            </button>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-white/8 bg-[#09090b] p-3.5 tabular-nums">
-              <p className="text-[11px] text-zinc-400">Monthly Budget</p>
-              <p className="mt-1 text-base font-bold text-white">
-                {budget.monthly.effectiveBudget > 0
-                  ? `${formatMoney(budget.monthly.actualSpent, sym)} / ${formatMoney(budget.monthly.effectiveBudget, sym)}`
-                  : "Not configured"}
-              </p>
-              <p className="mt-0.5 text-[11px] text-zinc-500">
-                {budget.monthly.rolloverAmount > 0
-                  ? `Includes +${formatMoney(budget.monthly.rolloverAmount, sym)} rollover`
-                  : `Rec: ${formatMoney(budget.recommendation.recommendedMonthlyBudget, sym)}/mo`}
-              </p>
-            </div>
-            <div className="rounded-xl border border-white/8 bg-[#09090b] p-3.5 tabular-nums">
-              <p className="text-[11px] text-zinc-400">Daily Safe Allowance</p>
-              <p className="mt-1 text-base font-bold text-[#d4af37]">
-                {formatMoney(budget.dailyAllowance.safeDailyAllowance, sym)}/day
-              </p>
-              <p className="mt-0.5 text-[11px] text-zinc-500">
-                Today: {formatMoney(budget.dailyAllowance.spentToday, sym)} spent
-              </p>
-            </div>
-            <div className="rounded-xl border border-white/8 bg-[#09090b] p-3.5 tabular-nums">
-              <p className="text-[11px] text-zinc-400">
-                {budget.yearly.year} Yearly Spend
-              </p>
-              <p className="mt-1 text-base font-bold text-white">
-                {formatMoney(budget.yearly.actualSpentYtd, sym)}
-              </p>
-              <p className="mt-0.5 text-[11px] text-zinc-500">
-                Cap: {formatMoney(budget.yearly.effectiveYearlyBudget, sym)} (
-                {budget.yearly.utilizationPercent}%)
-              </p>
-            </div>
-            <div className="rounded-xl border border-white/8 bg-[#09090b] p-3.5 tabular-nums">
-              <p className="text-[11px] text-zinc-400">Actual Savings Rate</p>
-              <p className="mt-1 text-base font-bold text-emerald-300">
-                {budget.savingsTracking.actualSavingsPercent}%
-              </p>
-              <p className="mt-0.5 text-[11px] text-zinc-500">
-                Target: {budget.savingsTracking.targetSavingsPercent}% (
-                {formatMoney(budget.savingsTracking.targetSavingsAmount, sym)})
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Personal Finance Intelligence Pulse */}
       {intelligence && (
         <div className="rounded-2xl border border-[#d4af37]/25 bg-gradient-to-br from-[#161412] via-[#111114] to-[#0c0c0f] p-5">
@@ -927,6 +824,94 @@ export function OverviewSection({
           </div>
         </div>
       )}
+
+      <Modal
+        open={salaryCreditModalOpen}
+        onClose={() => setSalaryCreditModalOpen(false)}
+        title="Salary Credit Status"
+        subtitle="Changes only apply when you click Submit."
+      >
+        <form onSubmit={handleSalaryCreditSubmit} className="space-y-4">
+          <div className="rounded-xl border border-white/10 bg-[#09090b] p-3.5 text-xs space-y-1.5">
+            <div className="flex items-center justify-between text-zinc-400">
+              <span>Monthly Salary</span>
+              <span className="font-semibold text-zinc-100 tabular-nums">
+                {formatMoney(summary.currentSalary, sym)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-zinc-400">
+              <span>Current Status</span>
+              <span
+                className={`font-semibold ${
+                  isCurrentlyCredited ? "text-emerald-300" : "text-[#d4af37]"
+                }`}
+              >
+                {isCurrentlyCredited
+                  ? `Credited${summary.salaryCreditedDate ? ` (${summary.salaryCreditedDate})` : ""}`
+                  : "Not Credited"}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setTargetCredited(true)}
+              className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${
+                targetCredited
+                  ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                  : "border-white/10 bg-[#09090b] text-zinc-400 hover:border-white/20"
+              }`}
+            >
+              Credited
+            </button>
+            <button
+              type="button"
+              onClick={() => setTargetCredited(false)}
+              className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${
+                !targetCredited
+                  ? "border-rose-500/50 bg-rose-500/15 text-rose-300"
+                  : "border-white/10 bg-[#09090b] text-zinc-400 hover:border-white/20"
+              }`}
+            >
+              Not Credited
+            </button>
+          </div>
+
+          {targetCredited !== isCurrentlyCredited && (
+            <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-300">
+              <input
+                type="checkbox"
+                checked={adjustBalanceOnCredit}
+                onChange={(e) => setAdjustBalanceOnCredit(e.target.checked)}
+                className="h-4 w-4 accent-[#d4af37]"
+              />
+              <span>
+                {targetCredited
+                  ? `Add ${formatMoney(summary.currentSalary, sym)} to Current Bank Balance`
+                  : `Deduct ${formatMoney(summary.currentSalary, sym)} from Current Bank Balance`}
+              </span>
+            </label>
+          )}
+
+          <div className="flex justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => setSalaryCreditModalOpen(false)}
+              className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:bg-white/5"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingSalaryCredit}
+              className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
+            >
+              {savingSalaryCredit ? "Updating..." : "Submit"}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

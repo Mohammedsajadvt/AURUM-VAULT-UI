@@ -167,7 +167,7 @@ export function ManageCategoriesModal({
 
         <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
           {filtered.map((cat) => {
-            const Icon = getCategoryIcon(cat.icon);
+            const Icon = getCategoryIcon(cat.icon, cat.name);
             const isEditing = editingId === cat._id;
 
             if (isEditing) {
@@ -206,6 +206,7 @@ export function ManageCategoriesModal({
                             key={opt.key}
                             type="button"
                             onClick={() => setEditIcon(opt.key)}
+                            title={opt.label}
                             className={`rounded-md border p-1 ${
                               editIcon === opt.key
                                 ? "border-[#d4af37] bg-[#d4af37]/15 text-[#d4af37]"
