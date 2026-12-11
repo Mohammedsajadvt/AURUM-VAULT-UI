@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -357,6 +358,110 @@ class InvoiceService {
     await Share.shareXFiles(
       [XFile(file.path, mimeType: 'text/csv')],
       subject: 'Aurum Vault Statement ${data.month}',
+    );
+  }
+
+  static Future<void> downloadVaultBackupJson(
+    DashboardData data,
+    AuthUser user,
+  ) async {
+    final payload = {
+      'exportedAt': DateTime.now().toIso8601String(),
+      'app': 'Aurum Vault',
+      'user': user.toJson(),
+      'month': data.month,
+      'summary': {
+        'currentSalary': data.summary.currentSalary,
+        'currentBankBalance': data.summary.currentBankBalance,
+        'monthlySavingsTarget': data.summary.monthlySavingsTarget,
+        'totalMonthlyEmi': data.summary.totalMonthlyEmi,
+        'totalMonthlyBills': data.summary.totalMonthlyBills,
+        'totalHomeAllowance': data.summary.totalHomeAllowance,
+        'totalMonthExpenses': data.summary.totalMonthExpenses,
+        'totalMonthEarnings': data.summary.totalMonthEarnings,
+        'totalOutflow': data.summary.totalOutflow,
+        'projectedMonthlySavings': data.summary.projectedMonthlySavings,
+      },
+      'savingsGoals': data.savingsGoals
+          .map((g) => {
+                'title': g.title,
+                'targetAmount': g.targetAmount,
+                'savedAmount': g.savedAmount,
+                'targetDate': g.targetDate,
+                'priority': g.priority,
+                'note': g.note,
+              })
+          .toList(),
+      'debts': data.debts
+          .map((d) => {
+                'personOrEntity': d.personOrEntity,
+                'direction': d.direction,
+                'totalAmount': d.totalAmount,
+                'paidAmount': d.paidAmount,
+                'dueDate': d.dueDate,
+                'status': d.status,
+                'note': d.note,
+              })
+          .toList(),
+      'emis': data.emis
+          .map((e) => {
+                'title': e.title,
+                'lender': e.lender,
+                'monthlyAmount': e.monthlyAmount,
+                'totalMonths': e.totalMonths,
+                'remainingMonths': e.remainingMonths,
+                'dueDay': e.dueDay,
+                'paidCurrentMonth': e.paidCurrentMonth,
+              })
+          .toList(),
+      'bills': data.bills
+          .map((b) => {
+                'title': b.title,
+                'category': b.category,
+                'amount': b.amount,
+                'dueDay': b.dueDay,
+                'autopay': b.autopay,
+                'paidCurrentMonth': b.paidCurrentMonth,
+              })
+          .toList(),
+      'expenses': data.expenses
+          .map((ex) => {
+                'title': ex.title,
+                'category': ex.category,
+                'amount': ex.amount,
+                'date': ex.date,
+                'paymentMethod': ex.paymentMethod,
+                'note': ex.note,
+              })
+          .toList(),
+      'earnings': data.earnings
+          .map((ea) => {
+                'title': ea.title,
+                'category': ea.category,
+                'amount': ea.amount,
+                'date': ea.date,
+                'paymentMethod': ea.paymentMethod,
+                'note': ea.note,
+              })
+          .toList(),
+    };
+
+    final jsonText = const JsonEncoder.withIndent('  ').convert(payload);
+
+    if (kIsWeb) {
+      await Share.share(
+        jsonText,
+        subject: 'Aurum Vault Backup ${data.month}',
+      );
+      return;
+    }
+
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/aurum-vault-backup-${data.month}.json');
+    await file.writeAsString(jsonText);
+    await Share.shareXFiles(
+      [XFile(file.path, mimeType: 'application/json')],
+      subject: 'Aurum Vault Backup ${data.month}',
     );
   }
 

@@ -28,7 +28,10 @@ class EarningsSection extends StatefulWidget {
   final double currentBankBalance;
   final String currencySymbol;
   final String activeMonth;
+  final List<SavingsGoal> savingsGoals;
   final Future<bool> Function(Map<String, dynamic> payload) onAddEarning;
+  final Future<bool> Function(String goalId, double amount, bool deductFromBalance)?
+      onRouteToGoal;
   final Future<bool> Function(String id, Map<String, dynamic> payload) onUpdateEarning;
   final Future<bool> Function(String id) onDeleteEarning;
 
@@ -38,7 +41,9 @@ class EarningsSection extends StatefulWidget {
     required this.currentBankBalance,
     required this.currencySymbol,
     required this.activeMonth,
+    this.savingsGoals = const [],
     required this.onAddEarning,
+    this.onRouteToGoal,
     required this.onUpdateEarning,
     required this.onDeleteEarning,
   });
@@ -48,7 +53,10 @@ class EarningsSection extends StatefulWidget {
     required double currentBankBalance,
     required String currencySymbol,
     required String activeMonth,
+    List<SavingsGoal> savingsGoals = const [],
     required Future<bool> Function(Map<String, dynamic> payload) onAddEarning,
+    Future<bool> Function(String goalId, double amount, bool deductFromBalance)?
+        onRouteToGoal,
     Future<bool> Function(String id, Map<String, dynamic> payload)? onUpdateEarning,
     Earning? existing,
   }) {
@@ -60,7 +68,10 @@ class EarningsSection extends StatefulWidget {
     var date = existing?.date ?? currentDateIso();
     var paymentMethod = existing?.paymentMethod ?? 'UPI';
     var creditToBalance = existing?.creditedToBalance ?? true;
+    String routeGoalId = '';
     var saving = false;
+    final activeGoals =
+        savingsGoals.where((g) => g.savedAmount < g.targetAmount).toList();
 
     return showAurumSheet(
       context: context,
@@ -171,7 +182,7 @@ class EarningsSection extends StatefulWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              if (existing == null)
+              if (existing == null) ...[
                 CheckboxListTile(
                   value: creditToBalance,
                   onChanged: (v) =>
@@ -183,8 +194,36 @@ class EarningsSection extends StatefulWidget {
                     style: TextStyle(fontSize: 12),
                   ),
                 ),
+                if (activeGoals.isNotEmpty && onRouteToGoal != null) ...[
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<String>(
+                    value: routeGoalId,
+                    dropdownColor: AurumColors.elevated,
+                    decoration: const InputDecoration(
+                        labelText: 'Route to Savings Goal (optional)'),
+                    items: [
+                      const DropdownMenuItem(
+                        value: '',
+                        child: Text('None — Keep in Bank Balance'),
+                      ),
+                      ...activeGoals.map((g) => DropdownMenuItem(
+                            value: g.id,
+                            child: Text(
+                              '${g.title} (${formatMoney(g.savedAmount, currencySymbol)}/${formatMoney(g.targetAmount, currencySymbol)})',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          )),
+                    ],
+                    onChanged: (v) => setState(() => routeGoalId = v ?? ''),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ],
               if ((existing != null && existing.creditedToBalance) ||
-                  (existing == null && creditToBalance && parsedAmt > 0))
+                  (existing == null &&
+                      creditToBalance &&
+                      parsedAmt > 0 &&
+                      routeGoalId.isEmpty))
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
@@ -227,6 +266,13 @@ class EarningsSection extends StatefulWidget {
                         final ok = existing != null && onUpdateEarning != null
                             ? await onUpdateEarning(existing.id, payload)
                             : await onAddEarning(payload);
+                        if (ok &&
+                            existing == null &&
+                            routeGoalId.isNotEmpty &&
+                            onRouteToGoal != null) {
+                          await onRouteToGoal(
+                              routeGoalId, amt, creditToBalance);
+                        }
                         if (ok && ctx.mounted) Navigator.of(ctx).pop();
                         if (ctx.mounted) setState(() => saving = false);
                       },

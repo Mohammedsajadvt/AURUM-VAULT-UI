@@ -13,7 +13,6 @@ class VaultController extends ChangeNotifier {
 
   DashboardData? data;
   IntelligenceData? intelligence;
-  BudgetSummaryData? budget;
 
   bool loading = true;
   String? error;
@@ -84,7 +83,6 @@ class VaultController extends ChangeNotifier {
     authUser = null;
     data = null;
     intelligence = null;
-    budget = null;
     error = null;
     activeTab = VaultNavTab.overview;
     notifyListeners();
@@ -127,15 +125,10 @@ class VaultController extends ChangeNotifier {
         .getIntelligence(month)
         .then<IntelligenceData?>((v) => v)
         .catchError((_) => null);
-    final budgetFuture = api
-        .getBudgetSummary(month)
-        .then<BudgetSummaryData?>((v) => v)
-        .catchError((_) => null);
 
-    final results = await Future.wait([dashFuture, intelFuture, budgetFuture]);
+    final results = await Future.wait([dashFuture, intelFuture]);
     data = results[0] as DashboardData;
     intelligence = results[1] as IntelligenceData?;
-    budget = results[2] as BudgetSummaryData?;
     error = null;
   }
 

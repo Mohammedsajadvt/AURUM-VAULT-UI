@@ -14,6 +14,11 @@ class CommitmentsSection extends StatefulWidget {
   final String currencySymbol;
   final AuthUser user;
   final String? vaultName;
+  final String activeMonth;
+  final int salaryDay;
+  final bool salaryIsFlexible;
+  final bool salaryCreditedThisMonth;
+  final double currentSalary;
   final DebtManagerSummary? debtManager;
   final Future<bool> Function(Map<String, dynamic> payload) onAddEmi;
   final Future<bool> Function(String id, Map<String, dynamic> payload) onUpdateEmi;
@@ -35,6 +40,11 @@ class CommitmentsSection extends StatefulWidget {
     required this.currencySymbol,
     required this.user,
     this.vaultName,
+    this.activeMonth = '',
+    this.salaryDay = 5,
+    this.salaryIsFlexible = true,
+    this.salaryCreditedThisMonth = false,
+    this.currentSalary = 0,
     this.debtManager,
     required this.onAddEmi,
     required this.onUpdateEmi,
@@ -55,6 +65,7 @@ class CommitmentsSection extends StatefulWidget {
 
 class _CommitmentsSectionState extends State<CommitmentsSection> {
   bool _adjustBalance = true;
+  bool _showCalendar = false;
   final Set<String> _expandedHistory = {};
 
   ({int months, int totalInterest}) _simulatePayoff(
@@ -565,6 +576,39 @@ class _CommitmentsSectionState extends State<CommitmentsSection> {
                 ),
               ],
               const SizedBox(height: 8),
+              Row(
+                children: [
+                  ChoiceChip(
+                    label: const Text('List View', style: TextStyle(fontSize: 12)),
+                    selected: !_showCalendar,
+                    selectedColor: AurumColors.gold,
+                    backgroundColor: AurumColors.obsidian,
+                    labelStyle: TextStyle(
+                      color: !_showCalendar
+                          ? AurumColors.obsidian
+                          : AurumColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    onSelected: (_) => setState(() => _showCalendar = false),
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: const Text('Calendar View',
+                        style: TextStyle(fontSize: 12)),
+                    selected: _showCalendar,
+                    selectedColor: AurumColors.gold,
+                    backgroundColor: AurumColors.obsidian,
+                    labelStyle: TextStyle(
+                      color: _showCalendar
+                          ? AurumColors.obsidian
+                          : AurumColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    onSelected: (_) => setState(() => _showCalendar = true),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
               CheckboxListTile(
                 value: _adjustBalance,
                 onChanged: (v) => setState(() => _adjustBalance = v ?? true),
@@ -578,6 +622,9 @@ class _CommitmentsSectionState extends State<CommitmentsSection> {
         ),
         const SizedBox(height: 14),
 
+        if (_showCalendar) ...[
+          _buildCalendarCard(sym),
+        ] else ...[
         // Current EMIs
         AurumCard(
           child: Column(
@@ -961,7 +1008,192 @@ class _CommitmentsSectionState extends State<CommitmentsSection> {
             ],
           ),
         ),
+        ],
       ],
+    );
+  }
+
+  Widget _buildCalendarCard(String sym) {
+    final monthKey = widget.activeMonth.isNotEmpty
+        ? widget.activeMonth
+        : '${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}';
+    final parts = monthKey.split('-');
+    final yr = int.tryParse(parts[0]) ?? DateTime.now().year;
+    final mo = parts.length > 1
+        ? (int.tryParse(parts[1]) ?? DateTime.now().month)
+        : DateTime.now().month;
+    final daysInMonth = DateTime(yr, mo + 1, 0).day;
+    final firstWeekday = DateTime(yr, mo, 1).weekday % 7; // Sun=0..Sat=6
+    final flexibleBills = widget.bills.where((b) => b.dueDay <= 0).toList();
+
+    return AurumCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Cash-Flow Calendar ($monthKey)',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Tap any scheduled EMI or Bill chip to mark paid',
+            style: TextStyle(fontSize: 11, color: AurumColors.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 7,
+              mainAxisSpacing: 4,
+              crossAxisSpacing: 4,
+              childAspectRatio: 0.72,
+            ),
+            itemCount: firstWeekday + daysInMonth,
+            itemBuilder: (_, idx) {
+              if (idx < firstWeekday) {
+                return Container(
+                  decoration: BoxDecoration(
+                    color: AurumColors.obsidian.withOpacity(0.4),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                );
+              }
+              final day = idx - firstWeekday + 1;
+              final dayEmis = widget.emis
+                  .where((e) => e.active && math.min(daysInMonth, e.dueDay) == day)
+                  .toList();
+              final dayBills = widget.bills
+                  .where((b) => b.dueDay > 0 && math.min(daysInMonth, b.dueDay) == day)
+                  .toList();
+              final isSal = widget.currentSalary > 0 &&
+                  math.min(daysInMonth, math.max(1, widget.salaryDay)) == day;
+
+              return Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: AurumColors.obsidian,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: (isSal || dayEmis.isNotEmpty || dayBills.isNotEmpty)
+                        ? AurumColors.borderGold
+                        : AurumColors.borderSubtle,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$day',
+                      style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AurumColors.textSecondary),
+                    ),
+                    if (isSal)
+                      Container(
+                        margin: const EdgeInsets.only(top: 2),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 3, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: widget.salaryCreditedThisMonth
+                              ? AurumColors.emerald.withOpacity(0.2)
+                              : AurumColors.goldMuted,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          widget.salaryIsFlexible ? '~Sal' : 'Sal',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 8,
+                            fontWeight: FontWeight.w700,
+                            color: widget.salaryCreditedThisMonth
+                                ? AurumColors.emeraldLight
+                                : AurumColors.gold,
+                          ),
+                        ),
+                      ),
+                    ...dayEmis.take(2).map((e) => InkWell(
+                          onTap: () =>
+                              widget.onToggleEmi(e.id, _adjustBalance),
+                          child: Container(
+                            margin: const EdgeInsets.only(top: 2),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 3, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: e.paidCurrentMonth
+                                  ? AurumColors.emerald.withOpacity(0.18)
+                                  : AurumColors.goldMuted,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              e.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 8,
+                                color: e.paidCurrentMonth
+                                    ? AurumColors.emeraldLight
+                                    : AurumColors.gold,
+                              ),
+                            ),
+                          ),
+                        )),
+                    ...dayBills.take(2).map((b) => InkWell(
+                          onTap: () =>
+                              widget.onToggleBill(b.id, _adjustBalance),
+                          child: Container(
+                            margin: const EdgeInsets.only(top: 2),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 3, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: b.paidCurrentMonth
+                                  ? AurumColors.emerald.withOpacity(0.18)
+                                  : Colors.white.withOpacity(0.08),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              b.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 8,
+                                color: b.paidCurrentMonth
+                                    ? AurumColors.emeraldLight
+                                    : AurumColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                        )),
+                  ],
+                ),
+              );
+            },
+          ),
+          if (flexibleBills.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            const Text('Flexible Bills (No Fixed Day)',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: flexibleBills
+                  .map((b) => ActionChip(
+                        label: Text(
+                            '${b.title} · ${formatMoney(b.amount, sym)}',
+                            style: const TextStyle(fontSize: 11)),
+                        backgroundColor: b.paidCurrentMonth
+                            ? AurumColors.emerald.withOpacity(0.15)
+                            : AurumColors.obsidian,
+                        onPressed: () =>
+                            widget.onToggleBill(b.id, _adjustBalance),
+                      ))
+                  .toList(),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

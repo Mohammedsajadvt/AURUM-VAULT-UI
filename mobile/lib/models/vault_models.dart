@@ -2,7 +2,6 @@ enum VaultNavTab {
   overview,
   expenses,
   earnings,
-  budgets,
   commitments,
   debtHome,
   goals,

@@ -306,7 +306,7 @@ class _ManageCategoriesBodyState extends State<_ManageCategoriesBody> {
                     borderRadius: BorderRadius.circular(9),
                     border: Border.all(color: AurumColors.borderGold),
                   ),
-                  child: Icon(getCategoryIcon(cat.icon),
+                  child: Icon(getCategoryIcon(cat.icon, cat.name),
                       size: 16, color: AurumColors.gold),
                 ),
                 const SizedBox(width: 10),

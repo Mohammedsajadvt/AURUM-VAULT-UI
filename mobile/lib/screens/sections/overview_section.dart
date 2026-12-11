@@ -7,12 +7,11 @@ import '../../widgets/aurum_widgets.dart';
 class OverviewSection extends StatelessWidget {
   final DashboardData data;
   final IntelligenceData? intelligence;
-  final BudgetSummaryData? budget;
   final VoidCallback onEditProfile;
   final VoidCallback onQuickAddExpense;
   final VoidCallback onQuickAddEarning;
   final VoidCallback onOpenInvoiceModal;
-  final Future<void> Function() onToggleSalaryCredited;
+  final Future<void> Function([bool adjustBalance]) onToggleSalaryCredited;
   final Future<void> Function(String id) onToggleEmi;
   final Future<void> Function(String id) onToggleBill;
   final Future<void> Function(String id) onToggleAllowance;
@@ -22,7 +21,6 @@ class OverviewSection extends StatelessWidget {
     super.key,
     required this.data,
     required this.intelligence,
-    required this.budget,
     required this.onEditProfile,
     required this.onQuickAddExpense,
     required this.onQuickAddEarning,
@@ -34,12 +32,186 @@ class OverviewSection extends StatelessWidget {
     required this.onNavigate,
   });
 
+  Future<void> _openSalaryCreditSheet(BuildContext context) {
+    final summary = data.summary;
+    final sym = data.profile.currencySymbol;
+    final isCurrentlyCredited = summary.salaryCreditedThisMonth;
+    var targetCredited = true;
+    var adjustBalance = true;
+    var saving = false;
+
+    return showAurumSheet(
+      context: context,
+      title: 'Salary Credit Status',
+      subtitle: 'Changes only apply when you tap Submit.',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) {
+          final changed = targetCredited != isCurrentlyCredited;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AurumColors.obsidian,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AurumColors.borderSubtle),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Monthly Salary',
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: AurumColors.textSecondary)),
+                        Text(
+                          formatMoney(summary.currentSalary, sym),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Current Status',
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: AurumColors.textSecondary)),
+                        Text(
+                          isCurrentlyCredited
+                              ? 'Credited${summary.salaryCreditedDate != null ? ' (${summary.salaryCreditedDate})' : ''}'
+                              : 'Not Credited',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: isCurrentlyCredited
+                                ? AurumColors.emeraldLight
+                                : AurumColors.gold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => setState(() => targetCredited = true),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: targetCredited
+                            ? AurumColors.emerald.withOpacity(0.15)
+                            : AurumColors.obsidian,
+                        foregroundColor: targetCredited
+                            ? AurumColors.emeraldLight
+                            : AurumColors.textSecondary,
+                        side: BorderSide(
+                          color: targetCredited
+                              ? AurumColors.emerald.withOpacity(0.55)
+                              : AurumColors.borderSubtle,
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      child: const Text('Credited',
+                          style: TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => setState(() => targetCredited = false),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: !targetCredited
+                            ? AurumColors.rose.withOpacity(0.15)
+                            : AurumColors.obsidian,
+                        foregroundColor: !targetCredited
+                            ? AurumColors.roseLight
+                            : AurumColors.textSecondary,
+                        side: BorderSide(
+                          color: !targetCredited
+                              ? AurumColors.rose.withOpacity(0.55)
+                              : AurumColors.borderSubtle,
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      child: const Text('Not Credited',
+                          style: TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                ],
+              ),
+              if (changed) ...[
+                const SizedBox(height: 8),
+                CheckboxListTile(
+                  value: adjustBalance,
+                  onChanged: (v) => setState(() => adjustBalance = v ?? true),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(
+                    targetCredited
+                        ? 'Add ${formatMoney(summary.currentSalary, sym)} to Current Bank Balance'
+                        : 'Deduct ${formatMoney(summary.currentSalary, sym)} from Current Bank Balance',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: const Text('Cancel'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: saving
+                          ? null
+                          : () async {
+                              if (!changed) {
+                                Navigator.of(ctx).pop();
+                                return;
+                              }
+                              setState(() => saving = true);
+                              await onToggleSalaryCredited(adjustBalance);
+                              if (ctx.mounted) Navigator.of(ctx).pop();
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AurumColors.gold,
+                        foregroundColor: AurumColors.obsidian,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                      ),
+                      child: Text(
+                        saving ? 'Updating...' : 'Submit',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = data.profile;
     final summary = data.summary;
     final sym = profile.currencySymbol;
-    final activeAlerts = budget?.notifications ?? [];
 
     final isEmpty = profile.currentSalary == 0 &&
         profile.currentBankBalance == 0 &&
@@ -75,10 +247,6 @@ class OverviewSection extends StatelessWidget {
       ..sort((a, b) => b.value.compareTo(a.value));
     final maxCat = expenseCategories.fold<double>(
         1.0, (m, e) => e.value > m ? e.value : m);
-    final budgetCatMap = {
-      for (final c in (budget?.categories ?? <BudgetCategoryComparison>[]))
-        c.category.toLowerCase(): c,
-    };
 
     final pendingItems = <_PendingAction>[
       if (summary.currentSalary > 0 && !summary.salaryCreditedThisMonth)
@@ -92,7 +260,7 @@ class OverviewSection extends StatelessWidget {
           amount: summary.currentSalary,
           actionLabel: 'Mark Credited',
           isPositive: true,
-          onTap: onToggleSalaryCredited,
+          onTap: () => _openSalaryCreditSheet(context),
         ),
       ...data.emis.where((e) => e.active && !e.paidCurrentMonth).map(
             (e) => _PendingAction(
@@ -137,57 +305,6 @@ class OverviewSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (activeAlerts.isNotEmpty) ...[
-          AurumCard(
-            borderColor: activeAlerts.any((a) => a.severity == 'CRITICAL')
-                ? AurumColors.rose.withOpacity(0.5)
-                : AurumColors.borderGold,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.warning_amber_rounded,
-                      size: 18,
-                      color: activeAlerts.any((a) => a.severity == 'CRITICAL')
-                          ? AurumColors.roseLight
-                          : AurumColors.gold,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '${activeAlerts.first.title}${activeAlerts.length > 1 ? ' (+${activeAlerts.length - 1} more)' : ''}',
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  activeAlerts.first.message,
-                  style: const TextStyle(
-                      fontSize: 12, color: AurumColors.textSecondary),
-                ),
-                const SizedBox(height: 10),
-                ElevatedButton(
-                  onPressed: () => onNavigate(VaultNavTab.budgets),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AurumColors.gold,
-                    foregroundColor: AurumColors.obsidian,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
-                  ),
-                  child: const Text('View Budgets',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-        ],
-
         if (isEmpty) ...[
           AurumCard(
             borderColor: AurumColors.borderGold,
@@ -380,7 +497,7 @@ class OverviewSection extends StatelessWidget {
                     ),
                     if (summary.currentSalary > 0)
                       InkWell(
-                        onTap: () => onToggleSalaryCredited(),
+                        onTap: () => _openSalaryCreditSheet(context),
                         borderRadius: BorderRadius.circular(8),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -831,17 +948,9 @@ class OverviewSection extends StatelessWidget {
                 )
               else
                 ...expenseCategories.map((entry) {
-                  final catBudget = budgetCatMap[entry.key.toLowerCase()];
-                  final hasLimit =
-                      catBudget != null && catBudget.effectiveLimit > 0;
-                  final pct = hasLimit
-                      ? catBudget.utilizationPercent.clamp(0.0, 100.0)
-                      : entry.value > 0
-                          ? ((entry.value / maxCat) * 100).clamp(6.0, 100.0)
-                          : 0.0;
-                  final barColor = catBudget?.status == 'OVER_BUDGET'
-                      ? AurumColors.rose
-                      : AurumColors.gold;
+                  final pct = entry.value > 0
+                      ? ((entry.value / maxCat) * 100).clamp(6.0, 100.0)
+                      : 0.0;
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Column(
@@ -854,9 +963,7 @@ class OverviewSection extends StatelessWidget {
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600)),
                             Text(
-                              hasLimit
-                                  ? '${formatMoney(entry.value, sym)} / ${formatMoney(catBudget.effectiveLimit, sym)}'
-                                  : formatMoney(entry.value, sym),
+                              formatMoney(entry.value, sym),
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -866,7 +973,7 @@ class OverviewSection extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 5),
-                        AurumProgressBar(percent: pct, color: barColor),
+                        AurumProgressBar(percent: pct, color: AurumColors.gold),
                       ],
                     ),
                   );
@@ -952,75 +1059,6 @@ class OverviewSection extends StatelessWidget {
             ],
           ),
         ),
-
-        if (budget != null) ...[
-          const SizedBox(height: 14),
-          AurumCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Expanded(
-                      child: Row(
-                        children: [
-                          Icon(Icons.track_changes_rounded,
-                              size: 16, color: AurumColors.gold),
-                          SizedBox(width: 6),
-                          Expanded(
-                            child: Text('Budget & Daily Allowance',
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    fontSize: 14, fontWeight: FontWeight.w700)),
-                          ),
-                        ],
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => onNavigate(VaultNavTab.budgets),
-                      child: const Text('Manage',
-                          style:
-                              TextStyle(fontSize: 12, color: AurumColors.gold)),
-                    ),
-                  ],
-                ),
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  childAspectRatio: 2.0,
-                  children: [
-                    _PulseCell(
-                      label: 'Monthly Budget',
-                      value: budget!.monthly.effectiveBudget > 0
-                          ? '${formatMoney(budget!.monthly.actualSpent, sym)} / ${formatMoney(budget!.monthly.effectiveBudget, sym)}'
-                          : 'Not configured',
-                    ),
-                    _PulseCell(
-                      label: 'Daily Safe Allowance',
-                      value:
-                          '${formatMoney(budget!.dailyAllowance.safeDailyAllowance, sym)}/day',
-                      valueColor: AurumColors.gold,
-                    ),
-                    _PulseCell(
-                      label: '${budget!.yearly.year} Yearly Spend',
-                      value: formatMoney(budget!.yearly.actualSpentYtd, sym),
-                    ),
-                    _PulseCell(
-                      label: 'Actual Savings Rate',
-                      value:
-                          '${budget!.savingsTracking.actualSavingsPercent}%',
-                      valueColor: AurumColors.emeraldLight,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
 
         if (intelligence != null) ...[
           const SizedBox(height: 14),
@@ -1186,47 +1224,6 @@ class _QuickNavCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: valueColor ?? AurumColors.textPrimary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PulseCell extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color? valueColor;
-
-  const _PulseCell({required this.label, required this.value, this.valueColor});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AurumColors.obsidian,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AurumColors.borderSubtle),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(label,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  fontSize: 10, color: AurumColors.textSecondary)),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13,
               fontWeight: FontWeight.w700,
               color: valueColor ?? AurumColors.textPrimary,
               fontFeatures: const [FontFeature.tabularFigures()],

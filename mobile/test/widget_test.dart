@@ -130,7 +130,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('VAULT & INTELLIGENCE HUB'), findsOneWidget);
     expect(find.text('Earnings & Cashback'), findsOneWidget);
-    expect(find.text('Budgets & Limits'), findsOneWidget);
+    expect(find.text('Budgets & Limits'), findsNothing);
     expect(find.text('EMIs & Bills'), findsOneWidget);
     expect(find.text('Debt & Home'), findsOneWidget);
     expect(find.text('Net Worth'), findsOneWidget);

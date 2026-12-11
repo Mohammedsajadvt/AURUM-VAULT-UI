@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/vault_models.dart';
 import '../../services/api_service.dart';
 import '../../theme/aurum_theme.dart';
+import '../../utils/expense_import.dart';
 import '../../utils/icon_mapper.dart';
 import '../../widgets/aurum_widgets.dart';
 import '../../widgets/modals/manage_categories_modal.dart';
@@ -9,10 +10,11 @@ import '../../widgets/modals/manage_categories_modal.dart';
 class ExpensesSection extends StatefulWidget {
   final List<Expense> expenses;
   final List<CategoryItem> Function() getCategories;
-  final BudgetSummaryData? budget;
   final String currencySymbol;
   final String activeMonth;
   final Future<bool> Function(Map<String, dynamic> payload) onAddExpense;
+  final Future<bool> Function(List<Map<String, dynamic>> items)? onBatchImportExpenses;
+  final Future<bool> Function(Map<String, dynamic> payload)? onCreateSplitDebt;
   final Future<bool> Function(String id, Map<String, dynamic> payload) onUpdateExpense;
   final Future<bool> Function(String id) onDeleteExpense;
   final Future<bool> Function(Map<String, dynamic> payload) onCreateCategory;
@@ -23,10 +25,11 @@ class ExpensesSection extends StatefulWidget {
     super.key,
     required this.expenses,
     required this.getCategories,
-    required this.budget,
     required this.currencySymbol,
     required this.activeMonth,
     required this.onAddExpense,
+    this.onBatchImportExpenses,
+    this.onCreateSplitDebt,
     required this.onUpdateExpense,
     required this.onDeleteExpense,
     required this.onCreateCategory,
@@ -37,10 +40,10 @@ class ExpensesSection extends StatefulWidget {
   static Future<void> openExpenseModal({
     required BuildContext context,
     required List<CategoryItem> expenseCategories,
-    required BudgetSummaryData? budget,
     required String currencySymbol,
     required String activeMonth,
     required Future<bool> Function(Map<String, dynamic> payload) onAddExpense,
+    Future<bool> Function(Map<String, dynamic> payload)? onCreateSplitDebt,
     Future<bool> Function(String id, Map<String, dynamic> payload)? onUpdateExpense,
     Expense? existing,
     VoidCallback? onOpenManageCategories,
@@ -48,12 +51,21 @@ class ExpensesSection extends StatefulWidget {
     final titleCtrl = TextEditingController(text: existing?.title ?? '');
     final amountCtrl = TextEditingController(
         text: existing != null ? existing.amount.toStringAsFixed(0) : '');
-    final noteCtrl = TextEditingController(text: existing?.note ?? '');
+    final existingOdo = extractOdometerKm(existing?.note);
+    final odoCtrl = TextEditingController(
+        text: existingOdo != null ? existingOdo.round().toString() : '');
+    final cleanedNote = (existing?.note ?? '')
+        .replaceAll(RegExp(r'\s*·?\s*\bODO\s*:\s*\d+(?:\.\d+)?\s*km\b', caseSensitive: false), '')
+        .trim();
+    final noteCtrl = TextEditingController(text: cleanedNote);
+    final splitPersonCtrl = TextEditingController();
+    final splitAmtCtrl = TextEditingController();
     var selectedCat = existing?.category ??
         (expenseCategories.isNotEmpty ? expenseCategories.first.name : 'Other');
     var date = existing?.date ?? currentDateIso();
     var paymentMethod = existing?.paymentMethod ?? 'UPI';
     var deductFromBalance = existing?.deductedFromBalance ?? true;
+    var splitEnabled = false;
     var saving = false;
 
     return showAurumSheet(
@@ -64,9 +76,8 @@ class ExpensesSection extends StatefulWidget {
           : 'Pick a category and record your expense.',
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
-          final catBudget = budget?.categories
-              .where((c) => c.category.toLowerCase() == selectedCat.toLowerCase())
-              .firstOrNull;
+          final isVehicleCat = RegExp(r'(bike|petrol|fuel|motorbike)', caseSensitive: false)
+              .hasMatch(selectedCat);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -94,7 +105,7 @@ class ExpensesSection extends StatefulWidget {
                 children: expenseCategories.map((cat) {
                   final active = selectedCat == cat.name;
                   return ChoiceChip(
-                    avatar: Icon(getCategoryIcon(cat.icon),
+                    avatar: Icon(getCategoryIcon(cat.icon, cat.name),
                         size: 14,
                         color: active ? AurumColors.obsidian : AurumColors.gold),
                     label: Text(cat.name, style: const TextStyle(fontSize: 12)),
@@ -109,25 +120,6 @@ class ExpensesSection extends StatefulWidget {
                   );
                 }).toList(),
               ),
-              if (catBudget != null && catBudget.effectiveLimit > 0) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AurumColors.obsidian,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: catBudget.status == 'OVER_BUDGET'
-                          ? AurumColors.rose.withOpacity(0.5)
-                          : AurumColors.borderGold,
-                    ),
-                  ),
-                  child: Text(
-                    '${catBudget.category} limit: ${formatMoney(catBudget.actualSpent, currencySymbol)} / ${formatMoney(catBudget.effectiveLimit, currencySymbol)} (${catBudget.remaining >= 0 ? '${formatMoney(catBudget.remaining, currencySymbol)} remaining' : 'over by ${formatMoney(catBudget.remaining.abs(), currencySymbol)}'})',
-                    style: const TextStyle(fontSize: 11, color: AurumColors.goldSoft),
-                  ),
-                ),
-              ],
               const SizedBox(height: 12),
               TextField(
                 controller: titleCtrl,
@@ -191,6 +183,17 @@ class ExpensesSection extends StatefulWidget {
                   hintText: 'Where or with whom...',
                 ),
               ),
+              if (isVehicleCat) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: odoCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Odometer Reading (km, optional)',
+                    hintText: 'e.g. 14520',
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               if (existing != null)
                 if (existing.deductedFromBalance)
@@ -209,7 +212,7 @@ class ExpensesSection extends StatefulWidget {
                   )
                 else
                   const SizedBox.shrink()
-              else
+              else ...[
                 CheckboxListTile(
                   value: deductFromBalance,
                   onChanged: (v) => setState(() => deductFromBalance = v ?? true),
@@ -220,6 +223,55 @@ class ExpensesSection extends StatefulWidget {
                     style: TextStyle(fontSize: 12),
                   ),
                 ),
+                if (onCreateSplitDebt != null) ...[
+                  CheckboxListTile(
+                    value: splitEnabled,
+                    onChanged: (v) {
+                      final next = v ?? false;
+                      setState(() {
+                        splitEnabled = next;
+                        final amt = double.tryParse(amountCtrl.text.trim()) ?? 0;
+                        if (next && splitAmtCtrl.text.trim().isEmpty && amt > 0) {
+                          splitAmtCtrl.text = (amt / 2).toStringAsFixed(0);
+                        }
+                      });
+                    },
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: const Text(
+                      'Split / Paid for someone (auto-log as LENT in Debt & Home)',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  if (splitEnabled) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: splitPersonCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Person Name',
+                              hintText: 'Friend',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: splitAmtCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            decoration: InputDecoration(
+                              labelText: 'Recoverable ($currencySymbol)',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ],
+              ],
               const SizedBox(height: 14),
               ElevatedButton(
                 onPressed: saving
@@ -232,19 +284,40 @@ class ExpensesSection extends StatefulWidget {
                           return;
                         }
                         setState(() => saving = true);
+                        final finalNote = isVehicleCat
+                            ? mergeOdometerNote(noteCtrl.text, odoCtrl.text)
+                            : noteCtrl.text.trim();
                         final payload = <String, dynamic>{
                           'title': titleCtrl.text.trim(),
                           'category': selectedCat,
                           'amount': amt,
                           'date': date,
                           'paymentMethod': paymentMethod,
-                          'note': noteCtrl.text.trim(),
+                          'note': finalNote,
                           if (existing == null)
                             'deductFromBalance': deductFromBalance,
                         };
                         final ok = existing != null && onUpdateExpense != null
                             ? await onUpdateExpense(existing.id, payload)
                             : await onAddExpense(payload);
+                        if (ok &&
+                            existing == null &&
+                            splitEnabled &&
+                            onCreateSplitDebt != null) {
+                          final splitAmt =
+                              double.tryParse(splitAmtCtrl.text.trim()) ?? 0;
+                          if (splitPersonCtrl.text.trim().isNotEmpty &&
+                              splitAmt > 0) {
+                            await onCreateSplitDebt({
+                              'personOrEntity': splitPersonCtrl.text.trim(),
+                              'direction': 'LENT',
+                              'totalAmount': splitAmt,
+                              'paidAmount': 0,
+                              'dueDate': date,
+                              'note': 'Split from expense: ${titleCtrl.text.trim()}',
+                            });
+                          }
+                        }
                         if (ok && ctx.mounted) Navigator.of(ctx).pop();
                         if (ctx.mounted) setState(() => saving = false);
                       },
@@ -291,6 +364,146 @@ class _ExpensesSectionState extends State<ExpensesSection> {
     );
   }
 
+  void _openImportModal(List<CategoryItem> expCats) {
+    final textCtrl = TextEditingController();
+    var drafts = <ParsedExpenseDraft>[];
+    var deductBalance = true;
+    var importing = false;
+
+    showAurumSheet(
+      context: context,
+      title: 'Import UPI / Bank SMS or CSV',
+      subtitle: 'Paste bank/UPI SMS alerts or CSV lines (Date,Title,Amount) to batch-log expenses.',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final selected = drafts.where((d) => d.selected && d.amount > 0).toList();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: textCtrl,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  labelText: 'Paste SMS or CSV lines',
+                  hintText: 'Paid ₹500 to Barath Petrol via UPI on 10-12-2026',
+                ),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    setModalState(() {
+                      drafts = parseSmsOrCsvExpenses(textCtrl.text, expCats);
+                    });
+                  },
+                  icon: const Icon(Icons.auto_fix_high_rounded, size: 15),
+                  label: const Text('Parse Text'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AurumColors.gold,
+                    side: const BorderSide(color: AurumColors.borderGold),
+                  ),
+                ),
+              ),
+              if (drafts.isNotEmpty) ...[
+                CheckboxListTile(
+                  value: deductBalance,
+                  onChanged: (v) => setModalState(() => deductBalance = v ?? true),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Deduct from Bank Balance',
+                      style: TextStyle(fontSize: 12)),
+                ),
+                ...drafts.map((d) => Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AurumColors.obsidian,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AurumColors.borderSubtle),
+                      ),
+                      child: Row(
+                        children: [
+                          Checkbox(
+                            value: d.selected,
+                            activeColor: AurumColors.gold,
+                            onChanged: (v) =>
+                                setModalState(() => d.selected = v ?? true),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(d.title,
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600)),
+                                Text('${d.category} · ${d.date} · ${d.paymentMethod}',
+                                    style: const TextStyle(
+                                        fontSize: 11,
+                                        color: AurumColors.textSecondary)),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            formatMoney(d.amount, widget.currencySymbol),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AurumColors.gold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )),
+              ],
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: importing || selected.isEmpty
+                    ? null
+                    : () async {
+                        setModalState(() => importing = true);
+                        final items = selected
+                            .map((d) => {
+                                  'title': d.title,
+                                  'category': d.category,
+                                  'amount': d.amount,
+                                  'date': d.date,
+                                  'paymentMethod': d.paymentMethod,
+                                  'note': d.note,
+                                  'deductFromBalance': deductBalance,
+                                })
+                            .toList();
+                        var ok = false;
+                        if (widget.onBatchImportExpenses != null) {
+                          ok = await widget.onBatchImportExpenses!(items);
+                        } else {
+                          for (final item in items) {
+                            ok = await widget.onAddExpense(item);
+                          }
+                        }
+                        if (ok && ctx.mounted) Navigator.of(ctx).pop();
+                        if (ctx.mounted) setModalState(() => importing = false);
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AurumColors.gold,
+                  foregroundColor: AurumColors.obsidian,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                child: Text(
+                  importing
+                      ? 'Importing...'
+                      : 'Import ${selected.length} Selected',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _quickLog(CategoryItem preset) async {
     final parts = widget.activeMonth.split('-');
     final yr = int.tryParse(parts[0]) ?? DateTime.now().year;
@@ -331,6 +544,28 @@ class _ExpensesSectionState extends State<ExpensesSection> {
     }).toList();
     final filteredTotal = filtered.fold<double>(0, (s, e) => s + e.amount);
 
+    final vehicleEntries = widget.expenses
+        .where((e) => RegExp(r'(bike|petrol|fuel|motorbike)', caseSensitive: false)
+            .hasMatch(e.category))
+        .toList();
+    final fuelSpend = vehicleEntries
+        .where((e) =>
+            RegExp(r'(petrol|fuel)', caseSensitive: false).hasMatch(e.category))
+        .fold<double>(0, (s, e) => s + e.amount);
+    final bikeSpend = vehicleEntries
+        .where((e) =>
+            RegExp(r'(bike|motorbike)', caseSensitive: false).hasMatch(e.category))
+        .fold<double>(0, (s, e) => s + e.amount);
+    final odoList = vehicleEntries
+        .map((e) => extractOdometerKm(e.note))
+        .whereType<double>()
+        .toList()
+      ..sort();
+    final latestOdo = odoList.isNotEmpty ? odoList.last : null;
+    final odoDistance = odoList.length >= 2 ? odoList.last - odoList.first : 0.0;
+    final costPerKm =
+        odoDistance > 0 ? (fuelSpend + bikeSpend) / odoDistance : null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -359,6 +594,12 @@ class _ExpensesSectionState extends State<ExpensesSection> {
                   Row(
                     children: [
                       IconButton(
+                        onPressed: () => _openImportModal(expCats),
+                        tooltip: 'Import SMS / CSV',
+                        icon: const Icon(Icons.upload_file_rounded,
+                            color: AurumColors.gold),
+                      ),
+                      IconButton(
                         onPressed: _openManageCategories,
                         tooltip: 'Manage Categories',
                         icon: const Icon(Icons.tune_rounded,
@@ -368,10 +609,10 @@ class _ExpensesSectionState extends State<ExpensesSection> {
                         onPressed: () => ExpensesSection.openExpenseModal(
                           context: context,
                           expenseCategories: expCats,
-                          budget: widget.budget,
                           currencySymbol: sym,
                           activeMonth: widget.activeMonth,
                           onAddExpense: widget.onAddExpense,
+                          onCreateSplitDebt: widget.onCreateSplitDebt,
                           onOpenManageCategories: _openManageCategories,
                         ),
                         icon: const Icon(Icons.add_rounded, size: 16),
@@ -403,7 +644,7 @@ class _ExpensesSectionState extends State<ExpensesSection> {
                   runSpacing: 8,
                   children: quickPresets.map((p) {
                     return ActionChip(
-                      avatar: Icon(getCategoryIcon(p.icon),
+                      avatar: Icon(getCategoryIcon(p.icon, p.name),
                           size: 14, color: AurumColors.gold),
                       label: Text(
                         '${p.name} +${formatMoney(p.quickAmount, sym)}',
@@ -416,8 +657,7 @@ class _ExpensesSectionState extends State<ExpensesSection> {
                   }).toList(),
                 ),
               ],
-              if (widget.budget != null &&
-                  widget.budget!.monthly.effectiveBudget > 0) ...[
+              if (vehicleEntries.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(10),
@@ -426,25 +666,46 @@ class _ExpensesSectionState extends State<ExpensesSection> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AurumColors.borderSubtle),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Safe/day: ${formatMoney(widget.budget!.dailyAllowance.safeDailyAllowance, sym)}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AurumColors.gold,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
+                      const Row(
+                        children: [
+                          Icon(Icons.pedal_bike_rounded,
+                              size: 14, color: AurumColors.gold),
+                          SizedBox(width: 6),
+                          Text('Bike & Fuel Pulse',
+                              style: TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w700)),
+                        ],
                       ),
-                      Text(
-                        '${formatMoney(widget.budget!.monthly.actualSpent, sym)} / ${formatMoney(widget.budget!.monthly.effectiveBudget, sym)} (${widget.budget!.monthly.utilizationPercent}%)',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AurumColors.textSecondary,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          Text('Fuel: ${formatMoney(fuelSpend, sym)}',
+                              style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AurumColors.textSecondary)),
+                          Text('Bike: ${formatMoney(bikeSpend, sym)}',
+                              style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AurumColors.textSecondary)),
+                          if (latestOdo != null)
+                            Text('ODO: ${latestOdo.round()} km',
+                                style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AurumColors.gold)),
+                          if (costPerKm != null)
+                            Text(
+                                '$sym${costPerKm.toStringAsFixed(2)}/km (${odoDistance.round()} km)',
+                                style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AurumColors.emeraldLight)),
+                        ],
                       ),
                     ],
                   ),
@@ -557,7 +818,8 @@ class _ExpensesSectionState extends State<ExpensesSection> {
                             border: Border.all(color: AurumColors.borderGold),
                           ),
                           child: Icon(
-                            getCategoryIcon(iconByCat[item.category]),
+                            getCategoryIcon(
+                                iconByCat[item.category], item.category),
                             size: 17,
                             color: AurumColors.gold,
                           ),
@@ -600,7 +862,6 @@ class _ExpensesSectionState extends State<ExpensesSection> {
                                   onTap: () => ExpensesSection.openExpenseModal(
                                     context: context,
                                     expenseCategories: expCats,
-                                    budget: widget.budget,
                                     currencySymbol: sym,
                                     activeMonth: widget.activeMonth,
                                     onAddExpense: widget.onAddExpense,

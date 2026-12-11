@@ -8,7 +8,6 @@ import '../widgets/modals/invoice_modal.dart';
 import '../widgets/modals/profile_modal.dart';
 import 'sections/analytics_section.dart';
 import 'sections/assistant_section.dart';
-import 'sections/budgets_section.dart';
 import 'sections/commitments_section.dart';
 import 'sections/debt_home_section.dart';
 import 'sections/earnings_section.dart';
@@ -49,11 +48,6 @@ const List<_NavMeta> _allNavItems = [
       label: 'Earnings & Cashback',
       group: 'CORE',
       icon: Icons.monetization_on_outlined),
-  _NavMeta(
-      tab: VaultNavTab.budgets,
-      label: 'Budgets & Limits',
-      group: 'CORE',
-      icon: Icons.track_changes_outlined),
   _NavMeta(
       tab: VaultNavTab.commitments,
       label: 'EMIs & Bills',
@@ -167,11 +161,12 @@ class _VaultShellState extends State<VaultShell> {
               ExpensesSection.openExpenseModal(
                 context: context,
                 expenseCategories: expCats,
-                budget: c.budget,
                 currencySymbol: data.profile.currencySymbol,
                 activeMonth: c.activeMonth,
                 onAddExpense: (p) =>
                     c.runAction('Saving expense...', () => c.api.createExpense(p)),
+                onCreateSplitDebt: (p) => c.runAction(
+                    'Recording split debt...', () => c.api.createDebt(p)),
               );
             },
             icon: const Icon(Icons.add_rounded),
@@ -193,9 +188,13 @@ class _VaultShellState extends State<VaultShell> {
                 currentBankBalance: data.profile.currentBankBalance,
                 currencySymbol: data.profile.currencySymbol,
                 activeMonth: c.activeMonth,
+                savingsGoals: data.savingsGoals,
                 onAddEarning: (p) => c.runAction(
                     'Crediting earning to balance...',
                     () => c.api.createEarning(p)),
+                onRouteToGoal: (goalId, amt, deduct) => c.runAction(
+                    'Routing earning to savings goal...',
+                    () => c.api.contributeGoal(goalId, amt, deduct)),
               );
             },
             icon: const Icon(Icons.add_rounded),
@@ -237,7 +236,6 @@ class _VaultShellState extends State<VaultShell> {
     final data = c.data;
     final user = c.authUser!;
     final sym = data?.profile.currencySymbol ?? '₹';
-    final alertCount = c.budget?.notifications.length ?? 0;
 
     return Scaffold(
       key: _scaffoldKey,
@@ -248,31 +246,7 @@ class _VaultShellState extends State<VaultShell> {
           child: Container(height: 1, color: AurumColors.borderSubtle),
         ),
         leading: IconButton(
-          icon: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              const Icon(Icons.menu_rounded),
-              if (alertCount > 0)
-                Positioned(
-                  right: -4,
-                  top: -4,
-                  child: Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: const BoxDecoration(
-                      color: AurumColors.rose,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      '$alertCount',
-                      style: const TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          icon: const Icon(Icons.menu_rounded),
           onPressed: () => _scaffoldKey.currentState?.openDrawer(),
           tooltip: 'All Vault Sections',
         ),
@@ -412,7 +386,7 @@ class _VaultShellState extends State<VaultShell> {
                     ),
                     ..._allNavItems
                         .where((i) => i.group == 'CORE')
-                        .map((item) => _drawerTile(item, alertCount)),
+                        .map(_drawerTile),
                     const Padding(
                       padding: EdgeInsets.fromLTRB(10, 12, 10, 4),
                       child: Text('INTELLIGENCE OS',
@@ -423,7 +397,7 @@ class _VaultShellState extends State<VaultShell> {
                     ),
                     ..._allNavItems
                         .where((i) => i.group == 'INTEL')
-                        .map((item) => _drawerTile(item, alertCount)),
+                        .map(_drawerTile),
                   ],
                 ),
               ),
@@ -599,7 +573,7 @@ class _VaultShellState extends State<VaultShell> {
               const SizedBox(height: 12),
             ],
             if (_showingHub)
-              _buildVaultHub(alertCount)
+              _buildVaultHub()
             else if (c.loading && data == null)
               const Padding(
                 padding: EdgeInsets.only(top: 80),
@@ -652,7 +626,7 @@ class _VaultShellState extends State<VaultShell> {
     );
   }
 
-  Widget _drawerTile(_NavMeta item, int alertCount) {
+  Widget _drawerTile(_NavMeta item) {
     final active = !_showingHub && c.activeTab == item.tab;
     return ListTile(
       dense: true,
@@ -672,9 +646,6 @@ class _VaultShellState extends State<VaultShell> {
           color: active ? AurumColors.gold : AurumColors.textPrimary,
         ),
       ),
-      trailing: item.tab == VaultNavTab.budgets && alertCount > 0
-          ? AurumBadge(label: '$alertCount', color: AurumColors.roseLight)
-          : null,
       onTap: () {
         Navigator.of(context).pop();
         _navigateTo(item.tab);
@@ -682,7 +653,7 @@ class _VaultShellState extends State<VaultShell> {
     );
   }
 
-  Widget _buildVaultHub(int alertCount) {
+  Widget _buildVaultHub() {
     final coreHubItems = _allNavItems
         .where((i) => i.group == 'CORE' && i.tab != VaultNavTab.overview)
         .toList();
@@ -718,7 +689,7 @@ class _VaultShellState extends State<VaultShell> {
           crossAxisSpacing: 10,
           childAspectRatio: 2.1,
           children: coreHubItems
-              .map((item) => _hubCard(item, alertCount))
+              .map(_hubCard)
               .toList(),
         ),
         const SizedBox(height: 16),
@@ -736,7 +707,7 @@ class _VaultShellState extends State<VaultShell> {
           crossAxisSpacing: 10,
           childAspectRatio: 2.1,
           children: intelHubItems
-              .map((item) => _hubCard(item, alertCount))
+              .map(_hubCard)
               .toList(),
         ),
         const SizedBox(height: 16),
@@ -779,7 +750,7 @@ class _VaultShellState extends State<VaultShell> {
     );
   }
 
-  Widget _hubCard(_NavMeta item, int alertCount) {
+  Widget _hubCard(_NavMeta item) {
     return AurumCard(
       padding: const EdgeInsets.all(12),
       onTap: () => _navigateTo(item.tab),
@@ -804,8 +775,6 @@ class _VaultShellState extends State<VaultShell> {
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
             ),
           ),
-          if (item.tab == VaultNavTab.budgets && alertCount > 0)
-            AurumBadge(label: '$alertCount', color: AurumColors.roseLight),
         ],
       ),
     );
@@ -817,7 +786,6 @@ class _VaultShellState extends State<VaultShell> {
         return OverviewSection(
           data: data,
           intelligence: c.intelligence,
-          budget: c.budget,
           onEditProfile: _openProfileModal,
           onQuickAddExpense: () {
             _navigateTo(VaultNavTab.expenses);
@@ -825,11 +793,12 @@ class _VaultShellState extends State<VaultShell> {
               context: context,
               expenseCategories:
                   data.categories.where((cat) => cat.type == 'EXPENSE').toList(),
-              budget: c.budget,
               currencySymbol: sym,
               activeMonth: c.activeMonth,
               onAddExpense: (p) =>
                   c.runAction('Saving expense...', () => c.api.createExpense(p)),
+              onCreateSplitDebt: (p) => c.runAction(
+                  'Recording split debt...', () => c.api.createDebt(p)),
             );
           },
           onQuickAddEarning: () {
@@ -839,15 +808,19 @@ class _VaultShellState extends State<VaultShell> {
               currentBankBalance: data.profile.currentBankBalance,
               currencySymbol: sym,
               activeMonth: c.activeMonth,
+              savingsGoals: data.savingsGoals,
               onAddEarning: (p) => c.runAction(
                   'Crediting earning to balance...',
                   () => c.api.createEarning(p)),
+              onRouteToGoal: (goalId, amt, deduct) => c.runAction(
+                  'Routing earning to savings goal...',
+                  () => c.api.contributeGoal(goalId, amt, deduct)),
             );
           },
           onOpenInvoiceModal: _openInvoiceModal,
-          onToggleSalaryCredited: () => c.runAction(
+          onToggleSalaryCredited: ([adjustBalance = true]) => c.runAction(
             'Updating salary credit...',
-            () => c.api.toggleSalaryCredited(c.activeMonth, true),
+            () => c.api.toggleSalaryCredited(c.activeMonth, adjustBalance),
           ),
           onToggleEmi: (id) =>
               c.runAction('Updating EMI...', () => c.api.toggleEmiPaid(id, true)),
@@ -864,11 +837,18 @@ class _VaultShellState extends State<VaultShell> {
         return ExpensesSection(
           expenses: data.expenses,
           getCategories: () => c.data?.categories ?? data.categories,
-          budget: c.budget,
           currencySymbol: sym,
           activeMonth: c.activeMonth,
           onAddExpense: (p) =>
               c.runAction('Saving expense...', () => c.api.createExpense(p)),
+          onBatchImportExpenses: (items) => c.runAction(
+              'Importing ${items.length} expenses...', () async {
+            for (final item in items) {
+              await c.api.createExpense(item);
+            }
+          }),
+          onCreateSplitDebt: (p) => c.runAction(
+              'Recording split debt...', () => c.api.createDebt(p)),
           onUpdateExpense: (id, p) => c.runAction(
               'Updating expense...', () => c.api.updateExpense(id, p)),
           onDeleteExpense: (id) =>
@@ -887,36 +867,16 @@ class _VaultShellState extends State<VaultShell> {
           currentBankBalance: data.profile.currentBankBalance,
           currencySymbol: sym,
           activeMonth: c.activeMonth,
+          savingsGoals: data.savingsGoals,
           onAddEarning: (p) => c.runAction(
               'Crediting earning to balance...', () => c.api.createEarning(p)),
+          onRouteToGoal: (goalId, amt, deduct) => c.runAction(
+              'Routing earning to savings goal...',
+              () => c.api.contributeGoal(goalId, amt, deduct)),
           onUpdateEarning: (id, p) => c.runAction(
               'Updating earning...', () => c.api.updateEarning(id, p)),
           onDeleteEarning: (id) =>
               c.runAction('Deleting earning...', () => c.api.deleteEarning(id)),
-        );
-
-      case VaultNavTab.budgets:
-        if (c.budget == null) {
-          return _unavailableCard('Budget Engine Unavailable',
-              'Unable to load advanced budgeting data right now.');
-        }
-        return BudgetsSection(
-          budget: c.budget!,
-          currencySymbol: sym,
-          activeMonth: c.activeMonth,
-          onUpsertBudget: (p) => c.runAction(
-              'Updating budgets...', () => c.api.upsertBudget(p, c.activeMonth)),
-          onSetCategoryLimit: (p) => c.runAction('Saving category limit...',
-              () => c.api.setCategoryLimit(p, c.activeMonth)),
-          onSetMonthlyOverride: (m, a) => c.runAction(
-              'Saving monthly override...',
-              () => c.api.setMonthlyBudgetOverride(m, a)),
-          onClearMonthlyOverride: (m) => c.runAction(
-              'Clearing monthly override...',
-              () => c.api.clearMonthlyBudgetOverride(m)),
-          onApplyRecommended: (inc) => c.runAction(
-              'Applying recommended budget...',
-              () => c.api.applyRecommendedBudget(c.activeMonth, inc)),
         );
 
       case VaultNavTab.commitments:
@@ -927,6 +887,11 @@ class _VaultShellState extends State<VaultShell> {
           currencySymbol: sym,
           user: user,
           vaultName: data.profile.ownerName,
+          activeMonth: c.activeMonth,
+          salaryDay: data.profile.salaryDay,
+          salaryIsFlexible: data.profile.salaryIsFlexible,
+          salaryCreditedThisMonth: data.summary.salaryCreditedThisMonth,
+          currentSalary: data.summary.currentSalary,
           debtManager: c.intelligence?.debtManager,
           onAddEmi: (p) =>
               c.runAction('Adding EMI...', () => c.api.createEmi(p)),

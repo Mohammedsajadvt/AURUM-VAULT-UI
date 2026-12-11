@@ -127,6 +127,21 @@ Future<void> showInvoiceModal({
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: () async {
+            await InvoiceService.downloadVaultBackupJson(data, user);
+          },
+          icon: const Icon(Icons.data_object_rounded, size: 18),
+          label: const Text('Export / Share JSON Backup',
+              style: TextStyle(fontWeight: FontWeight.w600)),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AurumColors.textPrimary,
+            side: const BorderSide(color: AurumColors.borderSubtle),
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(12),

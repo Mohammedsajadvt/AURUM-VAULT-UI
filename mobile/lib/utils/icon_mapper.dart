@@ -14,6 +14,8 @@ class CategoryIconOption {
 
 const List<CategoryIconOption> categoryIconOptions = [
   CategoryIconOption(key: 'fuel', label: 'Fuel', icon: Icons.local_gas_station_rounded),
+  CategoryIconOption(key: 'bike', label: 'Bike', icon: Icons.pedal_bike_rounded),
+  CategoryIconOption(key: 'motorbike', label: 'Motorbike', icon: Icons.two_wheeler_rounded),
   CategoryIconOption(key: 'coffee', label: 'Tea', icon: Icons.coffee_rounded),
   CategoryIconOption(key: 'utensils', label: 'Food', icon: Icons.restaurant_rounded),
   CategoryIconOption(key: 'compass', label: 'Explore', icon: Icons.explore_rounded),
@@ -30,10 +32,25 @@ const List<CategoryIconOption> categoryIconOptions = [
   CategoryIconOption(key: 'tag', label: 'Other', icon: Icons.sell_rounded),
 ];
 
-IconData getCategoryIcon(String? iconKey) {
-  if (iconKey == null || iconKey.isEmpty) return Icons.sell_rounded;
-  for (final opt in categoryIconOptions) {
-    if (opt.key == iconKey) return opt.icon;
+IconData getCategoryIcon(String? iconKey, [String? categoryName]) {
+  if (iconKey != null && iconKey.isNotEmpty && iconKey != 'tag') {
+    for (final opt in categoryIconOptions) {
+      if (opt.key == iconKey) return opt.icon;
+    }
+  }
+  if (categoryName != null && categoryName.trim().isNotEmpty) {
+    final lower = categoryName.trim().toLowerCase();
+    if (lower.contains('motorbike') || lower.contains('motorcycle')) {
+      return Icons.two_wheeler_rounded;
+    }
+    if (lower.contains('bike') || lower.contains('cycle')) {
+      return Icons.pedal_bike_rounded;
+    }
+  }
+  if (iconKey != null && iconKey.isNotEmpty) {
+    for (final opt in categoryIconOptions) {
+      if (opt.key == iconKey) return opt.icon;
+    }
   }
   return Icons.sell_rounded;
 }
