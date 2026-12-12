@@ -4,9 +4,11 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  KeyRound,
   Lock,
   Mail,
   PiggyBank,
+  RefreshCw,
   ShieldCheck,
   User,
 } from "lucide-react";
@@ -27,12 +29,16 @@ const HIGHLIGHTS = [
 
 export function AuthView({ onSuccess }: AuthViewProps) {
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
+  const [forgotStep, setForgotStep] = useState<"request" | "verify">("request");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [resetCode, setResetCode] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [signupUnlocked, setSignupUnlocked] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resendingCode, setResendingCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -42,6 +48,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
 
   function switchMode(nextMode: "signin" | "signup" | "forgot") {
     setMode(nextMode);
+    setForgotStep("request");
     setError(null);
     setNotice(null);
     setName("");
@@ -49,8 +56,30 @@ export function AuthView({ onSuccess }: AuthViewProps) {
       setEmail("");
     }
     setPassword("");
+    setResetCode("");
+    setConfirmPassword("");
     setShowPassword(false);
     setSignupUnlocked(false);
+  }
+
+  async function handleResendCode() {
+    if (!email.trim()) return;
+    setError(null);
+    setNotice(null);
+    setResendingCode(true);
+    try {
+      const res = await api.forgotPassword(email.trim());
+      setResetCode("");
+      setNotice(res.message);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to resend verification code.",
+      );
+    } finally {
+      setResendingCode(false);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -60,7 +89,44 @@ export function AuthView({ onSuccess }: AuthViewProps) {
     setLoading(true);
     try {
       if (mode === "forgot") {
-        const res = await api.forgotPassword(email.trim());
+        if (forgotStep === "request") {
+          const res = await api.forgotPassword(email.trim());
+          if (res.email) setEmail(res.email);
+          setResetCode("");
+          setPassword("");
+          setConfirmPassword("");
+          setForgotStep("verify");
+          setNotice(res.message);
+          return;
+        }
+
+        const cleanCode = resetCode.trim().toUpperCase();
+        if (cleanCode.length < 6) {
+          setError("Enter the verification code sent to your email.");
+          return;
+        }
+        if (password.length < 6) {
+          setError("New password must be at least 6 characters.");
+          return;
+        }
+        if (password !== confirmPassword) {
+          setError("Passwords do not match.");
+          return;
+        }
+
+        const res = await api.resetPassword({
+          email: email.trim(),
+          token: cleanCode,
+          password,
+        });
+        const preservedEmail = email.trim();
+        setMode("signin");
+        setForgotStep("request");
+        setEmail(preservedEmail);
+        setPassword("");
+        setResetCode("");
+        setConfirmPassword("");
+        setShowPassword(false);
         setNotice(res.message);
         return;
       }
@@ -164,14 +230,18 @@ export function AuthView({ onSuccess }: AuthViewProps) {
               {mode === "signin"
                 ? "Welcome back"
                 : mode === "forgot"
-                  ? "Reset your password"
+                  ? forgotStep === "verify"
+                    ? "Enter verification code"
+                    : "Reset your password"
                   : "Create your savings vault"}
             </h3>
             <p className="mt-1 text-xs text-zinc-400">
               {mode === "signin"
                 ? "Enter your email and password to access your vault."
                 : mode === "forgot"
-                  ? "Enter your registered email to receive a 15-minute reset link."
+                  ? forgotStep === "verify"
+                    ? "Enter the 8-character code sent to your registered email and choose a new password."
+                    : "Enter your registered email to verify your account and receive a random reset code."
                   : "Set up your private space for salary, bills, expenses, and goals."}
             </p>
           </div>
@@ -189,7 +259,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
           )}
 
           <form
-            key={mode}
+            key={`${mode}-${forgotStep}`}
             onSubmit={handleSubmit}
             autoComplete={mode === "signin" ? "on" : "off"}
             className="space-y-4"
@@ -225,12 +295,27 @@ export function AuthView({ onSuccess }: AuthViewProps) {
             )}
 
             <div>
-              <label
-                htmlFor={mode === "signin" ? "signin-email" : "signup-email"}
-                className="mb-1.5 block text-xs font-medium text-zinc-400"
-              >
-                Email Address
-              </label>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label
+                  htmlFor={mode === "signin" ? "signin-email" : "signup-email"}
+                  className="block text-xs font-medium text-zinc-400"
+                >
+                  Email Address
+                </label>
+                {mode === "forgot" && forgotStep === "verify" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotStep("request");
+                      setError(null);
+                      setNotice(null);
+                    }}
+                    className="text-xs font-medium text-[#d4af37] hover:underline"
+                  >
+                    Change email
+                  </button>
+                )}
+              </div>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                 <input
@@ -248,10 +333,114 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-3.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                  className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-3.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37] read-only:opacity-75"
                 />
               </div>
             </div>
+
+            {mode === "forgot" && forgotStep === "verify" && (
+              <>
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label
+                      htmlFor="reset-code"
+                      className="block text-xs font-medium text-zinc-400"
+                    >
+                      Verification Code (Letters & Numbers)
+                    </label>
+                    <button
+                      type="button"
+                      disabled={resendingCode}
+                      onClick={() => void handleResendCode()}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#d4af37] hover:underline disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={`h-3 w-3 ${resendingCode ? "animate-spin" : ""}`}
+                      />
+                      {resendingCode ? "Sending..." : "Send New Code"}
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                    <input
+                      id="reset-code"
+                      name="reset_code"
+                      type="text"
+                      required
+                      minLength={6}
+                      maxLength={16}
+                      autoComplete="one-time-code"
+                      value={resetCode}
+                      onChange={(e) =>
+                        setResetCode(e.target.value.toUpperCase())
+                      }
+                      placeholder="e.g. K7M9P2X4"
+                      className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-3.5 font-mono text-sm tracking-[0.2em] text-zinc-100 uppercase outline-none focus:border-[#d4af37]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="forgot-new-password"
+                    className="mb-1.5 block text-xs font-medium text-zinc-400"
+                  >
+                    New Password (min 6 characters)
+                  </label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                    <input
+                      id="forgot-new-password"
+                      name="forgot_new_password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      minLength={6}
+                      autoComplete="new-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-10 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label="Toggle password visibility"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="forgot-confirm-password"
+                    className="mb-1.5 block text-xs font-medium text-zinc-400"
+                  >
+                    Confirm New Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                    <input
+                      id="forgot-confirm-password"
+                      name="forgot_confirm_password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      minLength={6}
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-3.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
 
             {mode !== "forgot" && (
               <div>
@@ -321,14 +510,32 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                 ? mode === "signup"
                   ? "Creating Vault..."
                   : mode === "forgot"
-                    ? "Sending Reset Link..."
+                    ? forgotStep === "verify"
+                      ? "Resetting Password..."
+                      : "Verifying & Sending Code..."
                     : "Signing In..."
                 : mode === "signup"
                   ? "Create Account & Enter Vault"
                   : mode === "forgot"
-                    ? "Send Password Reset Link"
+                    ? forgotStep === "verify"
+                      ? "Verify Code & Reset Password"
+                      : "Verify Email & Send Code"
                     : "Sign In to Vault"}
             </button>
+
+            {mode === "forgot" && forgotStep === "request" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setNotice(null);
+                  setForgotStep("verify");
+                }}
+                className="w-full rounded-xl border border-white/10 py-2.5 text-xs font-medium text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+              >
+                Already have a code? Enter it
+              </button>
+            )}
 
             {mode === "forgot" && (
               <button

@@ -122,16 +122,21 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   forgotPassword: (email: string) =>
-    request<{ message: string }>("/auth/forgot-password", {
+    request<{
+      message: string;
+      registered?: boolean;
+      email?: string;
+      expiresInMinutes?: number;
+    }>("/auth/forgot-password", {
       method: "POST",
       body: JSON.stringify({ email }),
     }),
-  verifyResetToken: (token: string) =>
+  verifyResetToken: (token: string, email?: string) =>
     request<{ valid: boolean }>("/auth/verify-reset-token", {
       method: "POST",
-      body: JSON.stringify({ token }),
+      body: JSON.stringify(email ? { token, email } : { token }),
     }),
-  resetPassword: (payload: { token: string; password: string }) =>
+  resetPassword: (payload: { token: string; password: string; email?: string }) =>
     request<{ message: string }>("/auth/reset-password", {
       method: "POST",
       body: JSON.stringify(payload),

@@ -181,21 +181,30 @@ class ApiService {
     final data = await _request('/auth/forgot-password',
         method: 'POST', body: {'email': email});
     return (data as Map<String, dynamic>)['message']?.toString() ??
-        'Reset link sent if account exists.';
+        'Verification code sent to your registered email.';
   }
 
-  Future<bool> verifyResetToken(String token) async {
-    final data = await _request('/auth/verify-reset-token',
-        method: 'POST', body: {'token': token});
+  Future<bool> verifyResetToken(String token, {String? email}) async {
+    final body = <String, dynamic>{'token': token};
+    if (email != null && email.trim().isNotEmpty) {
+      body['email'] = email.trim();
+    }
+    final data =
+        await _request('/auth/verify-reset-token', method: 'POST', body: body);
     return (data as Map<String, dynamic>)['valid'] == true;
   }
 
   Future<String> resetPassword({
     required String token,
     required String password,
+    String? email,
   }) async {
-    final data = await _request('/auth/reset-password',
-        method: 'POST', body: {'token': token, 'password': password});
+    final body = <String, dynamic>{'token': token, 'password': password};
+    if (email != null && email.trim().isNotEmpty) {
+      body['email'] = email.trim();
+    }
+    final data =
+        await _request('/auth/reset-password', method: 'POST', body: body);
     return (data as Map<String, dynamic>)['message']?.toString() ??
         'Password updated successfully.';
   }

@@ -62,30 +62,40 @@ class _AuthScreenState extends State<AuthScreen> {
 
     try {
       if (_mode == _AuthMode.forgot) {
-        final msg =
-            await widget.controller.api.forgotPassword(_emailCtrl.text.trim());
-        setState(() => _notice = msg);
+        final email = _emailCtrl.text.trim();
+        final msg = await widget.controller.api.forgotPassword(email);
+        setState(() {
+          _notice = msg;
+          _tokenCtrl.clear();
+          _passwordCtrl.clear();
+          _confirmCtrl.clear();
+          _mode = _AuthMode.resetWithToken;
+        });
         return;
       }
 
       if (_mode == _AuthMode.resetWithToken) {
-        final token = _tokenCtrl.text.trim();
-        if (token.isEmpty) throw Exception('Enter your reset token.');
+        final token = _tokenCtrl.text.trim().toUpperCase();
+        final email = _emailCtrl.text.trim();
+        if (token.isEmpty) throw Exception('Enter your verification code.');
         if (_passwordCtrl.text.length < 6) {
           throw Exception('Password must be at least 6 characters.');
         }
         if (_passwordCtrl.text != _confirmCtrl.text) {
           throw Exception('Passwords do not match.');
         }
-        final valid = await widget.controller.api.verifyResetToken(token);
-        if (!valid) throw Exception('Invalid or expired reset token.');
+        final valid = await widget.controller.api
+            .verifyResetToken(token, email: email.isNotEmpty ? email : null);
+        if (!valid) throw Exception('Invalid or expired verification code.');
         final msg = await widget.controller.api.resetPassword(
           token: token,
           password: _passwordCtrl.text,
+          email: email.isNotEmpty ? email : null,
         );
         setState(() {
           _notice = msg;
           _mode = _AuthMode.signin;
+          _tokenCtrl.clear();
           _passwordCtrl.clear();
           _confirmCtrl.clear();
         });
@@ -209,9 +219,9 @@ class _AuthScreenState extends State<AuthScreen> {
                       _mode == _AuthMode.signin
                           ? 'Enter your email and password to access your vault.'
                           : _mode == _AuthMode.forgot
-                              ? 'Enter your registered email to receive a reset link.'
+                              ? 'Enter your registered email to verify your account and receive a random reset code.'
                               : _mode == _AuthMode.resetWithToken
-                                  ? 'Paste the reset token from your email and choose a new password.'
+                                  ? 'Enter the 8-character code sent to your email and choose a new password.'
                                   : 'Set up your private space for salary, bills, expenses, and goals.',
                       style: const TextStyle(
                           fontSize: 12, color: AurumColors.textSecondary),
@@ -260,9 +270,21 @@ class _AuthScreenState extends State<AuthScreen> {
                     ],
                     if (_mode == _AuthMode.resetWithToken) ...[
                       TextField(
-                        controller: _tokenCtrl,
+                        controller: _emailCtrl,
+                        keyboardType: TextInputType.emailAddress,
                         decoration: const InputDecoration(
-                          labelText: 'Reset Token',
+                          labelText: 'Email Address (optional)',
+                          hintText: 'you@example.com',
+                          prefixIcon: Icon(Icons.mail_outline_rounded, size: 18),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _tokenCtrl,
+                        textCapitalization: TextCapitalization.characters,
+                        decoration: const InputDecoration(
+                          labelText: 'Verification Code (Letters & Numbers)',
+                          hintText: 'e.g. K7M9P2X4',
                           prefixIcon: Icon(Icons.vpn_key_outlined, size: 18),
                         ),
                       ),
@@ -329,7 +351,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 minimumSize: Size.zero,
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
-                              child: const Text('Have a reset token?',
+                              child: const Text('Have a reset code?',
                                   style: TextStyle(
                                       fontSize: 11,
                                       color: AurumColors.textSecondary)),
@@ -366,9 +388,9 @@ class _AuthScreenState extends State<AuthScreen> {
                             : _mode == _AuthMode.signup
                                 ? 'Create Account & Enter Vault'
                                 : _mode == _AuthMode.forgot
-                                    ? 'Send Password Reset Link'
+                                    ? 'Verify Email & Send Code'
                                     : _mode == _AuthMode.resetWithToken
-                                        ? 'Update Password'
+                                        ? 'Verify Code & Update Password'
                                         : 'Sign In to Vault',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),

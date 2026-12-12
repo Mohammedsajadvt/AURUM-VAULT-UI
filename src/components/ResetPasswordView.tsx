@@ -17,6 +17,7 @@ import { api } from "@/lib/api";
 export function ResetPasswordView() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token")?.trim() || "";
+  const emailParam = searchParams.get("email")?.trim() || "";
 
   const [checking, setChecking] = useState(Boolean(token));
   const [tokenValid, setTokenValid] = useState(false);
@@ -34,7 +35,7 @@ export function ResetPasswordView() {
     let cancelled = false;
 
     api
-      .verifyResetToken(token)
+      .verifyResetToken(token, emailParam || undefined)
       .then(() => {
         if (!cancelled) {
           setTokenValid(true);
@@ -58,7 +59,7 @@ export function ResetPasswordView() {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, emailParam]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -74,7 +75,11 @@ export function ResetPasswordView() {
 
     setSubmitting(true);
     try {
-      const res = await api.resetPassword({ token, password });
+      const res = await api.resetPassword({
+        token,
+        password,
+        ...(emailParam ? { email: emailParam } : {}),
+      });
       setSuccessMessage(res.message);
       setTokenValid(false);
     } catch (err) {
