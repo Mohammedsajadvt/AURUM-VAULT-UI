@@ -13,8 +13,12 @@ import {
   Trash2,
   TrendingUp,
 } from "lucide-react";
-import { useMemo, useState } from "react";
-import { formatMoney, getCurrentDateKey } from "@/lib/api";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  formatMoney,
+  getCurrentDateKey,
+  getStoredUser,
+} from "@/lib/api";
 import type { Earning, PaymentMethod, SavingsGoal } from "@/lib/types";
 import { Modal } from "./Modal";
 
@@ -32,17 +36,147 @@ const EARNING_CATEGORIES: Array<{
   { name: "Other", icon: TrendingUp },
 ];
 
-const QUICK_EARNING_PRESETS: Array<{
+interface QuickEarningPreset {
   title: string;
   category: string;
   amount: number;
-}> = [
-  { title: "GPay Cashback", category: "UPI Cashback", amount: 15 },
-  { title: "PhonePe Cashback", category: "UPI Cashback", amount: 20 },
-  { title: "Paytm Cashback", category: "UPI Cashback", amount: 10 },
-  { title: "CRED Reward", category: "UPI Cashback", amount: 25 },
-  { title: "Incentive", category: "Incentive", amount: 500 },
+  paymentMethod?: PaymentMethod;
+  count?: number;
+  isLearned?: boolean;
+}
+
+interface EarningUsageBucket {
+  title: string;
+  category: string;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  count: number;
+  lastDate: string;
+}
+
+const DEFAULT_EARNING_PRESETS: QuickEarningPreset[] = [
+  {
+    title: "GPay Cashback",
+    category: "UPI Cashback",
+    amount: 15,
+    paymentMethod: "UPI",
+  },
+  {
+    title: "PhonePe Cashback",
+    category: "UPI Cashback",
+    amount: 20,
+    paymentMethod: "UPI",
+  },
+  {
+    title: "Paytm Cashback",
+    category: "UPI Cashback",
+    amount: 10,
+    paymentMethod: "UPI",
+  },
+  {
+    title: "CRED Reward",
+    category: "UPI Cashback",
+    amount: 25,
+    paymentMethod: "UPI",
+  },
+  {
+    title: "Incentive",
+    category: "Incentive",
+    amount: 500,
+    paymentMethod: "BANK",
+  },
 ];
+
+const FALLBACK_AMOUNTS_BY_CATEGORY: Record<string, number[]> = {
+  "UPI Cashback": [1, 2, 5, 10, 15, 20],
+  Incentive: [250, 500, 1000, 2000],
+  Bonus: [500, 1000, 2500, 5000],
+  Refund: [50, 100, 250, 500],
+};
+
+const USAGE_EVENT = "aurum-earning-usage-updated";
+
+function getUsageStorageKey(): string {
+  const userId = getStoredUser()?.id || "default";
+  return `aurum_vault_earning_usage_v1:${userId}`;
+}
+
+function makeBucketKey(title: string, category: string, amount: number): string {
+  return `${title.trim().toLowerCase()}::${category.toLowerCase()}::${amount}`;
+}
+
+function mergeUsageEntry(
+  grouped: Map<string, EarningUsageBucket>,
+  entry: {
+    title?: string;
+    category?: string;
+    amount: number;
+    paymentMethod?: PaymentMethod;
+    count?: number;
+    date?: string;
+    lastDate?: string;
+  },
+): void {
+  const cleanTitle = entry.title?.trim();
+  const cleanAmount = Math.round(Number(entry.amount) * 100) / 100;
+  if (!cleanTitle || !Number.isFinite(cleanAmount) || cleanAmount <= 0) {
+    return;
+  }
+  const category = entry.category || "UPI Cashback";
+  const key = makeBucketKey(cleanTitle, category, cleanAmount);
+  const countDelta = entry.count && entry.count > 0 ? entry.count : 1;
+  const entryDate = entry.lastDate ?? entry.date ?? "";
+  const existing = grouped.get(key);
+  if (!existing) {
+    grouped.set(key, {
+      title: cleanTitle,
+      category,
+      amount: cleanAmount,
+      paymentMethod: entry.paymentMethod || "UPI",
+      count: countDelta,
+      lastDate: entryDate,
+    });
+    return;
+  }
+  existing.count += countDelta;
+  if (entryDate >= existing.lastDate) {
+    existing.lastDate = entryDate;
+    existing.title = cleanTitle;
+    existing.paymentMethod = entry.paymentMethod || existing.paymentMethod;
+  }
+}
+
+function summarizeEarningsToBuckets(earnings: Earning[]): EarningUsageBucket[] {
+  const grouped = new Map<string, EarningUsageBucket>();
+  for (const item of earnings) {
+    mergeUsageEntry(grouped, item);
+  }
+  return Array.from(grouped.values());
+}
+
+function subscribeUsageStore(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const handler = () => callback();
+  window.addEventListener("storage", handler);
+  window.addEventListener(USAGE_EVENT, handler);
+  return () => {
+    window.removeEventListener("storage", handler);
+    window.removeEventListener(USAGE_EVENT, handler);
+  };
+}
+
+function getUsageSnapshot(): string {
+  if (typeof window === "undefined") return "{}";
+  try {
+    return window.localStorage.getItem(getUsageStorageKey()) || "{}";
+  } catch {
+    return "{}";
+  }
+}
+
+function getServerUsageSnapshot(): string {
+  return "{}";
+}
 
 function getCategoryIcon(category: string) {
   const found = EARNING_CATEGORIES.find(
@@ -106,6 +240,187 @@ export function EarningsSection({
 
   const effectiveDate = date || getCurrentDateKey();
   const isOpen = modalOpen || Boolean(externalModalOpen);
+
+  const cachedUsageRaw = useSyncExternalStore(
+    subscribeUsageStore,
+    getUsageSnapshot,
+    getServerUsageSnapshot,
+  );
+
+  const currentMonthBuckets = useMemo(
+    () => summarizeEarningsToBuckets(earnings),
+    [earnings],
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !activeMonth) return;
+    try {
+      const key = getUsageStorageKey();
+      const raw = window.localStorage.getItem(key);
+      const parsed: Record<string, EarningUsageBucket[]> = raw
+        ? (JSON.parse(raw) as Record<string, EarningUsageBucket[]>)
+        : {};
+      const nextSerialized = JSON.stringify(currentMonthBuckets);
+      if (JSON.stringify(parsed[activeMonth] ?? null) === nextSerialized) {
+        return;
+      }
+      parsed[activeMonth] = currentMonthBuckets;
+      window.localStorage.setItem(key, JSON.stringify(parsed));
+      window.dispatchEvent(new Event(USAGE_EVENT));
+    } catch {
+      // ignore localStorage quota or parse errors
+    }
+  }, [activeMonth, currentMonthBuckets]);
+
+  const mergedUsageBuckets = useMemo(() => {
+    const combined = new Map<string, EarningUsageBucket>();
+    try {
+      const parsed = JSON.parse(cachedUsageRaw) as Record<
+        string,
+        EarningUsageBucket[]
+      >;
+      for (const [monthKey, list] of Object.entries(parsed)) {
+        if (monthKey === activeMonth || !Array.isArray(list)) continue;
+        for (const bucket of list) mergeUsageEntry(combined, bucket);
+      }
+    } catch {
+      // ignore malformed storage
+    }
+
+    for (const bucket of currentMonthBuckets) {
+      mergeUsageEntry(combined, bucket);
+    }
+
+    return Array.from(combined.values()).sort((a, b) => {
+      if (b.count !== a.count) return b.count - a.count;
+      const dateCmp = b.lastDate.localeCompare(a.lastDate);
+      if (dateCmp !== 0) return dateCmp;
+      return b.amount - a.amount;
+    });
+  }, [activeMonth, cachedUsageRaw, currentMonthBuckets]);
+
+  const quickPresets = useMemo<QuickEarningPreset[]>(() => {
+    const learned: QuickEarningPreset[] = mergedUsageBuckets
+      .slice(0, 6)
+      .map((b) => ({
+        title: b.title,
+        category: b.category,
+        amount: b.amount,
+        paymentMethod: b.paymentMethod,
+        count: b.count,
+        isLearned: true,
+      }));
+
+    if (learned.length >= 6) return learned;
+
+    const seen = new Set(
+      learned.map((item) =>
+        makeBucketKey(item.title, item.category, item.amount),
+      ),
+    );
+    const result = [...learned];
+    const targetCount = learned.length > 0 ? 6 : DEFAULT_EARNING_PRESETS.length;
+
+    for (const fallback of DEFAULT_EARNING_PRESETS) {
+      if (result.length >= targetCount) break;
+      const key = makeBucketKey(fallback.title, fallback.category, fallback.amount);
+      if (!seen.has(key)) {
+        seen.add(key);
+        result.push(fallback);
+      }
+    }
+    return result;
+  }, [mergedUsageBuckets]);
+
+  const hasLearnedPresets = mergedUsageBuckets.length > 0;
+
+  const topUsedTitles = useMemo(() => {
+    const byTitle = new Map<
+      string,
+      {
+        title: string;
+        category: string;
+        paymentMethod: PaymentMethod;
+        count: number;
+        lastDate: string;
+      }
+    >();
+    for (const b of mergedUsageBuckets) {
+      const key = b.title.trim().toLowerCase();
+      const existing = byTitle.get(key);
+      if (!existing) {
+        byTitle.set(key, {
+          title: b.title,
+          category: b.category,
+          paymentMethod: b.paymentMethod,
+          count: b.count,
+          lastDate: b.lastDate,
+        });
+      } else {
+        existing.count += b.count;
+        if (b.lastDate >= existing.lastDate) {
+          existing.lastDate = b.lastDate;
+          existing.title = b.title;
+          existing.category = b.category;
+          existing.paymentMethod = b.paymentMethod;
+        }
+      }
+    }
+    return Array.from(byTitle.values())
+      .sort((a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate))
+      .slice(0, 5);
+  }, [mergedUsageBuckets]);
+
+  const suggestedAmounts = useMemo(() => {
+    const byAmount = new Map<
+      number,
+      {
+        amount: number;
+        totalCount: number;
+        categoryCount: number;
+        lastDate: string;
+      }
+    >();
+    for (const b of mergedUsageBuckets) {
+      const sameCategory =
+        b.category.toLowerCase() === selectedCategory.toLowerCase();
+      const existing = byAmount.get(b.amount);
+      if (!existing) {
+        byAmount.set(b.amount, {
+          amount: b.amount,
+          totalCount: b.count,
+          categoryCount: sameCategory ? b.count : 0,
+          lastDate: b.lastDate,
+        });
+      } else {
+        existing.totalCount += b.count;
+        if (sameCategory) existing.categoryCount += b.count;
+        if (b.lastDate >= existing.lastDate) {
+          existing.lastDate = b.lastDate;
+        }
+      }
+    }
+
+    const learnedAmounts = Array.from(byAmount.values())
+      .sort((a, b) => {
+        if (b.categoryCount !== a.categoryCount) {
+          return b.categoryCount - a.categoryCount;
+        }
+        if (b.totalCount !== a.totalCount) return b.totalCount - a.totalCount;
+        return b.lastDate.localeCompare(a.lastDate);
+      })
+      .slice(0, 6)
+      .map((item) => ({
+        amount: item.amount,
+        count: item.totalCount,
+      }));
+
+    if (learnedAmounts.length > 0) return learnedAmounts;
+
+    const defaults =
+      FALLBACK_AMOUNTS_BY_CATEGORY[selectedCategory] ?? [10, 20, 50, 100];
+    return defaults.map((amt) => ({ amount: amt, count: 0 }));
+  }, [mergedUsageBuckets, selectedCategory]);
 
   function resetForm() {
     setEditingEarning(null);
@@ -208,17 +523,20 @@ export function EarningsSection({
     }
   }
 
-  async function handlePreset(preset: (typeof QUICK_EARNING_PRESETS)[number]) {
+  async function handlePreset(preset: QuickEarningPreset) {
     const [yr, mo] = activeMonth.split("-").map(Number);
     const maxDays = yr && mo ? new Date(yr, mo, 0).getDate() : 28;
     const clampedDay = Math.min(new Date().getDate(), maxDays);
-    const today = `${activeMonth}-${String(clampedDay).padStart(2, "0")}`;
+    const today =
+      yr && mo
+        ? `${activeMonth}-${String(clampedDay).padStart(2, "0")}`
+        : getCurrentDateKey();
     await onAddEarning({
       title: preset.title,
       category: preset.category,
       amount: preset.amount,
       date: today,
-      paymentMethod: "UPI",
+      paymentMethod: preset.paymentMethod ?? "UPI",
       note: "Quick earning log",
       creditToBalance: true,
     });
@@ -256,17 +574,30 @@ export function EarningsSection({
         </div>
 
         <div className="mt-4">
-          <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-            1-Tap Cashback & Incentive Log (Credits Bank Balance Now)
-          </p>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+              1-Tap Cashback & Incentive Log (Credits Bank Balance Now)
+            </p>
+            {hasLearnedPresets && (
+              <span className="text-[11px] text-emerald-300/80">
+                Ranked by most-used amounts
+              </span>
+            )}
+          </div>
           <div className="flex flex-wrap gap-2">
-            {QUICK_EARNING_PRESETS.map((p) => {
+            {quickPresets.map((p) => {
               const Icon = getCategoryIcon(p.category);
+              const presetKey = `${p.title.toLowerCase()}::${p.category.toLowerCase()}::${p.amount}`;
               return (
                 <button
-                  key={p.title}
+                  key={presetKey}
                   type="button"
                   onClick={() => handlePreset(p)}
+                  title={
+                    p.count
+                      ? `Used ${p.count} ${p.count === 1 ? "time" : "times"}`
+                      : undefined
+                  }
                   className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#09090b] px-3 py-1.5 text-xs text-zinc-200 transition hover:border-emerald-400/50 hover:text-emerald-300"
                 >
                   <Icon className="h-3.5 w-3.5 text-emerald-400" />
@@ -274,6 +605,11 @@ export function EarningsSection({
                   <span className="font-semibold text-emerald-300 tabular-nums">
                     +{formatMoney(p.amount, currencySymbol)}
                   </span>
+                  {p.isLearned && p.count ? (
+                    <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300/90 tabular-nums">
+                      {p.count}×
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
@@ -467,6 +803,28 @@ export function EarningsSection({
                 placeholder="GPay Scratch Card / Office Incentive"
                 className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
               />
+              {!editingEarning && topUsedTitles.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {topUsedTitles.map((item) => (
+                    <button
+                      key={item.title}
+                      type="button"
+                      onClick={() => {
+                        setTitle(item.title);
+                        setSelectedCategory(item.category);
+                        setPaymentMethod(item.paymentMethod);
+                      }}
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] transition ${
+                        title.trim().toLowerCase() === item.title.toLowerCase()
+                          ? "border-emerald-400/60 bg-emerald-500/15 text-emerald-300"
+                          : "border-white/10 bg-[#09090b] text-zinc-400 hover:border-emerald-400/40 hover:text-zinc-200"
+                      }`}
+                    >
+                      {item.title}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-400">
@@ -483,6 +841,29 @@ export function EarningsSection({
                 placeholder="50"
                 className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
               />
+              {!editingEarning && suggestedAmounts.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {suggestedAmounts.map((chip) => (
+                    <button
+                      key={chip.amount}
+                      type="button"
+                      onClick={() => setAmount(String(chip.amount))}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] tabular-nums transition ${
+                        Number(amount) === chip.amount
+                          ? "border-emerald-400/60 bg-emerald-500/15 text-emerald-300"
+                          : "border-white/10 bg-[#09090b] text-zinc-300 hover:border-emerald-400/40 hover:text-emerald-300"
+                      }`}
+                    >
+                      <span>+{formatMoney(chip.amount, currencySymbol)}</span>
+                      {chip.count > 0 && (
+                        <span className="text-[10px] text-emerald-300/75">
+                          {chip.count}×
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
