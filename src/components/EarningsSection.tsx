@@ -14,11 +14,18 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { formatMoney, getCurrentDateKey } from "@/lib/api";
 import {
-  formatMoney,
-  getCurrentDateKey,
-  getStoredUser,
-} from "@/lib/api";
+  getServerUsageSnapshot,
+  getSuggestedAmountChips,
+  getTopUsedTitles,
+  makeUsageBucketKey,
+  mergeAndRankUsageBuckets,
+  persistMonthlyUsageBuckets,
+  readUsageSnapshot,
+  subscribeUsageStore,
+  summarizeEntriesToBuckets,
+} from "@/lib/quickUsage";
 import type { Earning, PaymentMethod, SavingsGoal } from "@/lib/types";
 import { Modal } from "./Modal";
 
@@ -43,15 +50,6 @@ interface QuickEarningPreset {
   paymentMethod?: PaymentMethod;
   count?: number;
   isLearned?: boolean;
-}
-
-interface EarningUsageBucket {
-  title: string;
-  category: string;
-  amount: number;
-  paymentMethod: PaymentMethod;
-  count: number;
-  lastDate: string;
 }
 
 const DEFAULT_EARNING_PRESETS: QuickEarningPreset[] = [
@@ -94,89 +92,8 @@ const FALLBACK_AMOUNTS_BY_CATEGORY: Record<string, number[]> = {
   Refund: [50, 100, 250, 500],
 };
 
+const USAGE_STORAGE_PREFIX = "aurum_vault_earning_usage_v1";
 const USAGE_EVENT = "aurum-earning-usage-updated";
-
-function getUsageStorageKey(): string {
-  const userId = getStoredUser()?.id || "default";
-  return `aurum_vault_earning_usage_v1:${userId}`;
-}
-
-function makeBucketKey(title: string, category: string, amount: number): string {
-  return `${title.trim().toLowerCase()}::${category.toLowerCase()}::${amount}`;
-}
-
-function mergeUsageEntry(
-  grouped: Map<string, EarningUsageBucket>,
-  entry: {
-    title?: string;
-    category?: string;
-    amount: number;
-    paymentMethod?: PaymentMethod;
-    count?: number;
-    date?: string;
-    lastDate?: string;
-  },
-): void {
-  const cleanTitle = entry.title?.trim();
-  const cleanAmount = Math.round(Number(entry.amount) * 100) / 100;
-  if (!cleanTitle || !Number.isFinite(cleanAmount) || cleanAmount <= 0) {
-    return;
-  }
-  const category = entry.category || "UPI Cashback";
-  const key = makeBucketKey(cleanTitle, category, cleanAmount);
-  const countDelta = entry.count && entry.count > 0 ? entry.count : 1;
-  const entryDate = entry.lastDate ?? entry.date ?? "";
-  const existing = grouped.get(key);
-  if (!existing) {
-    grouped.set(key, {
-      title: cleanTitle,
-      category,
-      amount: cleanAmount,
-      paymentMethod: entry.paymentMethod || "UPI",
-      count: countDelta,
-      lastDate: entryDate,
-    });
-    return;
-  }
-  existing.count += countDelta;
-  if (entryDate >= existing.lastDate) {
-    existing.lastDate = entryDate;
-    existing.title = cleanTitle;
-    existing.paymentMethod = entry.paymentMethod || existing.paymentMethod;
-  }
-}
-
-function summarizeEarningsToBuckets(earnings: Earning[]): EarningUsageBucket[] {
-  const grouped = new Map<string, EarningUsageBucket>();
-  for (const item of earnings) {
-    mergeUsageEntry(grouped, item);
-  }
-  return Array.from(grouped.values());
-}
-
-function subscribeUsageStore(callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const handler = () => callback();
-  window.addEventListener("storage", handler);
-  window.addEventListener(USAGE_EVENT, handler);
-  return () => {
-    window.removeEventListener("storage", handler);
-    window.removeEventListener(USAGE_EVENT, handler);
-  };
-}
-
-function getUsageSnapshot(): string {
-  if (typeof window === "undefined") return "{}";
-  try {
-    return window.localStorage.getItem(getUsageStorageKey()) || "{}";
-  } catch {
-    return "{}";
-  }
-}
-
-function getServerUsageSnapshot(): string {
-  return "{}";
-}
 
 function getCategoryIcon(category: string) {
   const found = EARNING_CATEGORIES.find(
@@ -242,62 +159,35 @@ export function EarningsSection({
   const isOpen = modalOpen || Boolean(externalModalOpen);
 
   const cachedUsageRaw = useSyncExternalStore(
-    subscribeUsageStore,
-    getUsageSnapshot,
+    (cb) => subscribeUsageStore(USAGE_EVENT, cb),
+    () => readUsageSnapshot(USAGE_STORAGE_PREFIX),
     getServerUsageSnapshot,
   );
 
   const currentMonthBuckets = useMemo(
-    () => summarizeEarningsToBuckets(earnings),
+    () => summarizeEntriesToBuckets(earnings, "UPI Cashback"),
     [earnings],
   );
 
   useEffect(() => {
-    if (typeof window === "undefined" || !activeMonth) return;
-    try {
-      const key = getUsageStorageKey();
-      const raw = window.localStorage.getItem(key);
-      const parsed: Record<string, EarningUsageBucket[]> = raw
-        ? (JSON.parse(raw) as Record<string, EarningUsageBucket[]>)
-        : {};
-      const nextSerialized = JSON.stringify(currentMonthBuckets);
-      if (JSON.stringify(parsed[activeMonth] ?? null) === nextSerialized) {
-        return;
-      }
-      parsed[activeMonth] = currentMonthBuckets;
-      window.localStorage.setItem(key, JSON.stringify(parsed));
-      window.dispatchEvent(new Event(USAGE_EVENT));
-    } catch {
-      // ignore localStorage quota or parse errors
-    }
+    persistMonthlyUsageBuckets(
+      USAGE_STORAGE_PREFIX,
+      USAGE_EVENT,
+      activeMonth,
+      currentMonthBuckets,
+    );
   }, [activeMonth, currentMonthBuckets]);
 
-  const mergedUsageBuckets = useMemo(() => {
-    const combined = new Map<string, EarningUsageBucket>();
-    try {
-      const parsed = JSON.parse(cachedUsageRaw) as Record<
-        string,
-        EarningUsageBucket[]
-      >;
-      for (const [monthKey, list] of Object.entries(parsed)) {
-        if (monthKey === activeMonth || !Array.isArray(list)) continue;
-        for (const bucket of list) mergeUsageEntry(combined, bucket);
-      }
-    } catch {
-      // ignore malformed storage
-    }
-
-    for (const bucket of currentMonthBuckets) {
-      mergeUsageEntry(combined, bucket);
-    }
-
-    return Array.from(combined.values()).sort((a, b) => {
-      if (b.count !== a.count) return b.count - a.count;
-      const dateCmp = b.lastDate.localeCompare(a.lastDate);
-      if (dateCmp !== 0) return dateCmp;
-      return b.amount - a.amount;
-    });
-  }, [activeMonth, cachedUsageRaw, currentMonthBuckets]);
+  const mergedUsageBuckets = useMemo(
+    () =>
+      mergeAndRankUsageBuckets(
+        activeMonth,
+        cachedUsageRaw,
+        currentMonthBuckets,
+        "UPI Cashback",
+      ),
+    [activeMonth, cachedUsageRaw, currentMonthBuckets],
+  );
 
   const quickPresets = useMemo<QuickEarningPreset[]>(() => {
     const learned: QuickEarningPreset[] = mergedUsageBuckets
@@ -315,7 +205,7 @@ export function EarningsSection({
 
     const seen = new Set(
       learned.map((item) =>
-        makeBucketKey(item.title, item.category, item.amount),
+        makeUsageBucketKey(item.title, item.category, item.amount),
       ),
     );
     const result = [...learned];
@@ -323,7 +213,11 @@ export function EarningsSection({
 
     for (const fallback of DEFAULT_EARNING_PRESETS) {
       if (result.length >= targetCount) break;
-      const key = makeBucketKey(fallback.title, fallback.category, fallback.amount);
+      const key = makeUsageBucketKey(
+        fallback.title,
+        fallback.category,
+        fallback.amount,
+      );
       if (!seen.has(key)) {
         seen.add(key);
         result.push(fallback);
@@ -334,93 +228,21 @@ export function EarningsSection({
 
   const hasLearnedPresets = mergedUsageBuckets.length > 0;
 
-  const topUsedTitles = useMemo(() => {
-    const byTitle = new Map<
-      string,
-      {
-        title: string;
-        category: string;
-        paymentMethod: PaymentMethod;
-        count: number;
-        lastDate: string;
-      }
-    >();
-    for (const b of mergedUsageBuckets) {
-      const key = b.title.trim().toLowerCase();
-      const existing = byTitle.get(key);
-      if (!existing) {
-        byTitle.set(key, {
-          title: b.title,
-          category: b.category,
-          paymentMethod: b.paymentMethod,
-          count: b.count,
-          lastDate: b.lastDate,
-        });
-      } else {
-        existing.count += b.count;
-        if (b.lastDate >= existing.lastDate) {
-          existing.lastDate = b.lastDate;
-          existing.title = b.title;
-          existing.category = b.category;
-          existing.paymentMethod = b.paymentMethod;
-        }
-      }
-    }
-    return Array.from(byTitle.values())
-      .sort((a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate))
-      .slice(0, 5);
-  }, [mergedUsageBuckets]);
+  const topUsedTitles = useMemo(
+    () => getTopUsedTitles(mergedUsageBuckets, 5),
+    [mergedUsageBuckets],
+  );
 
-  const suggestedAmounts = useMemo(() => {
-    const byAmount = new Map<
-      number,
-      {
-        amount: number;
-        totalCount: number;
-        categoryCount: number;
-        lastDate: string;
-      }
-    >();
-    for (const b of mergedUsageBuckets) {
-      const sameCategory =
-        b.category.toLowerCase() === selectedCategory.toLowerCase();
-      const existing = byAmount.get(b.amount);
-      if (!existing) {
-        byAmount.set(b.amount, {
-          amount: b.amount,
-          totalCount: b.count,
-          categoryCount: sameCategory ? b.count : 0,
-          lastDate: b.lastDate,
-        });
-      } else {
-        existing.totalCount += b.count;
-        if (sameCategory) existing.categoryCount += b.count;
-        if (b.lastDate >= existing.lastDate) {
-          existing.lastDate = b.lastDate;
-        }
-      }
-    }
-
-    const learnedAmounts = Array.from(byAmount.values())
-      .sort((a, b) => {
-        if (b.categoryCount !== a.categoryCount) {
-          return b.categoryCount - a.categoryCount;
-        }
-        if (b.totalCount !== a.totalCount) return b.totalCount - a.totalCount;
-        return b.lastDate.localeCompare(a.lastDate);
-      })
-      .slice(0, 6)
-      .map((item) => ({
-        amount: item.amount,
-        count: item.totalCount,
-      }));
-
-    if (learnedAmounts.length > 0) return learnedAmounts;
-
-    const defaults =
-      FALLBACK_AMOUNTS_BY_CATEGORY[selectedCategory] ?? [10, 20, 50, 100];
-    return defaults.map((amt) => ({ amount: amt, count: 0 }));
-  }, [mergedUsageBuckets, selectedCategory]);
+  const suggestedAmounts = useMemo(
+    () =>
+      getSuggestedAmountChips(
+        mergedUsageBuckets,
+        selectedCategory,
+        FALLBACK_AMOUNTS_BY_CATEGORY[selectedCategory] ?? [10, 20, 50, 100],
+        6,
+      ),
+    [mergedUsageBuckets, selectedCategory],
+  );
 
   function resetForm() {
     setEditingEarning(null);

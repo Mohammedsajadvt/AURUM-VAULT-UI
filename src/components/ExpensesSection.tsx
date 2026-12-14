@@ -11,7 +11,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { formatMoney, getCurrentDateKey } from "@/lib/api";
 import {
   extractOdometerKm,
@@ -21,9 +21,34 @@ import {
   type ParsedExpenseDraft,
 } from "@/lib/expenseImport";
 import { getCategoryIcon } from "@/lib/icons";
+import {
+  getServerUsageSnapshot,
+  getSuggestedAmountChips,
+  getTopUsedTitles,
+  makeUsageBucketKey,
+  mergeAndRankUsageBuckets,
+  persistMonthlyUsageBuckets,
+  readUsageSnapshot,
+  subscribeUsageStore,
+  summarizeEntriesToBuckets,
+} from "@/lib/quickUsage";
 import type { CategoryItem, Debt, Expense, PaymentMethod } from "@/lib/types";
 import { ManageCategoriesModal } from "./ManageCategoriesModal";
 import { Modal } from "./Modal";
+
+const EXPENSE_USAGE_STORAGE_PREFIX = "aurum_vault_expense_usage_v1";
+const EXPENSE_USAGE_EVENT = "aurum-expense-usage-updated";
+
+interface QuickExpensePreset {
+  title: string;
+  category: string;
+  amount: number;
+  icon?: string;
+  paymentMethod?: PaymentMethod;
+  count?: number;
+  lastDate?: string;
+  isLearned?: boolean;
+}
 
 interface ExpensesSectionProps {
   expenses: Expense[];
@@ -74,9 +99,8 @@ export function ExpensesSection({
     () => categories.filter((c) => c.type === "EXPENSE"),
     [categories],
   );
-  const quickPresets = useMemo(
-    () => expenseCategories.filter((c) => c.quickAmount > 0),
-    [expenseCategories],
+  const [quickSortMode, setQuickSortMode] = useState<"most_used" | "recent">(
+    "most_used",
   );
   const iconByCategory = useMemo(() => {
     const map: Record<string, string> = {};
@@ -85,6 +109,95 @@ export function ExpensesSection({
     }
     return map;
   }, [expenseCategories]);
+
+  const cachedUsageRaw = useSyncExternalStore(
+    (cb) => subscribeUsageStore(EXPENSE_USAGE_EVENT, cb),
+    () => readUsageSnapshot(EXPENSE_USAGE_STORAGE_PREFIX),
+    getServerUsageSnapshot,
+  );
+
+  const currentMonthBuckets = useMemo(
+    () => summarizeEntriesToBuckets(expenses, "Other"),
+    [expenses],
+  );
+
+  useEffect(() => {
+    persistMonthlyUsageBuckets(
+      EXPENSE_USAGE_STORAGE_PREFIX,
+      EXPENSE_USAGE_EVENT,
+      activeMonth,
+      currentMonthBuckets,
+    );
+  }, [activeMonth, currentMonthBuckets]);
+
+  const mergedUsageBuckets = useMemo(() => {
+    const base = mergeAndRankUsageBuckets(
+      activeMonth,
+      cachedUsageRaw,
+      currentMonthBuckets,
+      "Other",
+    );
+    if (quickSortMode === "recent") {
+      return [...base].sort((a, b) => {
+        const dateCmp = b.lastDate.localeCompare(a.lastDate);
+        if (dateCmp !== 0) return dateCmp;
+        if (b.count !== a.count) return b.count - a.count;
+        return b.amount - a.amount;
+      });
+    }
+    return base;
+  }, [activeMonth, cachedUsageRaw, currentMonthBuckets, quickSortMode]);
+
+  const quickPresets = useMemo<QuickExpensePreset[]>(() => {
+    const learned: QuickExpensePreset[] = mergedUsageBuckets
+      .slice(0, 6)
+      .map((b) => ({
+        title: b.title,
+        category: b.category,
+        amount: b.amount,
+        icon: iconByCategory[b.category],
+        paymentMethod: b.paymentMethod,
+        count: b.count,
+        lastDate: b.lastDate,
+        isLearned: true,
+      }));
+
+    if (learned.length >= 6) return learned;
+
+    const categoryFallbacks: QuickExpensePreset[] = expenseCategories
+      .filter((c) => c.quickAmount > 0)
+      .map((c) => ({
+        title: c.name,
+        category: c.name,
+        amount: c.quickAmount,
+        icon: c.icon,
+        paymentMethod: "UPI",
+      }));
+
+    const seen = new Set(
+      learned.map((item) =>
+        makeUsageBucketKey(item.title, item.category, item.amount),
+      ),
+    );
+    const result = [...learned];
+    const targetCount = learned.length > 0 ? 6 : categoryFallbacks.length;
+
+    for (const fallback of categoryFallbacks) {
+      if (result.length >= targetCount) break;
+      const key = makeUsageBucketKey(
+        fallback.title,
+        fallback.category,
+        fallback.amount,
+      );
+      if (!seen.has(key)) {
+        seen.add(key);
+        result.push(fallback);
+      }
+    }
+    return result;
+  }, [expenseCategories, iconByCategory, mergedUsageBuckets]);
+
+  const hasLearnedPresets = mergedUsageBuckets.length > 0;
 
   const [filterCat, setFilterCat] = useState<string>("ALL");
   const [todayOnly, setTodayOnly] = useState(false);
@@ -115,6 +228,29 @@ export function ExpensesSection({
 
   const activeCategory =
     selectedCategory || expenseCategories[0]?.name || "Other";
+  const topUsedTitles = useMemo(
+    () => getTopUsedTitles(mergedUsageBuckets, 5),
+    [mergedUsageBuckets],
+  );
+  const suggestedAmounts = useMemo(() => {
+    const activeCatItem = expenseCategories.find(
+      (c) => c.name === activeCategory,
+    );
+    const fallback = activeCatItem?.quickAmount
+      ? [
+          activeCatItem.quickAmount,
+          ...[25, 50, 100, 200, 500].filter(
+            (n) => n !== activeCatItem.quickAmount,
+          ),
+        ].slice(0, 5)
+      : [25, 50, 100, 200, 500];
+    return getSuggestedAmountChips(
+      mergedUsageBuckets,
+      activeCategory,
+      fallback,
+      6,
+    );
+  }, [activeCategory, expenseCategories, mergedUsageBuckets]);
   const isBikeOrFuelCategory = /(bike|petrol|fuel|motorbike)/i.test(
     activeCategory,
   );
@@ -323,17 +459,17 @@ export function ExpensesSection({
     }
   }
 
-  async function handlePreset(preset: CategoryItem) {
+  async function handlePreset(preset: QuickExpensePreset) {
     const [yr, mo] = activeMonth.split("-").map(Number);
     const maxDays = yr && mo ? new Date(yr, mo, 0).getDate() : 28;
     const clampedDay = Math.min(new Date().getDate(), maxDays);
     const today = `${activeMonth}-${String(clampedDay).padStart(2, "0")}`;
     await onAddExpense({
-      title: preset.name,
-      category: preset.name,
-      amount: preset.quickAmount,
+      title: preset.title,
+      category: preset.category,
+      amount: preset.amount,
       date: today,
-      paymentMethod: "UPI",
+      paymentMethod: preset.paymentMethod ?? "UPI",
       note: "Quick log",
       deductFromBalance: true,
     });
@@ -382,24 +518,70 @@ export function ExpensesSection({
 
         {quickPresets.length > 0 && (
           <div className="mt-4">
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-              1-Tap Quick Log
-            </p>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                1-Tap Quick Log
+              </p>
+              {hasLearnedPresets && (
+                <div className="flex items-center gap-1 rounded-full border border-white/10 bg-[#09090b] p-0.5 text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => setQuickSortMode("most_used")}
+                    className={`rounded-full px-2 py-0.5 font-medium transition ${
+                      quickSortMode === "most_used"
+                        ? "bg-[#d4af37]/20 text-[#d4af37]"
+                        : "text-zinc-400 hover:text-zinc-200"
+                    }`}
+                  >
+                    Most Used
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setQuickSortMode("recent")}
+                    className={`rounded-full px-2 py-0.5 font-medium transition ${
+                      quickSortMode === "recent"
+                        ? "bg-[#d4af37]/20 text-[#d4af37]"
+                        : "text-zinc-400 hover:text-zinc-200"
+                    }`}
+                  >
+                    Recent
+                  </button>
+                </div>
+              )}
+            </div>
             <div className="flex flex-wrap gap-2">
               {quickPresets.map((p) => {
-                const Icon = getCategoryIcon(p.icon, p.name);
+                const Icon = getCategoryIcon(
+                  p.icon ?? iconByCategory[p.category],
+                  p.category,
+                );
+                const presetKey = makeUsageBucketKey(
+                  p.title,
+                  p.category,
+                  p.amount,
+                );
                 return (
                   <button
-                    key={p._id}
+                    key={presetKey}
                     type="button"
                     onClick={() => handlePreset(p)}
+                    title={
+                      p.count
+                        ? `Used ${p.count} ${p.count === 1 ? "time" : "times"}${p.lastDate ? ` · Last: ${p.lastDate}` : ""}`
+                        : undefined
+                    }
                     className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#09090b] px-3 py-1.5 text-xs text-zinc-200 transition hover:border-[#d4af37]/50 hover:text-[#d4af37]"
                   >
                     <Icon className="h-3.5 w-3.5 text-[#d4af37]" />
-                    <span>{p.name}</span>
+                    <span>{p.title}</span>
                     <span className="font-semibold text-[#d4af37] tabular-nums">
-                      +{formatMoney(p.quickAmount, currencySymbol)}
+                      +{formatMoney(p.amount, currencySymbol)}
                     </span>
+                    {p.isLearned && p.count ? (
+                      <span className="rounded-full bg-[#d4af37]/15 px-1.5 py-0.5 text-[10px] font-medium text-[#d4af37]/90 tabular-nums">
+                        {p.count}×
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -670,6 +852,28 @@ export function ExpensesSection({
                 placeholder={`${activeCategory} expense`}
                 className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
               />
+              {!editingExpense && topUsedTitles.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {topUsedTitles.map((item) => (
+                    <button
+                      key={item.title}
+                      type="button"
+                      onClick={() => {
+                        setTitle(item.title);
+                        setSelectedCategory(item.category);
+                        setPaymentMethod(item.paymentMethod);
+                      }}
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] transition ${
+                        title.trim().toLowerCase() === item.title.toLowerCase()
+                          ? "border-[#d4af37]/60 bg-[#d4af37]/15 text-[#d4af37]"
+                          : "border-white/10 bg-[#09090b] text-zinc-400 hover:border-[#d4af37]/40 hover:text-zinc-200"
+                      }`}
+                    >
+                      {item.title}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-400">
@@ -686,6 +890,29 @@ export function ExpensesSection({
                 placeholder="250"
                 className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
               />
+              {!editingExpense && suggestedAmounts.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {suggestedAmounts.map((chip) => (
+                    <button
+                      key={chip.amount}
+                      type="button"
+                      onClick={() => setAmount(String(chip.amount))}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] tabular-nums transition ${
+                        Number(amount) === chip.amount
+                          ? "border-[#d4af37]/60 bg-[#d4af37]/15 text-[#d4af37]"
+                          : "border-white/10 bg-[#09090b] text-zinc-300 hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                      }`}
+                    >
+                      <span>+{formatMoney(chip.amount, currencySymbol)}</span>
+                      {chip.count > 0 && (
+                        <span className="text-[10px] text-[#d4af37]/75">
+                          {chip.count}×
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
