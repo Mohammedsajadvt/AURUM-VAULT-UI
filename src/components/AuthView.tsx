@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  KeyRound,
   Lock,
   Mail,
   PiggyBank,
@@ -12,7 +11,7 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, setAuthSession } from "@/lib/api";
 import type { AuthResponse } from "@/lib/types";
 
@@ -33,7 +32,29 @@ export function AuthView({ onSuccess }: AuthViewProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [resetCode, setResetCode] = useState("");
+  const [otpSlots, setOtpSlots] = useState<string[]>([
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+  ]);
+  const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const resetCode = otpSlots.join("");
+  const clearOtp = () => setOtpSlots(["", "", "", "", "", ""]);
+
+  function fillOtpFrom(index: number, raw: string) {
+    const digits = raw.replace(/\D/g, "");
+    if (!digits) return;
+    const start = digits.length >= 6 ? 0 : index;
+    const next = [...otpSlots];
+    for (let i = 0; i < digits.length && start + i < 6; i++) {
+      next[start + i] = digits[i];
+    }
+    setOtpSlots(next);
+    otpRefs.current[Math.min(5, start + digits.length)]?.focus();
+  }
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [signupUnlocked, setSignupUnlocked] = useState(false);
@@ -56,7 +77,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
       setEmail("");
     }
     setPassword("");
-    setResetCode("");
+    clearOtp();
     setConfirmPassword("");
     setShowPassword(false);
     setSignupUnlocked(false);
@@ -69,7 +90,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
     setResendingCode(true);
     try {
       const res = await api.forgotPassword(email.trim());
-      setResetCode("");
+      clearOtp();
       setNotice(res.message);
     } catch (err) {
       setError(
@@ -92,7 +113,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
         if (forgotStep === "request") {
           const res = await api.forgotPassword(email.trim());
           if (res.email) setEmail(res.email);
-          setResetCode("");
+          clearOtp();
           setPassword("");
           setConfirmPassword("");
           setForgotStep("verify");
@@ -101,7 +122,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
         }
 
         const cleanCode = resetCode.replace(/\D/g, "");
-        if (cleanCode.length !== 6) {
+        if (cleanCode.length !== 6 || otpSlots.some((d) => !d)) {
           setError("Enter the 6-digit verification code sent to your email.");
           return;
         }
@@ -124,7 +145,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
         setForgotStep("request");
         setEmail(preservedEmail);
         setPassword("");
-        setResetCode("");
+        clearOtp();
         setConfirmPassword("");
         setShowPassword(false);
         setNotice(res.message);
@@ -343,7 +364,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
                     <label
-                      htmlFor="reset-code"
+                      htmlFor="reset-code-0"
                       className="block text-xs font-medium text-zinc-400"
                     >
                       Verification Code (6 Digits)
@@ -360,27 +381,61 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                       {resendingCode ? "Sending..." : "Send New Code"}
                     </button>
                   </div>
-                  <div className="relative">
-                    <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                    <input
-                      id="reset-code"
-                      name="reset_code"
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]{6}"
-                      required
-                      minLength={6}
-                      maxLength={6}
-                      autoComplete="one-time-code"
-                      value={resetCode}
-                      onChange={(e) =>
-                        setResetCode(
-                          e.target.value.replace(/\D/g, "").slice(0, 6),
-                        )
-                      }
-                      placeholder="e.g. 482910"
-                      className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-3.5 font-mono text-sm tracking-[0.2em] text-zinc-100 outline-none focus:border-[#d4af37]"
-                    />
+                  <div className="grid grid-cols-6 gap-2">
+                    {otpSlots.map((digit, index) => (
+                      <input
+                        key={index}
+                        ref={(el) => {
+                          otpRefs.current[index] = el;
+                        }}
+                        id={`reset-code-${index}`}
+                        name={`reset_code_${index}`}
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={index === 0 ? 6 : 1}
+                        autoComplete={index === 0 ? "one-time-code" : "off"}
+                        aria-label={`Verification digit ${index + 1}`}
+                        value={digit}
+                        onChange={(e) => {
+                          const digits = e.target.value.replace(/\D/g, "");
+                          if (digits.length > 1) {
+                            fillOtpFrom(index, digits);
+                            return;
+                          }
+                          const next = [...otpSlots];
+                          next[index] = digits;
+                          setOtpSlots(next);
+                          if (digits && index < 5) {
+                            otpRefs.current[index + 1]?.focus();
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Backspace" && !digit && index > 0) {
+                            const next = [...otpSlots];
+                            next[index - 1] = "";
+                            setOtpSlots(next);
+                            otpRefs.current[index - 1]?.focus();
+                          } else if (e.key === "ArrowLeft" && index > 0) {
+                            e.preventDefault();
+                            otpRefs.current[index - 1]?.focus();
+                          } else if (e.key === "ArrowRight" && index < 5) {
+                            e.preventDefault();
+                            otpRefs.current[index + 1]?.focus();
+                          }
+                        }}
+                        onPaste={(e) => {
+                          const pasted = e.clipboardData
+                            .getData("text")
+                            .replace(/\D/g, "")
+                            .slice(0, 6);
+                          if (!pasted) return;
+                          e.preventDefault();
+                          fillOtpFrom(index, pasted);
+                        }}
+                        className="h-11 w-full rounded-xl border border-white/10 bg-[#09090b] text-center font-mono text-base font-semibold text-zinc-100 outline-none transition focus:border-[#d4af37]"
+                      />
+                    ))}
                   </div>
                 </div>
 
