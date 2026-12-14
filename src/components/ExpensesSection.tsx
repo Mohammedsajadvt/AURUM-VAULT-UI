@@ -2,6 +2,7 @@
 
 import {
   Bike,
+  CalendarDays,
   FileUp,
   Pencil,
   Plus,
@@ -86,6 +87,7 @@ export function ExpensesSection({
   }, [expenseCategories]);
 
   const [filterCat, setFilterCat] = useState<string>("ALL");
+  const [todayOnly, setTodayOnly] = useState(false);
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
@@ -166,8 +168,19 @@ export function ExpensesSection({
     setModalOpen(true);
   }
 
+  const todayKey = getCurrentDateKey();
+
+  const todayStats = useMemo(() => {
+    const todayEntries = expenses.filter((e) => e.date === todayKey);
+    return {
+      total: todayEntries.reduce((sum, e) => sum + e.amount, 0),
+      count: todayEntries.length,
+    };
+  }, [expenses, todayKey]);
+
   const filtered = useMemo(() => {
     return expenses.filter((e) => {
+      if (todayOnly && e.date !== todayKey) return false;
       if (filterCat !== "ALL" && e.category !== filterCat) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
@@ -179,7 +192,7 @@ export function ExpensesSection({
       }
       return true;
     });
-  }, [expenses, filterCat, search]);
+  }, [expenses, filterCat, search, todayOnly, todayKey]);
 
   const filteredTotal = filtered.reduce((sum, e) => sum + e.amount, 0);
 
@@ -434,6 +447,47 @@ export function ExpensesSection({
             </div>
           </div>
         )}
+      </div>
+
+      {/* Today Only Expense Value Card */}
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#d4af37]/30 bg-[#111114] px-5 py-4 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#d4af37]/35 bg-[#d4af37]/10 text-[#d4af37]">
+            <CalendarDays className="h-4 w-4" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+                Today&apos;s Expense
+              </p>
+              <span className="rounded-full border border-white/10 bg-[#09090b] px-2 py-0.5 text-[10px] font-medium text-zinc-400 tabular-nums">
+                {todayKey}
+              </span>
+            </div>
+            <div className="mt-1 flex items-baseline gap-2.5">
+              <span className="text-xl font-bold text-[#d4af37] tabular-nums">
+                {formatMoney(todayStats.total, currencySymbol)}
+              </span>
+              <span className="text-xs text-zinc-400 tabular-nums">
+                {todayStats.count} {todayStats.count === 1 ? "entry" : "entries"} today
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setTodayOnly((prev) => !prev)}
+          aria-pressed={todayOnly}
+          className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+            todayOnly
+              ? "bg-[#d4af37] text-[#09090b] hover:bg-[#e5c158]"
+              : "border border-white/15 bg-[#09090b] text-zinc-200 hover:border-[#d4af37]/50 hover:text-[#d4af37]"
+          }`}
+        >
+          <CalendarDays className="h-3.5 w-3.5" />
+          {todayOnly ? "Showing Today Only" : "Show Today Only"}
+        </button>
       </div>
 
       {/* Filters */}
