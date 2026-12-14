@@ -4,6 +4,7 @@ import type {
   Bill,
   DashboardData,
   Debt,
+  DebtPaymentHistoryItem,
   Emi,
   HomeAllowance,
   SavingsGoal,
@@ -278,32 +279,184 @@ export function downloadDebtInvoice(
     100,
     Math.round((debt.paidAmount / Math.max(1, debt.totalAmount)) * 100),
   );
-  downloadItemInvoicePdf({
-    invoiceType:
-      debt.direction === "OWED" ? "Debt Settlement Invoice" : "Receivable Invoice",
-    itemTitle: debt.personOrEntity,
-    statusLabel: debt.status === "SETTLED" ? "COMPLETED / SETTLED" : "ACTIVE",
-    amountLabel: debt.status === "SETTLED" ? "Total Settled Amount" : "Remaining Balance",
-    amountValue:
-      debt.status === "SETTLED"
-        ? formatMoney(debt.totalAmount, sym)
-        : formatMoney(remaining, sym),
-    user,
-    vaultName,
-    rows: [
-      { label: "Counterparty / Entity", value: debt.personOrEntity },
-      {
-        label: "Direction",
-        value: debt.direction === "OWED" ? "Debt You Owe" : "Owed To You",
-      },
-      { label: "Total Amount", value: formatMoney(debt.totalAmount, sym) },
-      { label: "Paid / Settled Amount", value: formatMoney(debt.paidAmount, sym) },
-      { label: "Remaining Balance", value: formatMoney(remaining, sym) },
-      { label: "Completion", value: `${pct}%` },
-      { label: "Target Due Date", value: debt.dueDate || "Not set" },
-      { label: "Notes", value: debt.note || "None" },
-    ],
-  });
+  const ref = makeInvoiceRef("DEBT");
+  const generatedAt = new Date().toLocaleString();
+  const payments = [...(debt.paymentHistory ?? [])].reverse();
+
+  const paymentRowsHtml =
+    payments.length > 0
+      ? payments
+          .map(
+            (p) => `
+      <tr>
+        <td>${esc(p.date)}</td>
+        <td style="font-family:monospace">${esc(p.receiptRef)}</td>
+        <td style="font-family:monospace">${esc(p.transactionId || "—")}</td>
+        <td>${esc(p.paymentApp || p.paymentMethod || "MANUAL")}</td>
+        <td class="num">${esc(formatMoney(p.amount, sym))}</td>
+        <td class="num">${esc(formatMoney(p.remainingAfter, sym))}</td>
+      </tr>`,
+          )
+          .join("")
+      : `<tr><td colspan="6" class="empty">No individual installments recorded yet.</td></tr>`;
+
+  const html = wrapInvoiceHtml(
+    `Debt Statement - ${debt.personOrEntity}`,
+    `
+    <div class="header">
+      <div>
+        <div class="brand">AURUM VAULT · DEBT STATEMENT &amp; BILL</div>
+        <div class="sub">${esc(vaultName || "Personal Vault")} · ${
+          debt.direction === "OWED" ? "Debt Repayment Ledger" : "Receivable Ledger"
+        }</div>
+      </div>
+      <div class="meta">
+        <div><strong>Bill Ref:</strong> ${esc(ref)}</div>
+        <div><strong>Generated:</strong> ${esc(generatedAt)}</div>
+        <div style="margin-top:4px"><span class="badge">${esc(
+          debt.status === "SETTLED" ? "SETTLED IN FULL" : "ACTIVE",
+        )}</span></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="kpi">
+        <div class="kpi-label">Total Principal</div>
+        <div class="kpi-value">${esc(formatMoney(debt.totalAmount, sym))}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Paid To Date</div>
+        <div class="kpi-value">${esc(formatMoney(debt.paidAmount, sym))}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Remaining Balance</div>
+        <div class="kpi-value">${esc(formatMoney(remaining, sym))}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Completion</div>
+        <div class="kpi-value">${pct}%</div>
+      </div>
+    </div>
+
+    <h2>Account &amp; Counterparty Details</h2>
+    <table>
+      <tbody>
+        <tr><th style="width:28%">Account Holder</th><td>${esc(user.name)} (${esc(user.email)})</td></tr>
+        <tr><th>Counterparty</th><td>${esc(debt.personOrEntity)}</td></tr>
+        <tr><th>WhatsApp Number</th><td>${esc(debt.whatsappNumber || "Not added")}</td></tr>
+        <tr><th>Direction</th><td>${debt.direction === "OWED" ? "Debt You Owe" : "Money Owed To You"}</td></tr>
+        <tr><th>Target Due Date</th><td>${esc(debt.dueDate || "Flexible / Not set")}</td></tr>
+        <tr><th>Notes</th><td>${esc(debt.note || "None")}</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Payment Installment Ledger</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Receipt Ref</th>
+          <th>Transaction ID / UTR</th>
+          <th>Mode</th>
+          <th class="num">Paid</th>
+          <th class="num">Balance Left</th>
+        </tr>
+      </thead>
+      <tbody>${paymentRowsHtml}</tbody>
+    </table>
+
+    <div class="footer">
+      <span>Generated from Aurum Vault Personal Finance</span>
+      <span>Bill Reference: ${esc(ref)}</span>
+    </div>
+  `,
+  );
+
+  printHtmlDocument(html);
+}
+
+export function downloadDebtPaymentReceiptPdf(
+  debt: Debt,
+  payment: DebtPaymentHistoryItem,
+  sym: string,
+  user: AuthUser,
+  vaultName?: string,
+) {
+  const pct = Math.min(
+    100,
+    Math.round((payment.paidTotalAfter / Math.max(1, debt.totalAmount)) * 100),
+  );
+  const previousPaid = Math.max(0, payment.paidTotalAfter - payment.amount);
+  const modeDisplay = payment.paymentApp || payment.paymentMethod || "Manual Entry";
+  const proofBlock =
+    payment.proofImageDataUrl &&
+    payment.proofImageDataUrl.startsWith("data:image/")
+      ? `
+      <h2>Attached Payment Proof</h2>
+      <div style="border:1px solid #e4e4e7;border-radius:8px;padding:12px;background:#fafafa;text-align:center;">
+        <img src="${esc(payment.proofImageDataUrl)}" alt="Payment Proof" style="max-width:320px;max-height:380px;border-radius:6px;" />
+      </div>`
+      : "";
+
+  const html = wrapInvoiceHtml(
+    `Payment Receipt - ${payment.receiptRef}`,
+    `
+    <div class="header">
+      <div>
+        <div class="brand">AURUM VAULT · OFFICIAL PAYMENT RECEIPT</div>
+        <div class="sub">${esc(vaultName || "Personal Vault")} · Verified Debt Installment Bill</div>
+      </div>
+      <div class="meta">
+        <div><strong>Receipt No:</strong> ${esc(payment.receiptRef)}</div>
+        <div><strong>Payment Date:</strong> ${esc(payment.date)}</div>
+        <div style="margin-top:4px"><span class="badge">${esc(
+          payment.remainingAfter <= 0 ? "SETTLED IN FULL" : "PARTIAL PAYMENT",
+        )}</span></div>
+      </div>
+    </div>
+
+    <div class="grid" style="grid-template-columns: repeat(3, 1fr);">
+      <div class="kpi">
+        <div class="kpi-label">${debt.direction === "OWED" ? "Paid By" : "Received By"}</div>
+        <div class="kpi-value" style="font-size:13px">${esc(user.name)}</div>
+        <div class="sub">${esc(user.email)}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">${debt.direction === "OWED" ? "Paid To" : "Paid By"}</div>
+        <div class="kpi-value" style="font-size:13px">${esc(debt.personOrEntity)}</div>
+        <div class="sub">${esc(debt.whatsappNumber || "No WhatsApp")}</div>
+      </div>
+      <div class="kpi" style="border-color:#d4af37;background:#fffbeb;">
+        <div class="kpi-label">Amount Paid Now</div>
+        <div class="kpi-value" style="font-size:18px">${esc(formatMoney(payment.amount, sym))}</div>
+        <div class="sub">${esc(modeDisplay)}</div>
+      </div>
+    </div>
+
+    <h2>Transaction &amp; Bill Breakdown</h2>
+    <table>
+      <tbody>
+        <tr><th style="width:36%">Transaction ID / UTR</th><td style="font-family:monospace;font-weight:700">${esc(payment.transactionId || "Not provided")}</td></tr>
+        <tr><th>Payment Method / App</th><td>${esc(modeDisplay)}</td></tr>
+        <tr><th>Total Debt Principal</th><td class="num">${esc(formatMoney(debt.totalAmount, sym))}</td></tr>
+        <tr><th>Previously Paid</th><td class="num">${esc(formatMoney(previousPaid, sym))}</td></tr>
+        <tr><th>Current Installment Paid</th><td class="num"><strong>${esc(formatMoney(payment.amount, sym))}</strong></td></tr>
+        <tr><th>Total Paid To Date (${pct}%)</th><td class="num">${esc(formatMoney(payment.paidTotalAfter, sym))}</td></tr>
+        <tr><th>Remaining Balance</th><td class="num"><strong>${esc(formatMoney(payment.remainingAfter, sym))}</strong></td></tr>
+        <tr><th>WhatsApp Notification</th><td>${esc(payment.whatsappStatus || "SKIPPED")}</td></tr>
+      </tbody>
+    </table>
+
+    ${proofBlock}
+
+    <div class="footer">
+      <span>Official Digital Receipt · Aurum Vault</span>
+      <span>Receipt Ref: ${esc(payment.receiptRef)}</span>
+    </div>
+  `,
+  );
+
+  printHtmlDocument(html);
 }
 
 export function downloadGoalInvoice(

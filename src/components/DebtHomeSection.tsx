@@ -5,13 +5,21 @@ import {
   FileDown,
   HandCoins,
   Home,
+  ImagePlus,
+  Loader2,
+  MessageCircle,
   Pencil,
   Plus,
+  QrCode,
+  Receipt,
   Scale,
+  Send,
+  Sparkles,
   Trash2,
+  X,
 } from "lucide-react";
-import { useState } from "react";
-import { formatMoney } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { api, formatMoney, getCurrentDateKey } from "@/lib/api";
 import {
   downloadAllowanceInvoice,
   downloadDebtInvoice,
@@ -20,9 +28,47 @@ import type {
   AllowanceFrequency,
   AuthUser,
   Debt,
+  DebtPaymentHistoryItem,
   HomeAllowance,
+  WhatsAppDeliveryResult,
+  WhatsAppSessionStatus,
 } from "@/lib/types";
+import { DebtReceiptModal } from "./DebtReceiptModal";
 import { Modal } from "./Modal";
+import { WhatsAppLinkModal } from "./WhatsAppLinkModal";
+
+async function compressReceiptImage(file: File): Promise<string> {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("Failed to read screenshot."));
+    reader.readAsDataURL(file);
+  });
+
+  if (typeof document === "undefined") return dataUrl;
+
+  return new Promise<string>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1024;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height, 1));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
 
 function formatFrequencyBadge(item: HomeAllowance): string {
   switch (item.frequency) {
@@ -77,14 +123,32 @@ interface DebtHomeSectionProps {
   activeMonth: string;
   user: AuthUser;
   vaultName?: string;
-  onAddDebt: (payload: Partial<Debt>) => Promise<void>;
-  onUpdateDebt: (id: string, payload: Partial<Debt>) => Promise<void>;
+  onAddDebt: (payload: Partial<Debt>) => Promise<unknown>;
+  onUpdateDebt: (id: string, payload: Partial<Debt>) => Promise<unknown>;
   onRepayDebt: (
     id: string,
     amount: number,
     adjustBalance: boolean,
-  ) => Promise<void>;
-  onDeleteDebt: (id: string) => Promise<void>;
+    meta?: {
+      sendWhatsappReceipt?: boolean;
+      transactionId?: string;
+      paymentMethod?: string;
+      paymentApp?: string;
+      paymentDate?: string;
+      proofImageDataUrl?: string;
+    },
+  ) => Promise<Debt | undefined>;
+  onSendDebtWhatsapp?: (
+    id: string,
+  ) => Promise<
+    | {
+        debtId: string;
+        personOrEntity: string;
+        delivery: WhatsAppDeliveryResult;
+      }
+    | undefined
+  >;
+  onDeleteDebt: (id: string) => Promise<unknown>;
   onAddAllowance: (payload: Partial<HomeAllowance>) => Promise<void>;
   onUpdateAllowance: (
     id: string,
@@ -104,6 +168,7 @@ export function DebtHomeSection({
   onAddDebt,
   onUpdateDebt,
   onRepayDebt,
+  onSendDebtWhatsapp,
   onDeleteDebt,
   onAddAllowance,
   onUpdateAllowance,
@@ -115,6 +180,28 @@ export function DebtHomeSection({
   const [editingDebt, setEditingDebt] = useState<Debt | null>(null);
   const [repayTarget, setRepayTarget] = useState<Debt | null>(null);
   const [repayAmount, setRepayAmount] = useState("");
+  const [repaySendWhatsapp, setRepaySendWhatsapp] = useState(true);
+  const [repayTransactionId, setRepayTransactionId] = useState("");
+  const [repayPaymentMethod, setRepayPaymentMethod] = useState("UPI");
+  const [repayPaymentApp, setRepayPaymentApp] = useState("");
+  const [repayPaymentDate, setRepayPaymentDate] = useState("");
+  const [repayProofDataUrl, setRepayProofDataUrl] = useState("");
+  const [analyzingReceipt, setAnalyzingReceipt] = useState(false);
+  const [receiptAnalyzeNote, setReceiptAnalyzeNote] = useState<string | null>(
+    null,
+  );
+  const [activeReceipt, setActiveReceipt] = useState<{
+    debt: Debt;
+    payment: DebtPaymentHistoryItem;
+    delivery?: WhatsAppDeliveryResult;
+  } | null>(null);
+  const [whatsappModalOpen, setWhatsappModalOpen] = useState(false);
+  const [whatsappStatus, setWhatsappStatus] =
+    useState<WhatsAppSessionStatus | null>(null);
+  const [whatsappBanner, setWhatsappBanner] = useState<{
+    tone: "success" | "info";
+    text: string;
+  } | null>(null);
   const [allowanceModalOpen, setAllowanceModalOpen] = useState(false);
   const [editingAllowance, setEditingAllowance] =
     useState<HomeAllowance | null>(null);
@@ -125,7 +212,24 @@ export function DebtHomeSection({
   const [totalAmount, setTotalAmount] = useState("");
   const [paidAmount, setPaidAmount] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const [debtWhatsappNumber, setDebtWhatsappNumber] = useState("");
+  const [autoSendWhatsapp, setAutoSendWhatsapp] = useState(true);
   const [debtNote, setDebtNote] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getWhatsappStatus()
+      .then((res) => {
+        if (!cancelled) setWhatsappStatus(res);
+      })
+      .catch(() => {
+        // ignore if offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Home allowance form
   const [recipient, setRecipient] = useState("");
@@ -167,6 +271,8 @@ export function DebtHomeSection({
     setTotalAmount("");
     setPaidAmount("");
     setDueDate("");
+    setDebtWhatsappNumber("");
+    setAutoSendWhatsapp(true);
     setDebtNote("");
     setDebtModalOpen(true);
   }
@@ -178,6 +284,8 @@ export function DebtHomeSection({
     setTotalAmount(String(debt.totalAmount));
     setPaidAmount(String(debt.paidAmount));
     setDueDate(debt.dueDate || "");
+    setDebtWhatsappNumber(debt.whatsappNumber || "");
+    setAutoSendWhatsapp(debt.autoSendWhatsappReceipt !== false);
     setDebtNote(debt.note || "");
     setDebtModalOpen(true);
   }
@@ -213,6 +321,8 @@ export function DebtHomeSection({
       totalAmount: Number(totalAmount),
       paidAmount: Number(paidAmount) || 0,
       dueDate,
+      whatsappNumber: debtWhatsappNumber.trim(),
+      autoSendWhatsappReceipt: autoSendWhatsapp,
       note: debtNote.trim(),
     };
     if (editingDebt) {
@@ -225,16 +335,143 @@ export function DebtHomeSection({
     setTotalAmount("");
     setPaidAmount("");
     setDueDate("");
+    setDebtWhatsappNumber("");
+    setAutoSendWhatsapp(true);
     setDebtNote("");
     setDebtModalOpen(false);
+  }
+
+  function showDeliveryFeedback(
+    person: string,
+    delivery?: WhatsAppDeliveryResult,
+  ) {
+    if (!delivery || !delivery.attempted) return;
+    if (delivery.sent) {
+      setWhatsappBanner({
+        tone: "success",
+        text: `WhatsApp receipt sent automatically to ${person} (${delivery.recipientNumber || "WhatsApp"}).`,
+      });
+    } else {
+      setWhatsappBanner({
+        tone: "info",
+        text: `Payment saved, but WhatsApp receipt could not be sent to ${person}: ${delivery.error || delivery.status}`,
+      });
+    }
+  }
+
+  function openRepayModal(debt: Debt, defaultAmount: number) {
+    setRepayTarget(debt);
+    setRepayAmount(String(defaultAmount));
+    setRepaySendWhatsapp(
+      Boolean(debt.whatsappNumber) && debt.autoSendWhatsappReceipt !== false,
+    );
+    setRepayTransactionId("");
+    setRepayPaymentMethod("UPI");
+    setRepayPaymentApp("");
+    setRepayPaymentDate(getCurrentDateKey());
+    setRepayProofDataUrl("");
+    setAnalyzingReceipt(false);
+    setReceiptAnalyzeNote(null);
+  }
+
+  async function handleReceiptFileChange(
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setAnalyzingReceipt(true);
+    setReceiptAnalyzeNote(null);
+    try {
+      const compressed = await compressReceiptImage(file);
+      setRepayProofDataUrl(compressed);
+      const analyzed = await api.analyzeDebtReceipt(compressed);
+      if (analyzed.amount && analyzed.amount > 0) {
+        setRepayAmount(String(analyzed.amount));
+      }
+      if (analyzed.transactionId) {
+        setRepayTransactionId(analyzed.transactionId);
+      }
+      if (analyzed.paymentMethod) {
+        setRepayPaymentMethod(analyzed.paymentMethod);
+      }
+      if (analyzed.paymentApp) {
+        setRepayPaymentApp(analyzed.paymentApp);
+      }
+      if (analyzed.paymentDate) {
+        setRepayPaymentDate(analyzed.paymentDate);
+      }
+      const detectedParts = [
+        analyzed.amount ? `${currencySymbol}${analyzed.amount}` : null,
+        analyzed.transactionId ? `TXN ${analyzed.transactionId}` : null,
+        analyzed.paymentApp || null,
+      ].filter(Boolean);
+      setReceiptAnalyzeNote(
+        detectedParts.length > 0
+          ? `Detected: ${detectedParts.join(" · ")} (review or edit below)`
+          : "Screenshot attached. Could not auto-read fields — please verify amount and transaction ID manually.",
+      );
+    } catch (err) {
+      setReceiptAnalyzeNote(
+        err instanceof Error
+          ? err.message
+          : "Screenshot attached. Please verify amount and transaction ID manually.",
+      );
+    } finally {
+      setAnalyzingReceipt(false);
+    }
   }
 
   async function submitRepay(e: React.FormEvent) {
     e.preventDefault();
     if (!repayTarget || !repayAmount) return;
-    await onRepayDebt(repayTarget._id, Number(repayAmount), adjustBalance);
+    const target = repayTarget;
+    const paidValue = Number(repayAmount);
+    const shouldSend = Boolean(target.whatsappNumber?.trim()) && repaySendWhatsapp;
+    const updated = await onRepayDebt(target._id, paidValue, adjustBalance, {
+      sendWhatsappReceipt: shouldSend,
+      transactionId: repayTransactionId.trim(),
+      paymentMethod: repayPaymentMethod,
+      paymentApp: repayPaymentApp.trim(),
+      paymentDate: repayPaymentDate || getCurrentDateKey(),
+      proofImageDataUrl: repayProofDataUrl || undefined,
+    });
+    showDeliveryFeedback(target.personOrEntity, updated?.lastReceiptDelivery);
     setRepayTarget(null);
     setRepayAmount("");
+    setRepayTransactionId("");
+    setRepayProofDataUrl("");
+    setReceiptAnalyzeNote(null);
+
+    if (updated) {
+      const paymentItem: DebtPaymentHistoryItem = updated.lastPayment ??
+        updated.paymentHistory?.[updated.paymentHistory.length - 1] ?? {
+          date: repayPaymentDate || getCurrentDateKey(),
+          amount: paidValue,
+          paidTotalAfter: updated.paidAmount,
+          remainingAfter: Math.max(0, updated.totalAmount - updated.paidAmount),
+          receiptRef: `AV-DEBT-${getCurrentDateKey().replaceAll("-", "")}`,
+          transactionId: repayTransactionId.trim(),
+          paymentMethod: repayPaymentMethod,
+          paymentApp: repayPaymentApp.trim(),
+          proofImageDataUrl: repayProofDataUrl || "",
+          whatsappStatus: updated.lastReceiptDelivery?.status || "SKIPPED",
+          whatsappError: updated.lastReceiptDelivery?.error,
+        };
+      setActiveReceipt({
+        debt: updated,
+        payment: paymentItem,
+        delivery: updated.lastReceiptDelivery,
+      });
+    }
+  }
+
+  async function handleManualWhatsappSend(debt: Debt) {
+    if (!onSendDebtWhatsapp) return;
+    const res = await onSendDebtWhatsapp(debt._id);
+    if (res) {
+      showDeliveryFeedback(debt.personOrEntity, res.delivery);
+    }
   }
 
   async function submitAllowance(e: React.FormEvent) {
@@ -286,16 +523,64 @@ export function DebtHomeSection({
             </strong>
           </span>
         </div>
-        <label className="flex items-center gap-2 text-xs text-zinc-300">
-          <input
-            type="checkbox"
-            checked={adjustBalance}
-            onChange={(e) => setAdjustBalance(e.target.checked)}
-            className="h-4 w-4 accent-[#d4af37]"
-          />
-          Sync payments with Bank Balance
-        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setWhatsappModalOpen(true)}
+            className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+              whatsappStatus?.status === "CONNECTED"
+                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                : "border-[#d4af37]/40 bg-[#d4af37]/10 text-[#d4af37] hover:bg-[#d4af37]/20"
+            }`}
+          >
+            {whatsappStatus?.status === "CONNECTED" ? (
+              <>
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                <span>
+                  WhatsApp Linked
+                  {whatsappStatus.phoneNumber
+                    ? ` (${whatsappStatus.phoneNumber})`
+                    : ""}
+                </span>
+              </>
+            ) : (
+              <>
+                <QrCode className="h-3.5 w-3.5" />
+                <span>Link WhatsApp (QR)</span>
+              </>
+            )}
+          </button>
+
+          <label className="flex items-center gap-2 text-xs text-zinc-300">
+            <input
+              type="checkbox"
+              checked={adjustBalance}
+              onChange={(e) => setAdjustBalance(e.target.checked)}
+              className="h-4 w-4 accent-[#d4af37]"
+            />
+            Sync payments with Bank Balance
+          </label>
+        </div>
       </div>
+
+      {whatsappBanner && (
+        <div
+          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs ${
+            whatsappBanner.tone === "success"
+              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
+              : "border-[#d4af37]/40 bg-[#d4af37]/10 text-[#f5dfa0]"
+          }`}
+        >
+          <span>{whatsappBanner.text}</span>
+          <button
+            type="button"
+            onClick={() => setWhatsappBanner(null)}
+            className="text-[11px] font-semibold underline opacity-80 hover:opacity-100"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Current Home Allowance (Family Side Help) */}
@@ -480,6 +765,43 @@ export function DebtHomeSection({
                           {debt.dueDate ? `Target ${debt.dueDate}` : "Flexible (no fixed date)"}
                           {debt.note ? ` · ${debt.note}` : ""}
                         </p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {debt.whatsappNumber ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                              <MessageCircle className="h-3 w-3" />
+                              {debt.whatsappNumber}
+                              {debt.autoSendWhatsappReceipt !== false
+                                ? " · Auto-receipt ON"
+                                : ""}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openEditDebtModal(debt)}
+                              className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                            >
+                              <MessageCircle className="h-3 w-3" />
+                              + Add WhatsApp
+                            </button>
+                          )}
+                          {debt.paymentHistory &&
+                            debt.paymentHistory.length > 0 && (
+                              <span className="text-[10px] text-zinc-500 tabular-nums">
+                                Last:{" "}
+                                {formatMoney(
+                                  debt.paymentHistory[
+                                    debt.paymentHistory.length - 1
+                                  ].amount,
+                                  currencySymbol,
+                                )}{" "}
+                                ({
+                                  debt.paymentHistory[
+                                    debt.paymentHistory.length - 1
+                                  ].whatsappStatus
+                                })
+                              </span>
+                            )}
+                        </div>
                       </div>
                       <div className="text-right shrink-0">
                         <p className="text-sm font-bold text-[#d4af37] tabular-nums">
@@ -504,7 +826,7 @@ export function DebtHomeSection({
                       <span className="text-[11px] text-zinc-500 tabular-nums">
                         Paid {formatMoney(debt.paidAmount, currencySymbol)} ({pct}%)
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() =>
@@ -521,13 +843,21 @@ export function DebtHomeSection({
                           <FileDown className="h-3 w-3" />
                           Invoice
                         </button>
+                        {debt.whatsappNumber && onSendDebtWhatsapp && (
+                          <button
+                            type="button"
+                            onClick={() => void handleManualWhatsappSend(debt)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20"
+                            title="Send Debt Receipt via WhatsApp"
+                          >
+                            <Send className="h-3 w-3" />
+                            Send WhatsApp
+                          </button>
+                        )}
                         {debt.status !== "SETTLED" && (
                           <button
                             type="button"
-                            onClick={() => {
-                              setRepayTarget(debt);
-                              setRepayAmount(String(remaining));
-                            }}
+                            onClick={() => openRepayModal(debt, remaining)}
                             className="inline-flex items-center gap-1 rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/15 px-2.5 py-1 text-xs font-medium text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#09090b]"
                           >
                             <HandCoins className="h-3 w-3" />
@@ -553,6 +883,50 @@ export function DebtHomeSection({
                         </button>
                       </div>
                     </div>
+
+                    {debt.paymentHistory && debt.paymentHistory.length > 0 && (
+                      <div className="mt-3 space-y-1.5 border-t border-white/8 pt-2.5">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                          Payment Receipts ({debt.paymentHistory.length})
+                        </p>
+                        {[...debt.paymentHistory]
+                          .reverse()
+                          .slice(0, 3)
+                          .map((p, idx) => (
+                            <div
+                              key={`${p.receiptRef}-${idx}`}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/6 bg-[#111114] px-2.5 py-1.5 text-[11px]"
+                            >
+                              <div className="flex flex-wrap items-center gap-2 text-zinc-300">
+                                <span className="font-semibold text-[#d4af37] tabular-nums">
+                                  {formatMoney(p.amount, currencySymbol)}
+                                </span>
+                                <span className="text-zinc-500">{p.date}</span>
+                                {p.transactionId && (
+                                  <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                                    TXN: {p.transactionId}
+                                  </span>
+                                )}
+                                {(p.paymentApp || p.paymentMethod) && (
+                                  <span className="text-[10px] text-zinc-400">
+                                    {p.paymentApp || p.paymentMethod}
+                                  </span>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setActiveReceipt({ debt, payment: p })
+                                }
+                                className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-zinc-200 transition hover:border-[#d4af37]/50 hover:text-[#d4af37]"
+                              >
+                                <Receipt className="h-3 w-3" />
+                                View Bill
+                              </button>
+                            </div>
+                          ))}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -656,19 +1030,49 @@ export function DebtHomeSection({
             </div>
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-              Note
-            </label>
-            <input
-              type="text"
-              autoComplete="off"
-              value={debtNote}
-              onChange={(e) => setDebtNote(e.target.value)}
-              placeholder="Repayment plan or context"
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
-            />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Person&apos;s WhatsApp Number
+              </label>
+              <input
+                type="tel"
+                autoComplete="off"
+                value={debtWhatsappNumber}
+                onChange={(e) => setDebtWhatsappNumber(e.target.value)}
+                placeholder="+91 98765 43210"
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              />
+              <p className="mt-1 text-[10px] text-zinc-500">
+                Include country code (e.g. +91 for India) to auto-send receipts
+              </p>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Note
+              </label>
+              <input
+                type="text"
+                autoComplete="off"
+                value={debtNote}
+                onChange={(e) => setDebtNote(e.target.value)}
+                placeholder="Repayment plan or context"
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              />
+            </div>
           </div>
+
+          {debtWhatsappNumber.trim().length > 0 && (
+            <label className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200">
+              <input
+                type="checkbox"
+                checked={autoSendWhatsapp}
+                onChange={(e) => setAutoSendWhatsapp(e.target.checked)}
+                className="h-4 w-4 accent-[#d4af37]"
+              />
+              Auto-send WhatsApp receipt whenever a payment is logged
+            </label>
+          )}
 
           <div className="flex justify-end gap-2.5 pt-2">
             <button
@@ -696,24 +1100,196 @@ export function DebtHomeSection({
         open={Boolean(repayTarget)}
         onClose={() => setRepayTarget(null)}
         title={`Log Payment — ${repayTarget?.personOrEntity ?? ""}`}
-        subtitle="Record a partial or full settlement."
+        subtitle="Attach a UPI / bank screenshot to auto-extract amount & transaction ID, then generate an instant bill."
       >
         <form onSubmit={submitRepay} autoComplete="off" className="space-y-4">
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-              Payment Amount ({currencySymbol})
-            </label>
-            <input
-              type="number"
-              min="0.01"
-              step="any"
-              required
-              autoComplete="off"
-              value={repayAmount}
-              onChange={(e) => setRepayAmount(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
-            />
+          {/* Attach & Analyze UPI / Bank Screenshot */}
+          <div className="rounded-xl border border-dashed border-[#d4af37]/35 bg-[#09090b] p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-[#d4af37]" />
+                <div>
+                  <p className="text-xs font-semibold text-zinc-100">
+                    Attach UPI / Bank Screenshot
+                  </p>
+                  <p className="text-[11px] text-zinc-400">
+                    Auto-reads paid amount, UTR / Transaction ID &amp; payment app
+                  </p>
+                </div>
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/15 px-3 py-1.5 text-xs font-semibold text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#09090b]">
+                {analyzingReceipt ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Analyzing...
+                  </>
+                ) : (
+                  <>
+                    <ImagePlus className="h-3.5 w-3.5" />
+                    {repayProofDataUrl ? "Change Image" : "Upload Screenshot"}
+                  </>
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={analyzingReceipt}
+                  onChange={(e) => void handleReceiptFileChange(e)}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            {repayProofDataUrl && (
+              <div className="mt-3 flex items-start gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={repayProofDataUrl}
+                  alt="Payment screenshot preview"
+                  className="h-20 w-20 rounded-lg border border-white/10 object-cover"
+                />
+                <div className="min-w-0 flex-1 space-y-1">
+                  {receiptAnalyzeNote && (
+                    <p className="text-[11px] text-emerald-300">
+                      {receiptAnalyzeNote}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRepayProofDataUrl("");
+                      setReceiptAnalyzeNote(null);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-zinc-200"
+                  >
+                    <X className="h-3 w-3" />
+                    Remove screenshot
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Payment Amount ({currencySymbol})
+              </label>
+              <input
+                type="number"
+                min="0.01"
+                step="any"
+                required
+                autoComplete="off"
+                value={repayAmount}
+                onChange={(e) => setRepayAmount(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Transaction ID / UTR
+              </label>
+              <input
+                type="text"
+                autoComplete="off"
+                value={repayTransactionId}
+                onChange={(e) =>
+                  setRepayTransactionId(e.target.value.toUpperCase())
+                }
+                placeholder="UTR / UPI Ref No"
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 font-mono text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Payment Mode
+              </label>
+              <select
+                value={repayPaymentMethod}
+                onChange={(e) => setRepayPaymentMethod(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              >
+                <option value="UPI">UPI</option>
+                <option value="BANK">Bank Transfer</option>
+                <option value="CASH">Cash</option>
+                <option value="MANUAL">Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                App / Bank Name
+              </label>
+              <input
+                type="text"
+                autoComplete="off"
+                value={repayPaymentApp}
+                onChange={(e) => setRepayPaymentApp(e.target.value)}
+                placeholder="GPay / PhonePe / HDFC"
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                Payment Date
+              </label>
+              <input
+                type="date"
+                value={repayPaymentDate}
+                onChange={(e) => setRepayPaymentDate(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              />
+            </div>
+          </div>
+
+          {repayTarget?.whatsappNumber ? (
+            <div className="space-y-2 rounded-xl border border-white/10 bg-[#09090b] p-3">
+              <label className="flex items-center gap-2 text-xs text-zinc-200">
+                <input
+                  type="checkbox"
+                  checked={repaySendWhatsapp}
+                  onChange={(e) => setRepaySendWhatsapp(e.target.checked)}
+                  className="h-4 w-4 accent-[#d4af37]"
+                />
+                <span>
+                  Auto-send receipt to{" "}
+                  <strong>{repayTarget.personOrEntity}</strong> (
+                  {repayTarget.whatsappNumber}) via WhatsApp
+                </span>
+              </label>
+              {repaySendWhatsapp && whatsappStatus?.status !== "CONNECTED" && (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-[#d4af37]/30 bg-[#d4af37]/10 px-2.5 py-2 text-[11px] text-[#f5dfa0]">
+                  <span>Your WhatsApp is not linked yet.</span>
+                  <button
+                    type="button"
+                    onClick={() => setWhatsappModalOpen(true)}
+                    className="font-semibold text-[#d4af37] underline"
+                  >
+                    Scan QR Now
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#09090b] px-3 py-2.5 text-[11px] text-zinc-400">
+              <span>No WhatsApp number saved for {repayTarget?.personOrEntity}.</span>
+              {repayTarget && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = repayTarget;
+                    setRepayTarget(null);
+                    openEditDebtModal(target);
+                  }}
+                  className="font-semibold text-[#d4af37] hover:underline"
+                >
+                  Add Number
+                </button>
+              )}
+            </div>
+          )}
           <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
@@ -882,6 +1458,27 @@ export function DebtHomeSection({
           </div>
         </form>
       </Modal>
+
+      <WhatsAppLinkModal
+        open={whatsappModalOpen}
+        onClose={() => setWhatsappModalOpen(false)}
+        status={whatsappStatus}
+        onStatusChange={setWhatsappStatus}
+      />
+
+      <DebtReceiptModal
+        open={Boolean(activeReceipt)}
+        onClose={() => setActiveReceipt(null)}
+        debt={activeReceipt?.debt ?? null}
+        payment={activeReceipt?.payment ?? null}
+        delivery={activeReceipt?.delivery}
+        currencySymbol={currencySymbol}
+        user={user}
+        vaultName={vaultName}
+        onSendWhatsapp={
+          onSendDebtWhatsapp ? handleManualWhatsappSend : undefined
+        }
+      />
     </div>
   );
 }

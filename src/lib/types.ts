@@ -71,6 +71,55 @@ export interface Bill {
   autopay: boolean;
 }
 
+export type WhatsAppConnectionStatus =
+  | "DISCONNECTED"
+  | "CONNECTING"
+  | "QR_READY"
+  | "CONNECTED";
+
+export interface WhatsAppSessionStatus {
+  status: WhatsAppConnectionStatus;
+  phoneNumber: string;
+  displayName: string;
+  qrDataUrl: string | null;
+  lastError: string;
+  connectedAt: string | null;
+}
+
+export interface WhatsAppDeliveryResult {
+  attempted: boolean;
+  sent: boolean;
+  status: "SENT" | "NOT_LINKED" | "INVALID_NUMBER" | "FAILED" | "SKIPPED";
+  messageId?: string;
+  recipientNumber?: string;
+  error?: string;
+}
+
+export interface DebtPaymentHistoryItem {
+  date: string;
+  amount: number;
+  paidTotalAfter: number;
+  remainingAfter: number;
+  receiptRef: string;
+  transactionId?: string;
+  paymentMethod?: string;
+  paymentApp?: string;
+  proofImageDataUrl?: string;
+  whatsappStatus: string;
+  whatsappError?: string;
+}
+
+export interface AnalyzedReceiptData {
+  amount: number | null;
+  transactionId: string;
+  paymentMethod: "UPI" | "BANK";
+  paymentApp: string;
+  paymentDate: string;
+  payeeName: string;
+  rawTextPreview: string;
+  source: "gemini" | "openai" | "ocr";
+}
+
 export interface Debt {
   _id: string;
   personOrEntity: string;
@@ -79,6 +128,11 @@ export interface Debt {
   paidAmount: number;
   dueDate: string;
   note: string;
+  whatsappNumber?: string;
+  autoSendWhatsappReceipt?: boolean;
+  paymentHistory?: DebtPaymentHistoryItem[];
+  lastPayment?: DebtPaymentHistoryItem;
+  lastReceiptDelivery?: WhatsAppDeliveryResult;
   status: "ACTIVE" | "SETTLED";
 }
 

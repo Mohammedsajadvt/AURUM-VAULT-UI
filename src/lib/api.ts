@@ -1,4 +1,5 @@
 import type {
+  AnalyzedReceiptData,
   AssetItem,
   AssistantResponse,
   AuthResponse,
@@ -19,6 +20,8 @@ import type {
   HomeAllowance,
   IntelligenceData,
   SavingsGoal,
+  WhatsAppDeliveryResult,
+  WhatsAppSessionStatus,
 } from "./types";
 
 const DIRECT_API_BASE =
@@ -246,13 +249,54 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
-  repayDebt: (id: string, amount: number, adjustBalance: boolean) =>
+  repayDebt: (
+    id: string,
+    amount: number,
+    adjustBalance: boolean,
+    meta?: {
+      sendWhatsappReceipt?: boolean;
+      transactionId?: string;
+      paymentMethod?: string;
+      paymentApp?: string;
+      paymentDate?: string;
+      proofImageDataUrl?: string;
+    },
+  ) =>
     request<Debt>(`/debts/${id}/repay`, {
       method: "POST",
-      body: JSON.stringify({ amount, adjustBalance }),
+      body: JSON.stringify({
+        amount,
+        adjustBalance,
+        ...(meta ?? {}),
+      }),
+    }),
+  analyzeDebtReceipt: (imageDataUrl: string) =>
+    request<AnalyzedReceiptData>("/debts/analyze-receipt", {
+      method: "POST",
+      body: JSON.stringify({ imageDataUrl }),
+    }),
+  sendDebtWhatsappReceipt: (id: string) =>
+    request<{
+      debtId: string;
+      personOrEntity: string;
+      delivery: WhatsAppDeliveryResult;
+    }>(`/debts/${id}/send-whatsapp`, {
+      method: "POST",
     }),
   deleteDebt: (id: string) =>
     request<{ deleted: boolean }>(`/debts/${id}`, { method: "DELETE" }),
+
+  // Per-user WhatsApp QR linking
+  getWhatsappStatus: () =>
+    request<WhatsAppSessionStatus>("/whatsapp/status"),
+  connectWhatsapp: () =>
+    request<WhatsAppSessionStatus>("/whatsapp/connect", {
+      method: "POST",
+    }),
+  disconnectWhatsapp: () =>
+    request<WhatsAppSessionStatus>("/whatsapp/disconnect", {
+      method: "POST",
+    }),
 
   // Home Allowances
   createHomeAllowance: (payload: Partial<HomeAllowance>) =>

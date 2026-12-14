@@ -284,24 +284,33 @@ export function SavingsApp() {
     };
   }, [activeMonth, authReady, authUser, fetchMonthData, handleSignOut]);
 
-  async function runAction(label: string, fn: () => Promise<unknown>) {
+  async function runActionWithResult<T>(
+    label: string,
+    fn: () => Promise<T>,
+  ): Promise<T | undefined> {
     setBusyMessage(label);
     setError(null);
     try {
-      await fn();
+      const result = await fn();
       const monthToLoad = activeMonth || new Date().toISOString().slice(0, 7);
       const { dash, intel } = await fetchMonthData(monthToLoad);
       setData(dash);
       setIntelligence(intel);
+      return result;
     } catch (err) {
       if (err instanceof UnauthorizedError) {
         handleSignOut();
-        return;
+        return undefined;
       }
       setError(err instanceof Error ? err.message : "Action failed");
+      return undefined;
     } finally {
       setBusyMessage(null);
     }
+  }
+
+  async function runAction(label: string, fn: () => Promise<unknown>) {
+    await runActionWithResult(label, fn);
   }
 
   function handleAuthSuccess(auth: AuthResponse) {
@@ -795,9 +804,14 @@ export function SavingsApp() {
                     api.updateDebt(id, payload),
                   )
                 }
-                onRepayDebt={(id, amount, adjust) =>
-                  runAction("Recording repayment...", () =>
-                    api.repayDebt(id, amount, adjust),
+                onRepayDebt={(id, amount, adjust, meta) =>
+                  runActionWithResult("Recording repayment...", () =>
+                    api.repayDebt(id, amount, adjust, meta),
+                  )
+                }
+                onSendDebtWhatsapp={(id) =>
+                  runActionWithResult("Sending WhatsApp receipt...", () =>
+                    api.sendDebtWhatsappReceipt(id),
                   )
                 }
                 onDeleteDebt={(id) =>
