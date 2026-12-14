@@ -100,9 +100,9 @@ export function AuthView({ onSuccess }: AuthViewProps) {
           return;
         }
 
-        const cleanCode = resetCode.trim().toUpperCase();
-        if (cleanCode.length < 6) {
-          setError("Enter the verification code sent to your email.");
+        const cleanCode = resetCode.replace(/\D/g, "");
+        if (cleanCode.length !== 6) {
+          setError("Enter the 6-digit verification code sent to your email.");
           return;
         }
         if (password.length < 6) {
@@ -240,8 +240,8 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                 ? "Enter your email and password to access your vault."
                 : mode === "forgot"
                   ? forgotStep === "verify"
-                    ? "Enter the 8-character code sent to your registered email and choose a new password."
-                    : "Enter your registered email to verify your account and receive a random reset code."
+                    ? "Enter the 6-digit code sent to your registered email and choose a new password."
+                    : "Enter your registered email to verify your account and receive a 6-digit reset code."
                   : "Set up your private space for salary, bills, expenses, and goals."}
             </p>
           </div>
@@ -346,7 +346,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                       htmlFor="reset-code"
                       className="block text-xs font-medium text-zinc-400"
                     >
-                      Verification Code (Letters & Numbers)
+                      Verification Code (6 Digits)
                     </label>
                     <button
                       type="button"
@@ -366,16 +366,20 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                       id="reset-code"
                       name="reset_code"
                       type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]{6}"
                       required
                       minLength={6}
-                      maxLength={16}
+                      maxLength={6}
                       autoComplete="one-time-code"
                       value={resetCode}
                       onChange={(e) =>
-                        setResetCode(e.target.value.toUpperCase())
+                        setResetCode(
+                          e.target.value.replace(/\D/g, "").slice(0, 6),
+                        )
                       }
-                      placeholder="e.g. K7M9P2X4"
-                      className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-3.5 font-mono text-sm tracking-[0.2em] text-zinc-100 uppercase outline-none focus:border-[#d4af37]"
+                      placeholder="e.g. 482910"
+                      className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-3.5 font-mono text-sm tracking-[0.2em] text-zinc-100 outline-none focus:border-[#d4af37]"
                     />
                   </div>
                 </div>
