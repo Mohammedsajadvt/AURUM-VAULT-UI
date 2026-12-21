@@ -265,8 +265,7 @@ export function InvoiceModal({
                 Google Drive Monthly Report Backup
               </p>
               <p className="mt-0.5 text-[11px] text-zinc-400">
-                Web-only access · Auto-runs monthly via Cron (
-                {gdriveStatus?.cronExpression || "0 2 1 * *"}) & CLI
+                Web-only access · Auto-saves previous month PDF on the 1st of every month (02:00 {gdriveStatus?.cronTimezone || "Asia/Kolkata"}) & CLI
               </p>
             </div>
             {gdriveStatus && (

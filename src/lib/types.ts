@@ -641,6 +641,7 @@ export interface GdriveBackupStatus {
   serviceAccountEmail?: string;
   cronEnabled: boolean;
   cronExpression: string;
+  cronTimezone?: string;
   autoBackupEnabled: boolean;
   userGdriveLink?: string;
   folderUrl: string;
