@@ -16,17 +16,27 @@ class AurumVaultApp extends StatefulWidget {
   State<AurumVaultApp> createState() => _AurumVaultAppState();
 }
 
-class _AurumVaultAppState extends State<AurumVaultApp> {
+class _AurumVaultAppState extends State<AurumVaultApp>
+    with WidgetsBindingObserver {
   final VaultController _controller = VaultController();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller.initialize();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _controller.checkSessionExpiry();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
   }

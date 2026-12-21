@@ -839,6 +839,12 @@ class _VaultShellState extends State<VaultShell> {
           getCategories: () => c.data?.categories ?? data.categories,
           currencySymbol: sym,
           activeMonth: c.activeMonth,
+          monthlyBudget:
+              data.summary.currentSalary > data.summary.monthlySavingsTarget
+                  ? data.summary.currentSalary -
+                      data.summary.monthlySavingsTarget
+                  : data.summary.currentSalary,
+          userId: user.id,
           onAddExpense: (p) =>
               c.runAction('Saving expense...', () => c.api.createExpense(p)),
           onBatchImportExpenses: (items) => c.runAction(
@@ -867,6 +873,7 @@ class _VaultShellState extends State<VaultShell> {
           currentBankBalance: data.profile.currentBankBalance,
           currencySymbol: sym,
           activeMonth: c.activeMonth,
+          userId: user.id,
           savingsGoals: data.savingsGoals,
           onAddEarning: (p) => c.runAction(
               'Crediting earning to balance...', () => c.api.createEarning(p)),
@@ -925,12 +932,17 @@ class _VaultShellState extends State<VaultShell> {
           activeMonth: c.activeMonth,
           user: user,
           vaultName: data.profile.ownerName,
+          api: c.api,
           onAddDebt: (p) =>
               c.runAction('Saving debt...', () => c.api.createDebt(p)),
           onUpdateDebt: (id, p) =>
               c.runAction('Updating debt...', () => c.api.updateDebt(id, p)),
-          onRepayDebt: (id, amt, adj) => c.runAction(
-              'Recording repayment...', () => c.api.repayDebt(id, amt, adj)),
+          onRepayDebt: (id, amt, adj, meta) => c.runActionWithResult(
+              'Recording repayment...',
+              () => c.api.repayDebt(id, amt, adj, meta: meta)),
+          onSendDebtWhatsapp: (id) => c.runActionWithResult(
+              'Sending WhatsApp receipt...',
+              () => c.api.sendDebtWhatsappReceipt(id)),
           onDeleteDebt: (id) =>
               c.runAction('Deleting debt...', () => c.api.deleteDebt(id)),
           onAddAllowance: (p) => c.runAction('Saving home allowance...',

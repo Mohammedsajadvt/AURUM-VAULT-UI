@@ -34,6 +34,25 @@ const API_BASE = typeof window === "undefined" ? DIRECT_API_BASE : "/api";
 
 const TOKEN_KEY = "aurum_vault_token";
 const USER_KEY = "aurum_vault_user";
+const EXPIRES_AT_KEY = "aurum_vault_expires_at";
+
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(
+      base64.length + ((4 - (base64.length % 4)) % 4),
+      "=",
+    );
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
 
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -50,16 +69,72 @@ export function getStoredUser(): AuthUser | null {
   }
 }
 
+export function getTokenExpiryMs(token?: string | null): number | null {
+  const target = token ?? getStoredToken();
+  if (target) {
+    const payload = decodeJwtPayload(target);
+    if (typeof payload?.exp === "number" && Number.isFinite(payload.exp)) {
+      return payload.exp * 1000;
+    }
+  }
+  if (typeof window !== "undefined") {
+    const raw = window.localStorage.getItem(EXPIRES_AT_KEY);
+    if (raw) {
+      const parsed = Date.parse(raw);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+  return null;
+}
+
+export function isTokenExpired(token?: string | null): boolean {
+  const target = token ?? getStoredToken();
+  if (!target) return true;
+  const expiryMs = getTokenExpiryMs(target);
+  if (expiryMs === null) return false;
+  return Date.now() >= expiryMs;
+}
+
+export function decodeUserFromToken(token?: string | null): AuthUser | null {
+  const target = token ?? getStoredToken();
+  if (!target) return null;
+  const payload = decodeJwtPayload(target);
+  if (!payload || typeof payload.sub !== "string") return null;
+  return {
+    id: payload.sub,
+    name: typeof payload.name === "string" ? payload.name : "",
+    email: typeof payload.email === "string" ? payload.email : "",
+  };
+}
+
+export function updateStoredUser(user: AuthUser): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(USER_KEY, JSON.stringify(user));
+  if (user.expiresAt) {
+    window.localStorage.setItem(EXPIRES_AT_KEY, user.expiresAt);
+  }
+}
+
 export function setAuthSession(auth: AuthResponse): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(TOKEN_KEY, auth.accessToken);
   window.localStorage.setItem(USER_KEY, JSON.stringify(auth.user));
+  const expiryMs =
+    (auth.expiresAt ? Date.parse(auth.expiresAt) : NaN) ||
+    getTokenExpiryMs(auth.accessToken);
+  if (typeof expiryMs === "number" && Number.isFinite(expiryMs)) {
+    window.localStorage.setItem(
+      EXPIRES_AT_KEY,
+      new Date(expiryMs).toISOString(),
+    );
+  }
 }
 
 export function clearAuthSession(): void {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(TOKEN_KEY);
   window.localStorage.removeItem(USER_KEY);
+  window.localStorage.removeItem(EXPIRES_AT_KEY);
 }
 
 export class UnauthorizedError extends Error {

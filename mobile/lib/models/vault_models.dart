@@ -39,34 +39,49 @@ class AuthUser {
   final String id;
   final String name;
   final String email;
+  final String? expiresAt;
 
   const AuthUser({
     required this.id,
     required this.name,
     required this.email,
+    this.expiresAt,
   });
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
         id: _asString(json['id'] ?? json['_id']),
         name: _asString(json['name']),
         email: _asString(json['email']),
+        expiresAt: json['expiresAt']?.toString(),
       );
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
         'email': email,
+        if (expiresAt != null) 'expiresAt': expiresAt,
       };
 }
 
 class AuthResponse {
   final String accessToken;
+  final String? expiresAt;
+  final int? expiresInSeconds;
   final AuthUser user;
 
-  const AuthResponse({required this.accessToken, required this.user});
+  const AuthResponse({
+    required this.accessToken,
+    required this.user,
+    this.expiresAt,
+    this.expiresInSeconds,
+  });
 
   factory AuthResponse.fromJson(Map<String, dynamic> json) => AuthResponse(
         accessToken: _asString(json['accessToken']),
+        expiresAt: json['expiresAt']?.toString(),
+        expiresInSeconds: json['expiresInSeconds'] == null
+            ? null
+            : _asInt(json['expiresInSeconds']),
         user: AuthUser.fromJson(
           (json['user'] as Map<String, dynamic>?) ?? const {},
         ),
@@ -269,6 +284,139 @@ class Bill {
       );
 }
 
+class WhatsAppSessionStatus {
+  final String status; // DISCONNECTED | CONNECTING | QR_READY | CONNECTED
+  final String phoneNumber;
+  final String displayName;
+  final String? qrDataUrl;
+  final String lastError;
+  final String? connectedAt;
+
+  const WhatsAppSessionStatus({
+    required this.status,
+    required this.phoneNumber,
+    required this.displayName,
+    this.qrDataUrl,
+    required this.lastError,
+    this.connectedAt,
+  });
+
+  factory WhatsAppSessionStatus.fromJson(Map<String, dynamic> json) =>
+      WhatsAppSessionStatus(
+        status: _asString(json['status'], 'DISCONNECTED'),
+        phoneNumber: _asString(json['phoneNumber']),
+        displayName: _asString(json['displayName']),
+        qrDataUrl: json['qrDataUrl']?.toString(),
+        lastError: _asString(json['lastError']),
+        connectedAt: json['connectedAt']?.toString(),
+      );
+}
+
+class WhatsAppDeliveryResult {
+  final bool attempted;
+  final bool sent;
+  final String status; // SENT | NOT_LINKED | INVALID_NUMBER | FAILED | SKIPPED
+  final String? messageId;
+  final String? recipientNumber;
+  final String? error;
+
+  const WhatsAppDeliveryResult({
+    required this.attempted,
+    required this.sent,
+    required this.status,
+    this.messageId,
+    this.recipientNumber,
+    this.error,
+  });
+
+  factory WhatsAppDeliveryResult.fromJson(Map<String, dynamic> json) =>
+      WhatsAppDeliveryResult(
+        attempted: _asBool(json['attempted']),
+        sent: _asBool(json['sent']),
+        status: _asString(json['status'], 'SKIPPED'),
+        messageId: json['messageId']?.toString(),
+        recipientNumber: json['recipientNumber']?.toString(),
+        error: json['error']?.toString(),
+      );
+}
+
+class DebtPaymentHistoryItem {
+  final String date;
+  final double amount;
+  final double paidTotalAfter;
+  final double remainingAfter;
+  final String receiptRef;
+  final String transactionId;
+  final String paymentMethod;
+  final String paymentApp;
+  final String proofImageDataUrl;
+  final String whatsappStatus;
+  final String? whatsappError;
+
+  const DebtPaymentHistoryItem({
+    required this.date,
+    required this.amount,
+    required this.paidTotalAfter,
+    required this.remainingAfter,
+    required this.receiptRef,
+    this.transactionId = '',
+    this.paymentMethod = '',
+    this.paymentApp = '',
+    this.proofImageDataUrl = '',
+    this.whatsappStatus = 'SKIPPED',
+    this.whatsappError,
+  });
+
+  factory DebtPaymentHistoryItem.fromJson(Map<String, dynamic> json) =>
+      DebtPaymentHistoryItem(
+        date: _asString(json['date']),
+        amount: _asDouble(json['amount']),
+        paidTotalAfter: _asDouble(json['paidTotalAfter']),
+        remainingAfter: _asDouble(json['remainingAfter']),
+        receiptRef: _asString(json['receiptRef']),
+        transactionId: _asString(json['transactionId']),
+        paymentMethod: _asString(json['paymentMethod']),
+        paymentApp: _asString(json['paymentApp']),
+        proofImageDataUrl: _asString(json['proofImageDataUrl']),
+        whatsappStatus: _asString(json['whatsappStatus'], 'SKIPPED'),
+        whatsappError: json['whatsappError']?.toString(),
+      );
+}
+
+class AnalyzedReceiptData {
+  final double? amount;
+  final String transactionId;
+  final String paymentMethod;
+  final String paymentApp;
+  final String paymentDate;
+  final String payeeName;
+  final String rawTextPreview;
+  final String source;
+
+  const AnalyzedReceiptData({
+    this.amount,
+    required this.transactionId,
+    required this.paymentMethod,
+    required this.paymentApp,
+    required this.paymentDate,
+    required this.payeeName,
+    required this.rawTextPreview,
+    required this.source,
+  });
+
+  factory AnalyzedReceiptData.fromJson(Map<String, dynamic> json) =>
+      AnalyzedReceiptData(
+        amount: json['amount'] == null ? null : _asDouble(json['amount']),
+        transactionId: _asString(json['transactionId']),
+        paymentMethod: _asString(json['paymentMethod'], 'UPI'),
+        paymentApp: _asString(json['paymentApp']),
+        paymentDate: _asString(json['paymentDate']),
+        payeeName: _asString(json['payeeName']),
+        rawTextPreview: _asString(json['rawTextPreview']),
+        source: _asString(json['source'], 'ocr'),
+      );
+}
+
 class Debt {
   final String id;
   final String personOrEntity;
@@ -277,6 +425,11 @@ class Debt {
   final double paidAmount;
   final String dueDate;
   final String note;
+  final String whatsappNumber;
+  final bool autoSendWhatsappReceipt;
+  final List<DebtPaymentHistoryItem> paymentHistory;
+  final DebtPaymentHistoryItem? lastPayment;
+  final WhatsAppDeliveryResult? lastReceiptDelivery;
   final String status; // ACTIVE | SETTLED
 
   const Debt({
@@ -287,6 +440,11 @@ class Debt {
     required this.paidAmount,
     required this.dueDate,
     required this.note,
+    this.whatsappNumber = '',
+    this.autoSendWhatsappReceipt = true,
+    this.paymentHistory = const [],
+    this.lastPayment,
+    this.lastReceiptDelivery,
     required this.status,
   });
 
@@ -298,6 +456,23 @@ class Debt {
         paidAmount: _asDouble(json['paidAmount']),
         dueDate: _asString(json['dueDate']),
         note: _asString(json['note']),
+        whatsappNumber: _asString(json['whatsappNumber']),
+        autoSendWhatsappReceipt: json['autoSendWhatsappReceipt'] == null
+            ? true
+            : _asBool(json['autoSendWhatsappReceipt'], true),
+        paymentHistory: ((json['paymentHistory'] as List?) ?? [])
+            .whereType<Map>()
+            .map((e) =>
+                DebtPaymentHistoryItem.fromJson(e.cast<String, dynamic>()))
+            .toList(),
+        lastPayment: json['lastPayment'] is Map
+            ? DebtPaymentHistoryItem.fromJson(
+                (json['lastPayment'] as Map).cast<String, dynamic>())
+            : null,
+        lastReceiptDelivery: json['lastReceiptDelivery'] is Map
+            ? WhatsAppDeliveryResult.fromJson(
+                (json['lastReceiptDelivery'] as Map).cast<String, dynamic>())
+            : null,
         status: _asString(json['status'], 'ACTIVE'),
       );
 }

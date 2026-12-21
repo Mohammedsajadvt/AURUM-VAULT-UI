@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../config/build_info.dart';
 import '../state/vault_controller.dart';
 import '../theme/aurum_theme.dart';
 import '../widgets/aurum_widgets.dart';
@@ -19,13 +21,66 @@ class _AuthScreenState extends State<AuthScreen> {
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
-  final _tokenCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
+  final List<TextEditingController> _otpCtrls =
+      List.generate(6, (_) => TextEditingController());
+  final List<FocusNode> _otpNodes = List.generate(6, (_) => FocusNode());
+  final List<FocusNode> _otpKeyNodes =
+      List.generate(6, (_) => FocusNode(skipTraversal: true));
 
   bool _showPassword = false;
   bool _loading = false;
+  bool _resendingCode = false;
   String? _error;
   String? _notice;
+
+  String get _otpCode => _otpCtrls.map((c) => c.text.trim()).join();
+
+  void _clearOtp() {
+    for (final c in _otpCtrls) {
+      c.clear();
+    }
+  }
+
+  void _fillOtpFrom(int index, String raw) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return;
+    final start = digits.length >= 6 ? 0 : index;
+    for (var i = 0; i < digits.length && start + i < 6; i++) {
+      _otpCtrls[start + i].text = digits[i];
+      _otpCtrls[start + i].selection = const TextSelection.collapsed(offset: 1);
+    }
+    final nextFocus = (start + digits.length).clamp(0, 5);
+    _otpNodes[nextFocus].requestFocus();
+    setState(() {});
+  }
+
+  Future<void> _resendResetCode() async {
+    final email = _emailCtrl.text.trim();
+    if (email.isEmpty) {
+      setState(() => _error = 'Enter your registered email address first.');
+      return;
+    }
+    setState(() {
+      _error = null;
+      _notice = null;
+      _resendingCode = true;
+    });
+    try {
+      final msg = await widget.controller.api.forgotPassword(email);
+      _clearOtp();
+      if (mounted) {
+        setState(() => _notice = msg);
+        _otpNodes[0].requestFocus();
+      }
+    } catch (err) {
+      if (mounted) {
+        setState(() => _error = err.toString().replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) setState(() => _resendingCode = false);
+    }
+  }
 
   @override
   void initState() {
@@ -38,8 +93,16 @@ class _AuthScreenState extends State<AuthScreen> {
     _nameCtrl.dispose();
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
-    _tokenCtrl.dispose();
     _confirmCtrl.dispose();
+    for (final c in _otpCtrls) {
+      c.dispose();
+    }
+    for (final n in _otpNodes) {
+      n.dispose();
+    }
+    for (final n in _otpKeyNodes) {
+      n.dispose();
+    }
     super.dispose();
   }
 
@@ -48,6 +111,7 @@ class _AuthScreenState extends State<AuthScreen> {
       _mode = next;
       _error = null;
       _notice = null;
+      _clearOtp();
       _passwordCtrl.clear();
       _confirmCtrl.clear();
     });
@@ -66,7 +130,7 @@ class _AuthScreenState extends State<AuthScreen> {
         final msg = await widget.controller.api.forgotPassword(email);
         setState(() {
           _notice = msg;
-          _tokenCtrl.clear();
+          _clearOtp();
           _passwordCtrl.clear();
           _confirmCtrl.clear();
           _mode = _AuthMode.resetWithToken;
@@ -75,9 +139,14 @@ class _AuthScreenState extends State<AuthScreen> {
       }
 
       if (_mode == _AuthMode.resetWithToken) {
-        final token = _tokenCtrl.text.trim().toUpperCase();
+        final token = _otpCode;
         final email = _emailCtrl.text.trim();
-        if (token.isEmpty) throw Exception('Enter your verification code.');
+        if (email.isEmpty) {
+          throw Exception('Enter your registered email address.');
+        }
+        if (!RegExp(r'^\d{6}$').hasMatch(token)) {
+          throw Exception('Enter the 6-digit verification code sent to your email.');
+        }
         if (_passwordCtrl.text.length < 6) {
           throw Exception('Password must be at least 6 characters.');
         }
@@ -95,7 +164,7 @@ class _AuthScreenState extends State<AuthScreen> {
         setState(() {
           _notice = msg;
           _mode = _AuthMode.signin;
-          _tokenCtrl.clear();
+          _clearOtp();
           _passwordCtrl.clear();
           _confirmCtrl.clear();
         });
@@ -221,7 +290,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           : _mode == _AuthMode.forgot
                               ? 'Enter your registered email to verify your account and receive a random reset code.'
                               : _mode == _AuthMode.resetWithToken
-                                  ? 'Enter the 8-character code sent to your email and choose a new password.'
+                                  ? 'Enter the 6-digit code sent to your email and choose a new password.'
                                   : 'Set up your private space for salary, bills, expenses, and goals.',
                       style: const TextStyle(
                           fontSize: 12, color: AurumColors.textSecondary),
@@ -273,20 +342,102 @@ class _AuthScreenState extends State<AuthScreen> {
                         controller: _emailCtrl,
                         keyboardType: TextInputType.emailAddress,
                         decoration: const InputDecoration(
-                          labelText: 'Email Address (optional)',
+                          labelText: 'Email Address',
                           hintText: 'you@example.com',
                           prefixIcon: Icon(Icons.mail_outline_rounded, size: 18),
                         ),
                       ),
                       const SizedBox(height: 12),
-                      TextField(
-                        controller: _tokenCtrl,
-                        textCapitalization: TextCapitalization.characters,
-                        decoration: const InputDecoration(
-                          labelText: 'Verification Code (Letters & Numbers)',
-                          hintText: 'e.g. K7M9P2X4',
-                          prefixIcon: Icon(Icons.vpn_key_outlined, size: 18),
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Verification Code (6 Digits)',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AurumColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton(
+                            onPressed: _resendingCode ? null : _resendResetCode,
+                            style: TextButton.styleFrom(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 6),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              _resendingCode ? 'Sending...' : 'Send New Code',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AurumColors.gold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: List.generate(6, (index) {
+                          return Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.only(right: index < 5 ? 6 : 0),
+                              child: KeyboardListener(
+                                focusNode: _otpKeyNodes[index],
+                                onKeyEvent: (event) {
+                                  if (event is KeyDownEvent &&
+                                      event.logicalKey ==
+                                          LogicalKeyboardKey.backspace &&
+                                      _otpCtrls[index].text.isEmpty &&
+                                      index > 0) {
+                                    _otpCtrls[index - 1].clear();
+                                    _otpNodes[index - 1].requestFocus();
+                                    setState(() {});
+                                  }
+                                },
+                                child: TextField(
+                                  controller: _otpCtrls[index],
+                                  focusNode: _otpNodes[index],
+                                  textAlign: TextAlign.center,
+                                  keyboardType: TextInputType.number,
+                                  autofillHints: index == 0
+                                      ? const [AutofillHints.oneTimeCode]
+                                      : null,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'monospace',
+                                  ),
+                                  decoration: const InputDecoration(
+                                    counterText: '',
+                                    contentPadding:
+                                        EdgeInsets.symmetric(vertical: 12),
+                                  ),
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                  onChanged: (val) {
+                                    final digits =
+                                        val.replaceAll(RegExp(r'\D'), '');
+                                    if (digits.length > 1) {
+                                      _fillOtpFrom(index, digits);
+                                      return;
+                                    }
+                                    if (digits.isNotEmpty && index < 5) {
+                                      _otpNodes[index + 1].requestFocus();
+                                    }
+                                    setState(() {});
+                                  },
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
                       ),
                       const SizedBox(height: 12),
                     ] else ...[
@@ -434,6 +585,16 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      BuildInfo.displayLabel,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AurumColors.textMuted,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],

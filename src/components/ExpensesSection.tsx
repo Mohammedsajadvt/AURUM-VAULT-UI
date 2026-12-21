@@ -3,6 +3,8 @@
 import {
   Bike,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   FileUp,
   Pencil,
   Plus,
@@ -39,6 +41,17 @@ import { Modal } from "./Modal";
 const EXPENSE_USAGE_STORAGE_PREFIX = "aurum_vault_expense_usage_v1";
 const EXPENSE_USAGE_EVENT = "aurum-expense-usage-updated";
 
+const CATEGORY_CHART_PALETTE = [
+  "#0E33F3",
+  "#57A4F2",
+  "#A0CCF8",
+  "#37ABFF",
+  "#6C7CFF",
+  "#38BDF8",
+  "#2F51FF",
+  "#93C5FD",
+];
+
 interface QuickExpensePreset {
   title: string;
   category: string;
@@ -55,6 +68,7 @@ interface ExpensesSectionProps {
   categories: CategoryItem[];
   currencySymbol: string;
   activeMonth: string;
+  monthlyBudget?: number;
   onAddExpense: (
     payload: Partial<Expense> & { deductFromBalance?: boolean },
   ) => Promise<void>;
@@ -79,11 +93,446 @@ interface ExpensesSectionProps {
   onCloseExternalModal?: () => void;
 }
 
+const WEEKDAY_LABELS = ["Mo", "Tu", "We", "Th", "Fri", "Sa", "Su"] as const;
+
+function toDateKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function parseDateKey(dateKey: string): Date {
+  const parts = dateKey.split("-").map(Number);
+  if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+  return new Date();
+}
+
+function getMondayOfWeek(anchorDate: Date): Date {
+  const day = anchorDate.getDay(); // 0=Sun..6=Sat
+  const diff = day === 0 ? -6 : 1 - day;
+  return new Date(
+    anchorDate.getFullYear(),
+    anchorDate.getMonth(),
+    anchorDate.getDate() + diff,
+  );
+}
+
+function getDefaultAnchorDateKey(activeMonth: string): string {
+  const todayKey = getCurrentDateKey();
+  if (todayKey.startsWith(activeMonth)) return todayKey;
+  return `${activeMonth}-01`;
+}
+
+function formatMonthYearLabel(date: Date): string {
+  const month = date.toLocaleDateString("en-US", { month: "long" });
+  return `${month} - ${date.getFullYear()}`;
+}
+
+function formatReadableDate(dateKey: string): string {
+  const parts = dateKey.split("-").map(Number);
+  if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) {
+    return dateKey;
+  }
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  return d.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatPaymentLabel(method: PaymentMethod): string {
+  switch (method) {
+    case "UPI":
+      return "UPI";
+    case "CASH":
+      return "Cash";
+    case "CARD":
+      return "Card";
+    case "BANK":
+      return "Bank Transfer";
+  }
+}
+
+function polarPoint(cx: number, cy: number, r: number, angleDeg: number) {
+  const rad = (angleDeg * Math.PI) / 180;
+  return {
+    x: cx + r * Math.cos(rad),
+    y: cy + r * Math.sin(rad),
+  };
+}
+
+function describeArc(
+  cx: number,
+  cy: number,
+  r: number,
+  startDeg: number,
+  endDeg: number,
+): string {
+  const start = polarPoint(cx, cy, r, startDeg);
+  const end = polarPoint(cx, cy, r, endDeg);
+  const largeArc = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+}
+
+interface WeekCalendarCardProps {
+  weekAnchorDateKey: string;
+  selectedDateKey: string | null;
+  activeMonth: string;
+  expenseDateSet: Set<string>;
+  onShiftWeek: (deltaWeeks: number) => void;
+  onSelectDate: (dateKey: string) => void;
+  compact?: boolean;
+}
+
+function WeekCalendarCard({
+  weekAnchorDateKey,
+  selectedDateKey,
+  activeMonth,
+  expenseDateSet,
+  onShiftWeek,
+  onSelectDate,
+  compact = false,
+}: WeekCalendarCardProps) {
+  const anchorDate = parseDateKey(weekAnchorDateKey);
+  const monday = getMondayOfWeek(anchorDate);
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(
+      monday.getFullYear(),
+      monday.getMonth(),
+      monday.getDate() + i,
+    );
+    return {
+      date: d,
+      key: toDateKey(d),
+      dayNum: d.getDate(),
+      inActiveMonth: toDateKey(d).startsWith(activeMonth),
+    };
+  });
+
+  const headerDate = selectedDateKey ? parseDateKey(selectedDateKey) : anchorDate;
+
+  return (
+    <div
+      className={`rounded-[24px] bg-[#0F1B26] border border-[#3E4C59]/40 shadow-[0_8px_32px_rgba(27,32,37,0.85)] ${
+        compact ? "p-3.5" : "p-4 sm:p-5"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => onShiftWeek(-1)}
+          aria-label="Previous week"
+          className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#9BA1A8]/50 text-[#F5F6F7] transition hover:border-[#37ABFF] hover:bg-[#1F2933]"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+
+        <span className="text-[14px] font-semibold text-[#F5F6F7]">
+          {formatMonthYearLabel(headerDate)}
+        </span>
+
+        <button
+          type="button"
+          onClick={() => onShiftWeek(1)}
+          aria-label="Next week"
+          className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#9BA1A8]/50 text-[#F5F6F7] transition hover:border-[#37ABFF] hover:bg-[#1F2933]"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="mt-3 grid grid-cols-7 gap-1 text-center">
+        {WEEKDAY_LABELS.map((label) => (
+          <div
+            key={label}
+            className="py-1.5 text-[12px] font-semibold tracking-[0.02em] text-[#F5F6F7]"
+          >
+            {label}
+          </div>
+        ))}
+        {weekDays.map((day) => {
+          const isSelected = selectedDateKey === day.key;
+          const hasEntries = expenseDateSet.has(day.key);
+          return (
+            <button
+              key={day.key}
+              type="button"
+              onClick={() => onSelectDate(day.key)}
+              className={`relative flex h-10 flex-col items-center justify-center rounded-[12px] text-[14px] tabular-nums transition ${
+                isSelected
+                  ? "bg-[#0E33F3] font-semibold text-white shadow-[0_6px_16px_rgba(14,51,243,0.45)]"
+                  : day.inActiveMonth
+                    ? "text-[#F5F6F7] hover:bg-[#1F2933]"
+                    : "text-[#9BA1A8] hover:bg-[#1F2933]/60"
+              }`}
+            >
+              <span>{day.dayNum}</span>
+              {hasEntries && (
+                <span
+                  className={`mt-0.5 h-1 w-1 rounded-full ${
+                    isSelected ? "bg-white" : "bg-[#57A4F2]"
+                  }`}
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+interface BudgetRingHeroProps {
+  spentAmount: number;
+  budgetAmount: number;
+  currencySymbol: string;
+  label: string;
+}
+
+function BudgetRingHero({
+  spentAmount,
+  budgetAmount,
+  currencySymbol,
+  label,
+}: BudgetRingHeroProps) {
+  const safeBudget = budgetAmount > 0 ? budgetAmount : Math.max(spentAmount, 1);
+  const rawPercent = Math.round((spentAmount / safeBudget) * 100);
+  const clampedFraction = Math.max(0, Math.min(1, spentAmount / safeBudget));
+  const ringRadius = 72;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const dashOffset = ringCircumference * (1 - clampedFraction);
+
+  return (
+    <div className="flex flex-col items-center justify-center gap-3.5 text-center">
+      <div className="relative flex h-[164px] w-[164px] items-center justify-center">
+        <svg
+          className="absolute inset-0 h-full w-full -rotate-90"
+          viewBox="0 0 164 164"
+          aria-hidden="true"
+        >
+          <circle
+            cx="82"
+            cy="82"
+            r={ringRadius}
+            fill="none"
+            stroke="#3E4C59"
+            strokeOpacity="0.65"
+            strokeWidth="12"
+          />
+          <circle
+            cx="82"
+            cy="82"
+            r={ringRadius}
+            fill="none"
+            stroke="url(#expenseRingGrad)"
+            strokeWidth="12"
+            strokeLinecap="round"
+            strokeDasharray={ringCircumference}
+            strokeDashoffset={dashOffset}
+          />
+          <defs>
+            <linearGradient
+              id="expenseRingGrad"
+              x1="0%"
+              y1="0%"
+              x2="100%"
+              y2="100%"
+            >
+              <stop offset="0%" stopColor="#57A4F2" />
+              <stop offset="100%" stopColor="#0E33F3" />
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <div
+          className="flex h-[120px] w-[120px] items-center justify-center rounded-full px-2 shadow-[0_12px_28px_rgba(29,65,249,0.45)]"
+          style={{
+            backgroundImage:
+              "linear-gradient(210deg, rgb(47, 81, 255) 0%, rgb(14, 51, 243) 100%)",
+          }}
+        >
+          <span className="text-[22px] font-medium leading-tight text-white tabular-nums">
+            {formatMoney(spentAmount, currencySymbol)}
+          </span>
+        </div>
+      </div>
+
+      <p className="max-w-[210px] text-[13px] font-semibold leading-[19px] text-[#F5F6F7]">
+        {budgetAmount > 0
+          ? `You have spent ${rawPercent}% of your budget`
+          : label}
+      </p>
+    </div>
+  );
+}
+
+interface CategoryBreakdownSlice {
+  category: string;
+  amount: number;
+  percent: number;
+  color: string;
+}
+
+function buildGaugeSegments(
+  slices: CategoryBreakdownSlice[],
+  cx: number,
+  cy: number,
+  radius: number,
+  activeCategory: string,
+) {
+  const startAngle = 180;
+  const totalSweep = 180;
+  const gapDeg = slices.length > 1 ? 3 : 0;
+  const usableSweep = Math.max(20, totalSweep - gapDeg * (slices.length - 1));
+  const result: Array<
+    CategoryBreakdownSlice & {
+      idx: number;
+      path: string;
+      labelPos: { x: number; y: number };
+    }
+  > = [];
+
+  let cursor = startAngle;
+  for (let idx = 0; idx < slices.length; idx++) {
+    const slice = slices[idx];
+    const span = (slice.percent / 100) * usableSweep;
+    const segStart = cursor;
+    const segEnd = cursor + Math.max(4, span);
+    cursor = segEnd + gapDeg;
+    const midAngle = (segStart + segEnd) / 2;
+    const labelPos = polarPoint(cx, cy, radius - 30, midAngle);
+    const activeRadius = activeCategory === slice.category ? radius + 3 : radius;
+    result.push({
+      ...slice,
+      idx,
+      path: describeArc(cx, cy, activeRadius, segStart, segEnd),
+      labelPos,
+    });
+  }
+  return result;
+}
+
+function CategoryGaugeChart({
+  slices,
+  currencySymbol,
+  activeCategory,
+  onSelectCategory,
+}: {
+  slices: CategoryBreakdownSlice[];
+  currencySymbol: string;
+  activeCategory: string;
+  onSelectCategory: (cat: string) => void;
+}) {
+  const cx = 130;
+  const cy = 128;
+  const radius = 94;
+  const segments = useMemo(
+    () => buildGaugeSegments(slices, cx, cy, radius, activeCategory),
+    [slices, activeCategory],
+  );
+
+  if (slices.length === 0) {
+    return (
+      <div className="rounded-[20px] bg-[#242D35] p-6 text-center text-xs text-[#9BA1A8]">
+        Log expenses to view category breakdown.
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-[20px] bg-[#242D35] p-5 border border-[#3E4C59]/40">
+      <div className="flex flex-col items-center">
+        <svg
+          viewBox="0 0 260 148"
+          className="w-full max-w-[260px] overflow-visible"
+          role="img"
+          aria-label="Expense categories chart"
+        >
+          {segments.map((seg) => (
+            <g
+              key={seg.category}
+              onClick={() =>
+                onSelectCategory(
+                  activeCategory === seg.category ? "ALL" : seg.category,
+                )
+              }
+              className="cursor-pointer transition-opacity hover:opacity-90"
+            >
+              <path
+                d={seg.path}
+                fill="none"
+                stroke={seg.color}
+                strokeWidth={activeCategory === seg.category ? 28 : 24}
+                strokeLinecap="round"
+              />
+              {seg.percent >= 7 && (
+                <text
+                  x={seg.labelPos.x}
+                  y={seg.labelPos.y}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fill="#B0B8BF"
+                  fontSize="12"
+                  fontWeight="600"
+                >
+                  {Math.round(seg.percent)}%
+                </text>
+              )}
+            </g>
+          ))}
+          <circle
+            cx={cx}
+            cy={cy - 10}
+            r="9"
+            fill="#6B7580"
+            stroke="#9BA1A8"
+            strokeWidth="2"
+          />
+        </svg>
+
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5">
+          {slices.map((slice) => {
+            const isActive = activeCategory === slice.category;
+            return (
+              <button
+                key={slice.category}
+                type="button"
+                onClick={() =>
+                  onSelectCategory(isActive ? "ALL" : slice.category)
+                }
+                className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-[13px] transition ${
+                  isActive
+                    ? "bg-[#0F1B26] text-white ring-1 ring-[#37ABFF]"
+                    : "text-[#F5F6F7] hover:bg-[#0F1B26]/60"
+                }`}
+              >
+                <span
+                  className="h-3.5 w-3.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: slice.color }}
+                />
+                <span>{slice.category}</span>
+                <span className="text-[11px] text-[#B0B8BF] tabular-nums">
+                  {formatMoney(slice.amount, currencySymbol)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ExpensesSection({
   expenses,
   categories,
   currencySymbol,
   activeMonth,
+  monthlyBudget = 0,
   onAddExpense,
   onBatchImportExpenses,
   onCreateSplitDebt,
@@ -102,6 +551,45 @@ export function ExpensesSection({
   const [quickSortMode, setQuickSortMode] = useState<"most_used" | "recent">(
     "most_used",
   );
+  const [activeSubTab, setActiveSubTab] = useState<"spends" | "categories">(
+    "spends",
+  );
+
+  const defaultAnchorKey = getDefaultAnchorDateKey(activeMonth);
+  const [weekAnchorState, setWeekAnchorState] = useState<{
+    month: string;
+    key: string;
+  }>(() => ({ month: activeMonth, key: defaultAnchorKey }));
+  const [selectedDayState, setSelectedDayState] = useState<{
+    month: string;
+    key: string | null;
+  }>(() => ({ month: activeMonth, key: null }));
+
+  const weekAnchorKey =
+    weekAnchorState.month === activeMonth
+      ? weekAnchorState.key
+      : defaultAnchorKey;
+  const selectedDayKey =
+    selectedDayState.month === activeMonth ? selectedDayState.key : null;
+
+  const setWeekAnchorKey = (updater: string | ((prev: string) => string)) => {
+    setWeekAnchorState((prev) => {
+      const current = prev.month === activeMonth ? prev.key : defaultAnchorKey;
+      const next = typeof updater === "function" ? updater(current) : updater;
+      return { month: activeMonth, key: next };
+    });
+  };
+
+  const setSelectedDayKey = (
+    updater: string | null | ((prev: string | null) => string | null),
+  ) => {
+    setSelectedDayState((prev) => {
+      const current = prev.month === activeMonth ? prev.key : null;
+      const next = typeof updater === "function" ? updater(current) : updater;
+      return { month: activeMonth, key: next };
+    });
+  };
+
   const iconByCategory = useMemo(() => {
     const map: Record<string, string> = {};
     for (const c of expenseCategories) {
@@ -210,6 +698,9 @@ export function ExpensesSection({
   const [selectedCategory, setSelectedCategory] = useState("");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState("");
+  const [modalWeekAnchor, setModalWeekAnchor] = useState<string>(
+    getCurrentDateKey(),
+  );
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("UPI");
   const [note, setNote] = useState("");
   const [odometerKm, setOdometerKm] = useState("");
@@ -254,15 +745,17 @@ export function ExpensesSection({
   const isBikeOrFuelCategory = /(bike|petrol|fuel|motorbike)/i.test(
     activeCategory,
   );
-  const effectiveDate = date || getCurrentDateKey();
+  const effectiveDate = date || selectedDayKey || getCurrentDateKey();
   const isOpen = modalOpen || Boolean(externalModalOpen);
 
   function resetForm() {
+    const defaultDate = selectedDayKey || getCurrentDateKey();
     setEditingExpense(null);
     setTitle("");
     setSelectedCategory(expenseCategories[0]?.name || "Other");
     setAmount("");
-    setDate("");
+    setDate(selectedDayKey || "");
+    setModalWeekAnchor(defaultDate);
     setPaymentMethod("UPI");
     setNote("");
     setOdometerKm("");
@@ -289,6 +782,7 @@ export function ExpensesSection({
     setSelectedCategory(item.category);
     setAmount(String(item.amount));
     setDate(item.date);
+    setModalWeekAnchor(item.date);
     setPaymentMethod(item.paymentMethod);
     const parsedOdo = extractOdometerKm(item.note);
     setOdometerKm(parsedOdo ? String(parsedOdo) : "");
@@ -306,6 +800,14 @@ export function ExpensesSection({
 
   const todayKey = getCurrentDateKey();
 
+  const expenseDateSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const e of expenses) {
+      if (e.date) set.add(e.date);
+    }
+    return set;
+  }, [expenses]);
+
   const todayStats = useMemo(() => {
     const todayEntries = expenses.filter((e) => e.date === todayKey);
     return {
@@ -314,9 +816,17 @@ export function ExpensesSection({
     };
   }, [expenses, todayKey]);
 
+  const monthExpensesTotal = useMemo(
+    () => expenses.reduce((sum, e) => sum + e.amount, 0),
+    [expenses],
+  );
+
   const filtered = useMemo(() => {
     return expenses.filter((e) => {
       if (todayOnly && e.date !== todayKey) return false;
+      if (!todayOnly && selectedDayKey && e.date !== selectedDayKey) {
+        return false;
+      }
       if (filterCat !== "ALL" && e.category !== filterCat) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
@@ -328,9 +838,37 @@ export function ExpensesSection({
       }
       return true;
     });
-  }, [expenses, filterCat, search, todayOnly, todayKey]);
+  }, [expenses, filterCat, search, todayOnly, todayKey, selectedDayKey]);
 
   const filteredTotal = filtered.reduce((sum, e) => sum + e.amount, 0);
+
+  const categoryBreakdown = useMemo<CategoryBreakdownSlice[]>(() => {
+    const baseEntries = expenses.filter((e) => {
+      if (todayOnly && e.date !== todayKey) return false;
+      if (!todayOnly && selectedDayKey && e.date !== selectedDayKey) {
+        return false;
+      }
+      return true;
+    });
+    const totalsByCat = new Map<string, number>();
+    let grandTotal = 0;
+    for (const item of baseEntries) {
+      totalsByCat.set(
+        item.category,
+        (totalsByCat.get(item.category) ?? 0) + item.amount,
+      );
+      grandTotal += item.amount;
+    }
+    if (grandTotal <= 0) return [];
+    return [...totalsByCat.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([category, amountValue], index) => ({
+        category,
+        amount: amountValue,
+        percent: (amountValue / grandTotal) * 100,
+        color: CATEGORY_CHART_PALETTE[index % CATEGORY_CHART_PALETTE.length],
+      }));
+  }, [expenses, todayOnly, todayKey, selectedDayKey]);
 
   const bikeStats = useMemo(() => {
     const vehicleEntries = expenses.filter((e) =>
@@ -346,9 +884,12 @@ export function ExpensesSection({
       .map((e) => ({ date: e.date, km: extractOdometerKm(e.note) }))
       .filter((p): p is { date: string; km: number } => p.km !== null)
       .sort((a, b) => a.km - b.km);
-    const latestOdo = odoPoints.length > 0 ? odoPoints[odoPoints.length - 1].km : null;
+    const latestOdo =
+      odoPoints.length > 0 ? odoPoints[odoPoints.length - 1].km : null;
     const distance =
-      odoPoints.length >= 2 ? odoPoints[odoPoints.length - 1].km - odoPoints[0].km : 0;
+      odoPoints.length >= 2
+        ? odoPoints[odoPoints.length - 1].km - odoPoints[0].km
+        : 0;
     const costPerKm =
       distance > 0 ? (fuelSpend + bikeSpend) / distance : null;
     return {
@@ -360,6 +901,16 @@ export function ExpensesSection({
       costPerKm,
     };
   }, [expenses]);
+
+  function shiftWeekAnchor(currentKey: string, deltaWeeks: number): string {
+    const d = parseDateKey(currentKey);
+    const next = new Date(
+      d.getFullYear(),
+      d.getMonth(),
+      d.getDate() + deltaWeeks * 7,
+    );
+    return toDateKey(next);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -475,267 +1026,373 @@ export function ExpensesSection({
     });
   }
 
+  const ringDisplayAmount =
+    todayOnly || selectedDayKey ? filteredTotal : monthExpensesTotal;
+
   return (
-    <div className="space-y-5">
-      {/* Header + Dynamic Quick Presets */}
-      <div className="rounded-2xl border border-white/10 bg-[#111114] p-5">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-lg font-semibold text-zinc-100">
-              Personal Daily Expenses
-            </h2>
-            <p className="text-xs text-zinc-400">
-              Track spending across your custom categories
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setImportModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-[#d4af37]/50 hover:text-[#d4af37]"
-            >
-              <FileUp className="h-3.5 w-3.5" />
-              Import SMS / CSV
-            </button>
-            <button
-              type="button"
-              onClick={() => setManageCatsOpen(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-[#d4af37]/50 hover:text-[#d4af37]"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              Categories
-            </button>
-            <button
-              type="button"
-              onClick={openAddModal}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d4af37] px-4 py-2.5 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
-            >
-              <Plus className="h-4 w-4" />
-              Add Expense
-            </button>
-          </div>
+    <div className="space-y-6 rounded-[28px] bg-[#242D35] p-4 sm:p-6 border border-[#3E4C59]/45 shadow-[0_12px_40px_rgba(15,27,38,0.65)]">
+      {/* Top Action Header */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-[20px] font-semibold tracking-[0.01em] text-[#F5F6F7]">
+            Total Expenses
+          </h2>
+          <p className="mt-0.5 text-xs text-[#B0B8BF]">
+            Track daily spending, weekly dates, and category breakdown
+          </p>
         </div>
-
-        {quickPresets.length > 0 && (
-          <div className="mt-4">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                1-Tap Quick Log
-              </p>
-              {hasLearnedPresets && (
-                <div className="flex items-center gap-1 rounded-full border border-white/10 bg-[#09090b] p-0.5 text-[10px]">
-                  <button
-                    type="button"
-                    onClick={() => setQuickSortMode("most_used")}
-                    className={`rounded-full px-2 py-0.5 font-medium transition ${
-                      quickSortMode === "most_used"
-                        ? "bg-[#d4af37]/20 text-[#d4af37]"
-                        : "text-zinc-400 hover:text-zinc-200"
-                    }`}
-                  >
-                    Most Used
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setQuickSortMode("recent")}
-                    className={`rounded-full px-2 py-0.5 font-medium transition ${
-                      quickSortMode === "recent"
-                        ? "bg-[#d4af37]/20 text-[#d4af37]"
-                        : "text-zinc-400 hover:text-zinc-200"
-                    }`}
-                  >
-                    Recent
-                  </button>
-                </div>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {quickPresets.map((p) => {
-                const Icon = getCategoryIcon(
-                  p.icon ?? iconByCategory[p.category],
-                  p.category,
-                );
-                const presetKey = makeUsageBucketKey(
-                  p.title,
-                  p.category,
-                  p.amount,
-                );
-                return (
-                  <button
-                    key={presetKey}
-                    type="button"
-                    onClick={() => handlePreset(p)}
-                    title={
-                      p.count
-                        ? `Used ${p.count} ${p.count === 1 ? "time" : "times"}${p.lastDate ? ` · Last: ${p.lastDate}` : ""}`
-                        : undefined
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#09090b] px-3 py-1.5 text-xs text-zinc-200 transition hover:border-[#d4af37]/50 hover:text-[#d4af37]"
-                  >
-                    <Icon className="h-3.5 w-3.5 text-[#d4af37]" />
-                    <span>{p.title}</span>
-                    <span className="font-semibold text-[#d4af37] tabular-nums">
-                      +{formatMoney(p.amount, currencySymbol)}
-                    </span>
-                    {p.isLearned && p.count ? (
-                      <span className="rounded-full bg-[#d4af37]/15 px-1.5 py-0.5 text-[10px] font-medium text-[#d4af37]/90 tabular-nums">
-                        {p.count}×
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {bikeStats.hasEntries && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] px-4 py-2.5 text-xs tabular-nums">
-            <span className="inline-flex items-center gap-2 font-medium text-zinc-200">
-              <Bike className="h-3.5 w-3.5 text-[#d4af37]" />
-              Bike & Fuel Pulse
-            </span>
-            <div className="flex flex-wrap items-center gap-4 text-zinc-400">
-              <span>
-                Fuel:{" "}
-                <strong className="text-zinc-100">
-                  {formatMoney(bikeStats.fuelSpend, currencySymbol)}
-                </strong>
-              </span>
-              <span>
-                Bike & Trips:{" "}
-                <strong className="text-zinc-100">
-                  {formatMoney(bikeStats.bikeSpend, currencySymbol)}
-                </strong>
-              </span>
-              {bikeStats.latestOdo !== null && (
-                <span>
-                  Latest ODO:{" "}
-                  <strong className="text-[#d4af37]">
-                    {bikeStats.latestOdo.toLocaleString("en-IN")} km
-                  </strong>
-                </span>
-              )}
-              {bikeStats.costPerKm !== null && (
-                <span>
-                  Running Cost:{" "}
-                  <strong className="text-emerald-300">
-                    {currencySymbol}
-                    {bikeStats.costPerKm.toFixed(2)}/km
-                  </strong>{" "}
-                  ({bikeStats.distance} km)
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Today Only Expense Value Card */}
-      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#d4af37]/30 bg-[#111114] px-5 py-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#d4af37]/35 bg-[#d4af37]/10 text-[#d4af37]">
-            <CalendarDays className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-                Today&apos;s Expense
-              </p>
-              <span className="rounded-full border border-white/10 bg-[#09090b] px-2 py-0.5 text-[10px] font-medium text-zinc-400 tabular-nums">
-                {todayKey}
-              </span>
-            </div>
-            <div className="mt-1 flex items-baseline gap-2.5">
-              <span className="text-xl font-bold text-[#d4af37] tabular-nums">
-                {formatMoney(todayStats.total, currencySymbol)}
-              </span>
-              <span className="text-xs text-zinc-400 tabular-nums">
-                {todayStats.count} {todayStats.count === 1 ? "entry" : "entries"} today
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setTodayOnly((prev) => !prev)}
-          aria-pressed={todayOnly}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-            todayOnly
-              ? "bg-[#d4af37] text-[#09090b] hover:bg-[#e5c158]"
-              : "border border-white/15 bg-[#09090b] text-zinc-200 hover:border-[#d4af37]/50 hover:text-[#d4af37]"
-          }`}
-        >
-          <CalendarDays className="h-3.5 w-3.5" />
-          {todayOnly ? "Showing Today Only" : "Show Today Only"}
-        </button>
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => setFilterCat("ALL")}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
-              filterCat === "ALL"
-                ? "bg-[#d4af37] text-[#09090b]"
-                : "border border-white/10 bg-[#111114] text-zinc-300 hover:border-[#d4af37]/40"
-            }`}
+            onClick={() => setImportModalOpen(true)}
+            className="inline-flex items-center justify-center gap-1.5 rounded-[12px] border border-[#9BA1A8]/40 bg-[#0F1B26] px-3.5 py-2 text-xs font-medium text-[#F5F6F7] transition hover:border-[#37ABFF]"
           >
-            All
+            <FileUp className="h-3.5 w-3.5 text-[#57A4F2]" />
+            Import SMS / CSV
           </button>
-          {expenseCategories.map((cat) => (
-            <button
-              key={cat._id}
-              type="button"
-              onClick={() => setFilterCat(cat.name)}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                filterCat === cat.name
-                  ? "bg-[#d4af37] text-[#09090b]"
-                  : "border border-white/10 bg-[#111114] text-zinc-300 hover:border-[#d4af37]/40"
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
+          <button
+            type="button"
+            onClick={() => setManageCatsOpen(true)}
+            className="inline-flex items-center justify-center gap-1.5 rounded-[12px] border border-[#9BA1A8]/40 bg-[#0F1B26] px-3.5 py-2 text-xs font-medium text-[#F5F6F7] transition hover:border-[#37ABFF]"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[#57A4F2]" />
+            Categories
+          </button>
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="inline-flex items-center justify-center gap-1.5 rounded-[14px] px-4 py-2 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(29,65,249,0.45)] transition hover:brightness-110"
+            style={{
+              backgroundImage:
+                "linear-gradient(190deg, rgb(47, 81, 255) 0%, rgb(14, 51, 243) 100%)",
+            }}
+          >
+            <Plus className="h-4 w-4" />
+            Add Expense
+          </button>
+        </div>
+      </div>
+
+      {/* Hero Row: Week Date Picker + Total Budget Ring (Figma 02-02 / 02-03) */}
+      <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+        <div className="space-y-3 lg:col-span-7">
+          <WeekCalendarCard
+            weekAnchorDateKey={weekAnchorKey}
+            selectedDateKey={todayOnly ? todayKey : selectedDayKey}
+            activeMonth={activeMonth}
+            expenseDateSet={expenseDateSet}
+            onShiftWeek={(delta) =>
+              setWeekAnchorKey((prev) => shiftWeekAnchor(prev, delta))
+            }
+            onSelectDate={(dayKey) => {
+              setTodayOnly(false);
+              setWeekAnchorKey(dayKey);
+              setSelectedDayKey((prev) => (prev === dayKey ? null : dayKey));
+            }}
+          />
+
+          {/* Today's Expense & Active Date Quick Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] bg-[#0F1B26] px-4 py-3.5 border border-[#3E4C59]/40">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#3E4C59]/75 text-[#57A4F2]">
+                <CalendarDays className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#B0B8BF]">
+                    Today&apos;s Expense
+                  </p>
+                  <span className="rounded-full bg-[#1F2933] px-2 py-0.5 text-[10px] text-[#9BA1A8] tabular-nums">
+                    {todayKey}
+                  </span>
+                </div>
+                <div className="mt-0.5 flex items-baseline gap-2">
+                  <span className="text-lg font-bold text-[#F5F6F7] tabular-nums">
+                    {formatMoney(todayStats.total, currencySymbol)}
+                  </span>
+                  <span className="text-xs text-[#9BA1A8] tabular-nums">
+                    {todayStats.count}{" "}
+                    {todayStats.count === 1 ? "entry" : "entries"} today
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {selectedDayKey && !todayOnly && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedDayKey(null)}
+                  className="rounded-[10px] border border-[#9BA1A8]/40 bg-[#1F2933] px-3 py-1.5 text-xs font-medium text-[#F5F6F7] hover:border-[#37ABFF]"
+                >
+                  All Month
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedDayKey(null);
+                  setTodayOnly((prev) => !prev);
+                }}
+                aria-pressed={todayOnly}
+                className={`inline-flex items-center gap-1.5 rounded-[12px] px-3.5 py-2 text-xs font-semibold transition ${
+                  todayOnly
+                    ? "bg-[#0E33F3] text-white shadow-[0_6px_16px_rgba(14,51,243,0.45)]"
+                    : "border border-[#9BA1A8]/40 bg-[#1F2933] text-[#F5F6F7] hover:border-[#37ABFF]"
+                }`}
+              >
+                <CalendarDays className="h-3.5 w-3.5" />
+                {todayOnly ? "Showing Today Only" : "Show Today Only"}
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
-          <input
-            type="text"
-            autoComplete="off"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search expenses..."
-            className="w-full rounded-xl border border-white/10 bg-[#111114] py-2 pl-9 pr-3 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+        <div className="flex flex-col items-center justify-center rounded-[24px] bg-[#0F1B26]/65 py-6 px-4 border border-[#3E4C59]/35 lg:col-span-5">
+          <BudgetRingHero
+            spentAmount={ringDisplayAmount}
+            budgetAmount={monthlyBudget}
+            currencySymbol={currencySymbol}
+            label={
+              todayOnly
+                ? "Today's total spend"
+                : selectedDayKey
+                  ? `Spent on ${formatReadableDate(selectedDayKey)}`
+                  : "Total spend this month"
+            }
           />
         </div>
       </div>
 
-      {/* Expense List */}
-      <div className="rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-5">
-        <div className="mb-3 flex items-center justify-between text-xs text-zinc-400">
+      {/* Quick Log + Bike Pulse Strip */}
+      {(quickPresets.length > 0 || bikeStats.hasEntries) && (
+        <div className="space-y-3 rounded-[20px] bg-[#0F1B26] p-4 border border-[#3E4C59]/40">
+          {quickPresets.length > 0 && (
+            <div>
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#B0B8BF]">
+                  1-Tap Quick Log
+                </p>
+                {hasLearnedPresets && (
+                  <div className="flex items-center gap-1 rounded-full bg-[#1F2933] p-0.5 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setQuickSortMode("most_used")}
+                      className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
+                        quickSortMode === "most_used"
+                          ? "bg-[#0E33F3] text-white"
+                          : "text-[#B0B8BF] hover:text-white"
+                      }`}
+                    >
+                      Most Used
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQuickSortMode("recent")}
+                      className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
+                        quickSortMode === "recent"
+                          ? "bg-[#0E33F3] text-white"
+                          : "text-[#B0B8BF] hover:text-white"
+                      }`}
+                    >
+                      Recent
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {quickPresets.map((p) => {
+                  const Icon = getCategoryIcon(
+                    p.icon ?? iconByCategory[p.category],
+                    p.category,
+                  );
+                  const presetKey = makeUsageBucketKey(
+                    p.title,
+                    p.category,
+                    p.amount,
+                  );
+                  return (
+                    <button
+                      key={presetKey}
+                      type="button"
+                      onClick={() => handlePreset(p)}
+                      title={
+                        p.count
+                          ? `Used ${p.count} ${p.count === 1 ? "time" : "times"}${p.lastDate ? ` · Last: ${p.lastDate}` : ""}`
+                          : undefined
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#3E4C59] bg-[#1F2933] px-3 py-1.5 text-xs text-[#F5F6F7] transition hover:border-[#37ABFF] hover:bg-[#242D35]"
+                    >
+                      <Icon className="h-3.5 w-3.5 text-[#57A4F2]" />
+                      <span>{p.title}</span>
+                      <span className="font-semibold text-[#57A4F2] tabular-nums">
+                        +{formatMoney(p.amount, currencySymbol)}
+                      </span>
+                      {p.isLearned && p.count ? (
+                        <span className="rounded-full bg-[#0E33F3]/25 px-1.5 py-0.5 text-[10px] font-medium text-[#A0CCF8] tabular-nums">
+                          {p.count}×
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {bikeStats.hasEntries && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-[#1F2933] px-4 py-2.5 text-xs tabular-nums border border-[#3E4C59]/40">
+              <span className="inline-flex items-center gap-2 font-semibold text-[#F5F6F7]">
+                <Bike className="h-3.5 w-3.5 text-[#57A4F2]" />
+                Bike & Fuel Pulse
+              </span>
+              <div className="flex flex-wrap items-center gap-4 text-[#B0B8BF]">
+                <span>
+                  Fuel:{" "}
+                  <strong className="text-[#F5F6F7]">
+                    {formatMoney(bikeStats.fuelSpend, currencySymbol)}
+                  </strong>
+                </span>
+                <span>
+                  Bike & Trips:{" "}
+                  <strong className="text-[#F5F6F7]">
+                    {formatMoney(bikeStats.bikeSpend, currencySymbol)}
+                  </strong>
+                </span>
+                {bikeStats.latestOdo !== null && (
+                  <span>
+                    Latest ODO:{" "}
+                    <strong className="text-[#57A4F2]">
+                      {bikeStats.latestOdo.toLocaleString("en-IN")} km
+                    </strong>
+                  </span>
+                )}
+                {bikeStats.costPerKm !== null && (
+                  <span>
+                    Running Cost:{" "}
+                    <strong className="text-emerald-300">
+                      {currencySymbol}
+                      {bikeStats.costPerKm.toFixed(2)}/km
+                    </strong>{" "}
+                    ({bikeStats.distance} km)
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Bottom Sheet Panel: Spends | Categories (Figma 02-02 & 02-03) */}
+      <div className="rounded-[24px] bg-[#0F1B26] pt-4 pb-6 px-4 sm:px-6 border border-[#3E4C59]/40 shadow-[0_8px_32px_rgba(27,32,37,0.75)]">
+        {/* Tab Bar */}
+        <div className="grid grid-cols-2 border-b border-[#3E4C59]/65">
+          <button
+            type="button"
+            onClick={() => setActiveSubTab("spends")}
+            className={`relative pb-3.5 text-center text-[16px] font-semibold transition ${
+              activeSubTab === "spends"
+                ? "text-[#F5F6F7]"
+                : "text-[#B0B8BF] hover:text-white"
+            }`}
+          >
+            Spends
+            {activeSubTab === "spends" && (
+              <span className="absolute inset-x-0 bottom-0 h-[4px] rounded-t-full bg-[#1262FB]" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSubTab("categories")}
+            className={`relative pb-3.5 text-center text-[16px] font-semibold transition ${
+              activeSubTab === "categories"
+                ? "text-[#F5F6F7]"
+                : "text-[#B0B8BF] hover:text-white"
+            }`}
+          >
+            Categories
+            {activeSubTab === "categories" && (
+              <span className="absolute inset-x-0 bottom-0 h-[4px] rounded-t-full bg-[#1262FB]" />
+            )}
+          </button>
+        </div>
+
+        {/* Category Gauge Chart when Categories tab is active */}
+        {activeSubTab === "categories" && (
+          <div className="mt-5">
+            <CategoryGaugeChart
+              slices={categoryBreakdown}
+              currencySymbol={currencySymbol}
+              activeCategory={filterCat}
+              onSelectCategory={setFilterCat}
+            />
+          </div>
+        )}
+
+        {/* Filters & Search */}
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => setFilterCat("ALL")}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                filterCat === "ALL"
+                  ? "bg-[#0E33F3] text-white"
+                  : "border border-[#3E4C59] bg-[#1F2933] text-[#B0B8BF] hover:border-[#37ABFF] hover:text-white"
+              }`}
+            >
+              All
+            </button>
+            {expenseCategories.map((cat) => (
+              <button
+                key={cat._id}
+                type="button"
+                onClick={() => setFilterCat(cat.name)}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  filterCat === cat.name
+                    ? "bg-[#0E33F3] text-white"
+                    : "border border-[#3E4C59] bg-[#1F2933] text-[#B0B8BF] hover:border-[#37ABFF] hover:text-white"
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9BA1A8]" />
+            <input
+              type="text"
+              autoComplete="off"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search expenses..."
+              className="w-full rounded-[14px] border border-[#3E4C59] bg-[#1F2933] py-2 pl-9 pr-3 text-xs text-[#F5F6F7] placeholder-[#9BA1A8] outline-none focus:border-[#37ABFF] focus:shadow-[0_0_0_2px_#1890FF33]"
+            />
+          </div>
+        </div>
+
+        {/* Summary Strip */}
+        <div className="mt-4 mb-3 flex items-center justify-between text-xs text-[#B0B8BF]">
           <span>
-            Showing <strong className="text-zinc-200">{filtered.length}</strong>{" "}
+            Showing <strong className="text-[#F5F6F7]">{filtered.length}</strong>{" "}
             entries
           </span>
           <span className="tabular-nums">
             Total:{" "}
-            <strong className="text-[#d4af37]">
+            <strong className="text-[#57A4F2]">
               {formatMoney(filteredTotal, currencySymbol)}
             </strong>
           </span>
         </div>
 
+        {/* Expense Entries List (Figma list item/entries) */}
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-[#09090b] p-8 text-center text-xs text-zinc-400">
+          <div className="rounded-[16px] border border-dashed border-[#3E4C59] bg-[#1F2933]/50 p-8 text-center text-xs text-[#9BA1A8]">
             No expenses found for this filter. Use Quick Log or Add Expense above.
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="divide-y divide-[#3E4C59]/40">
             {filtered.map((item) => {
               const Icon = getCategoryIcon(
                 iconByCategory[item.category],
@@ -744,33 +1401,39 @@ export function ExpensesSection({
               return (
                 <div
                   key={item._id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] px-4 py-3 transition hover:border-white/15"
+                  className="flex items-center justify-between gap-3 py-3.5 transition hover:bg-[#1F2933]/35 px-2 rounded-[14px]"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#d4af37]/25 bg-[#d4af37]/10 text-[#d4af37]">
-                      <Icon className="h-4 w-4" />
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <div className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[12px] bg-[#3E4C59] text-[#F5F6F7]">
+                      <Icon className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-zinc-100">
+                      <p className="truncate text-[16px] font-semibold leading-[20px] text-[#F5F6F7]">
                         {item.title}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-zinc-400">
-                        {item.category} · {item.date} · {item.paymentMethod}
-                        {item.deductedFromBalance !== false ? " · Bank synced" : ""}
+                      <p className="mt-0.5 truncate text-[13px] leading-[18px] text-[#B0B8BF]">
+                        {formatReadableDate(item.date)} · {item.category}
                         {item.note ? ` · ${item.note}` : ""}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="mr-1 text-sm font-semibold text-zinc-100 tabular-nums">
-                      -{formatMoney(item.amount, currencySymbol)}
-                    </span>
+
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <div className="text-right">
+                      <p className="text-[15px] font-semibold leading-[20px] text-[#F5F6F7] tabular-nums">
+                        - {formatMoney(item.amount, currencySymbol)}
+                      </p>
+                      <p className="mt-0.5 text-[12px] leading-[16px] text-[#B0B8BF]">
+                        {formatPaymentLabel(item.paymentMethod)}
+                        {item.deductedFromBalance !== false ? " · Synced" : ""}
+                      </p>
+                    </div>
                     <button
                       type="button"
                       onClick={() => openEditModal(item)}
                       aria-label="Edit expense"
                       title="Edit expense"
-                      className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                      className="rounded-lg border border-[#3E4C59] bg-[#1F2933] p-1.5 text-[#B0B8BF] transition hover:border-[#37ABFF] hover:text-white"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -778,7 +1441,7 @@ export function ExpensesSection({
                       type="button"
                       onClick={() => onDeleteExpense(item._id)}
                       aria-label="Delete expense"
-                      className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-zinc-200"
+                      className="rounded-lg p-1.5 text-[#9BA1A8] transition hover:bg-[#1F2933] hover:text-[#EF4E4E]"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -790,95 +1453,74 @@ export function ExpensesSection({
         )}
       </div>
 
-      {/* Add / Edit Expense Modal */}
+      {/* Add / Edit Expense Modal (Figma 02-06_add expense_dark) */}
       <Modal
         open={isOpen}
         onClose={closeModal}
-        title={editingExpense ? "Edit Personal Expense" : "Log Personal Expense"}
-        subtitle={
-          editingExpense
-            ? "Update expense category, amount, date, or note."
-            : "Pick a category and record your expense."
-        }
+        variant="expense"
+        title={editingExpense ? "Edit Expense" : "Add Expense"}
       >
-        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-zinc-400">Category</span>
-            <button
-              type="button"
-              onClick={() => {
-                closeModal();
-                setManageCatsOpen(true);
-              }}
-              className="text-xs font-medium text-[#d4af37] hover:underline"
-            >
-              + Customize Categories
-            </button>
+        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-5">
+          {/* Interactive Week Date Picker inside modal */}
+          <WeekCalendarCard
+            compact
+            weekAnchorDateKey={modalWeekAnchor}
+            selectedDateKey={effectiveDate}
+            activeMonth={effectiveDate.slice(0, 7)}
+            expenseDateSet={expenseDateSet}
+            onShiftWeek={(delta) =>
+              setModalWeekAnchor((prev) => shiftWeekAnchor(prev, delta))
+            }
+            onSelectDate={(dayKey) => {
+              setDate(dayKey);
+              setModalWeekAnchor(dayKey);
+            }}
+          />
+
+          {/* Expense Title */}
+          <div>
+            <label className="mb-2 block text-[14px] font-semibold text-[#B0B8BF]">
+              Expense Title
+            </label>
+            <input
+              type="text"
+              required
+              autoComplete="off"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={`${activeCategory} expense`}
+              className="h-[48px] w-full rounded-[14px] border border-[#3E4C59] bg-[#0F1B26] px-4 text-[15px] text-[#F5F6F7] placeholder-[#9BA1A8] outline-none transition focus:border-[#37ABFF] focus:shadow-[0_0_0_2px_#1890FF33]"
+            />
+            {!editingExpense && topUsedTitles.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {topUsedTitles.map((item) => (
+                  <button
+                    key={item.title}
+                    type="button"
+                    onClick={() => {
+                      setTitle(item.title);
+                      setSelectedCategory(item.category);
+                      setPaymentMethod(item.paymentMethod);
+                    }}
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] transition ${
+                      title.trim().toLowerCase() === item.title.toLowerCase()
+                        ? "border-[#37ABFF] bg-[#0E33F3]/25 text-white"
+                        : "border-[#3E4C59] bg-[#0F1B26] text-[#B0B8BF] hover:border-[#37ABFF] hover:text-white"
+                    }`}
+                  >
+                    {item.title}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {expenseCategories.map((cat) => {
-              const Icon = getCategoryIcon(cat.icon, cat.name);
-              const active = activeCategory === cat.name;
-              return (
-                <button
-                  key={cat._id}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat.name)}
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition ${
-                    active
-                      ? "border-[#d4af37] bg-[#d4af37]/15 text-[#d4af37]"
-                      : "border-white/10 bg-[#09090b] text-zinc-300 hover:border-white/20"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{cat.name}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-                Title
-              </label>
-              <input
-                type="text"
-                required
-                autoComplete="off"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder={`${activeCategory} expense`}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
-              />
-              {!editingExpense && topUsedTitles.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {topUsedTitles.map((item) => (
-                    <button
-                      key={item.title}
-                      type="button"
-                      onClick={() => {
-                        setTitle(item.title);
-                        setSelectedCategory(item.category);
-                        setPaymentMethod(item.paymentMethod);
-                      }}
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] transition ${
-                        title.trim().toLowerCase() === item.title.toLowerCase()
-                          ? "border-[#d4af37]/60 bg-[#d4af37]/15 text-[#d4af37]"
-                          : "border-white/10 bg-[#09090b] text-zinc-400 hover:border-[#d4af37]/40 hover:text-zinc-200"
-                      }`}
-                    >
-                      {item.title}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-                Amount ({currencySymbol})
-              </label>
+          {/* Amount */}
+          <div>
+            <label className="mb-2 block text-[14px] font-semibold text-[#B0B8BF]">
+              Amount
+            </label>
+            <div className="relative flex items-center">
               <input
                 type="number"
                 min="0.01"
@@ -888,49 +1530,116 @@ export function ExpensesSection({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="250"
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="h-[48px] w-full rounded-[14px] border border-[#3E4C59] bg-[#0F1B26] pl-4 pr-10 text-[15px] text-[#F5F6F7] placeholder-[#9BA1A8] tabular-nums outline-none transition focus:border-[#37ABFF] focus:shadow-[0_0_0_2px_#1890FF33]"
               />
-              {!editingExpense && suggestedAmounts.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {suggestedAmounts.map((chip) => (
-                    <button
-                      key={chip.amount}
-                      type="button"
-                      onClick={() => setAmount(String(chip.amount))}
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] tabular-nums transition ${
-                        Number(amount) === chip.amount
-                          ? "border-[#d4af37]/60 bg-[#d4af37]/15 text-[#d4af37]"
-                          : "border-white/10 bg-[#09090b] text-zinc-300 hover:border-[#d4af37]/40 hover:text-[#d4af37]"
-                      }`}
-                    >
-                      <span>+{formatMoney(chip.amount, currencySymbol)}</span>
-                      {chip.count > 0 && (
-                        <span className="text-[10px] text-[#d4af37]/75">
-                          {chip.count}×
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <span className="pointer-events-none absolute right-4 text-[15px] font-medium text-[#B0B8BF]">
+                {currencySymbol}
+              </span>
+            </div>
+            {!editingExpense && suggestedAmounts.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {suggestedAmounts.map((chip) => (
+                  <button
+                    key={chip.amount}
+                    type="button"
+                    onClick={() => setAmount(String(chip.amount))}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] tabular-nums transition ${
+                      Number(amount) === chip.amount
+                        ? "border-[#37ABFF] bg-[#0E33F3]/25 text-white"
+                        : "border-[#3E4C59] bg-[#0F1B26] text-[#B0B8BF] hover:border-[#37ABFF] hover:text-white"
+                    }`}
+                  >
+                    <span>+{formatMoney(chip.amount, currencySymbol)}</span>
+                    {chip.count > 0 && (
+                      <span className="text-[10px] text-[#57A4F2]">
+                        {chip.count}×
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Expense Category Cards (Figma 02-06 dashed + tile + blue gradient selected tile) */}
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[14px] font-semibold text-[#B0B8BF]">
+                Expense Category
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  closeModal();
+                  setManageCatsOpen(true);
+                }}
+                className="text-xs font-medium text-[#57A4F2] hover:underline"
+              >
+                + Customize Categories
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  closeModal();
+                  setManageCatsOpen(true);
+                }}
+                aria-label="Add or customize categories"
+                className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-[16px] border border-dashed border-[#9BA1A8] bg-[#1F2933] text-[#F5F6F7] transition hover:border-[#37ABFF]"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+
+              {expenseCategories.map((cat) => {
+                const Icon = getCategoryIcon(cat.icon, cat.name);
+                const active = activeCategory === cat.name;
+                return (
+                  <button
+                    key={cat._id}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.name)}
+                    style={
+                      active
+                        ? {
+                            backgroundImage:
+                              "linear-gradient(210deg, rgb(47, 81, 255) 0%, rgb(14, 51, 243) 100%)",
+                          }
+                        : undefined
+                    }
+                    className={`flex h-[56px] items-center gap-2 rounded-[20px] px-4 text-[12px] font-medium transition ${
+                      active
+                        ? "text-white shadow-[0_8px_20px_rgba(29,65,249,0.5)]"
+                        : "bg-[#0F1B26] text-[#F5F6F7] border border-[#3E4C59]/45 hover:border-[#37ABFF]"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{cat.name}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-                Date
+              <label className="mb-1.5 block text-xs font-semibold text-[#B0B8BF]">
+                Exact Date
               </label>
               <input
                 type="date"
                 required
                 value={effectiveDate}
-                onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  if (e.target.value) setModalWeekAnchor(e.target.value);
+                }}
+                className="h-[44px] w-full rounded-[14px] border border-[#3E4C59] bg-[#0F1B26] px-3.5 text-sm text-[#F5F6F7] outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+              <label className="mb-1.5 block text-xs font-semibold text-[#B0B8BF]">
                 Payment Mode
               </label>
               <select
@@ -938,7 +1647,7 @@ export function ExpensesSection({
                 onChange={(e) =>
                   setPaymentMethod(e.target.value as PaymentMethod)
                 }
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="h-[44px] w-full rounded-[14px] border border-[#3E4C59] bg-[#0F1B26] px-3.5 text-sm text-[#F5F6F7] outline-none focus:border-[#37ABFF]"
               >
                 <option value="UPI">UPI</option>
                 <option value="CASH">Cash</option>
@@ -948,9 +1657,11 @@ export function ExpensesSection({
             </div>
           </div>
 
-          <div className={`grid grid-cols-1 gap-4 ${isBikeOrFuelCategory ? "sm:grid-cols-2" : ""}`}>
+          <div
+            className={`grid grid-cols-1 gap-4 ${isBikeOrFuelCategory ? "sm:grid-cols-2" : ""}`}
+          >
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+              <label className="mb-1.5 block text-xs font-semibold text-[#B0B8BF]">
                 Note (optional)
               </label>
               <input
@@ -959,12 +1670,12 @@ export function ExpensesSection({
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Where or with whom..."
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="h-[44px] w-full rounded-[14px] border border-[#3E4C59] bg-[#0F1B26] px-3.5 text-sm text-[#F5F6F7] placeholder-[#9BA1A8] outline-none focus:border-[#37ABFF]"
               />
             </div>
             {isBikeOrFuelCategory && (
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                <label className="mb-1.5 block text-xs font-semibold text-[#B0B8BF]">
                   Odometer Reading (km, optional)
                 </label>
                 <input
@@ -975,7 +1686,7 @@ export function ExpensesSection({
                   value={odometerKm}
                   onChange={(e) => setOdometerKm(e.target.value)}
                   placeholder="e.g. 14520"
-                  className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                  className="h-[44px] w-full rounded-[14px] border border-[#3E4C59] bg-[#0F1B26] px-3.5 text-sm text-[#F5F6F7] tabular-nums outline-none focus:border-[#37ABFF]"
                 />
               </div>
             )}
@@ -983,25 +1694,26 @@ export function ExpensesSection({
 
           {editingExpense ? (
             editingExpense.deductedFromBalance !== false && (
-              <div className="rounded-xl border border-[#d4af37]/25 bg-[#d4af37]/10 px-3.5 py-2.5 text-xs text-[#f5dfa0]">
-                Bank balance is synced with this expense — changing the amount automatically adjusts your bank balance by the difference.
+              <div className="rounded-[14px] border border-[#37ABFF]/40 bg-[#0F1B26] px-3.5 py-2.5 text-xs text-[#A0CCF8]">
+                Bank balance is synced with this expense — changing the amount
+                automatically adjusts your bank balance by the difference.
               </div>
             )
           ) : (
             <div className="space-y-2.5">
-              <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-300">
+              <label className="flex items-center gap-2.5 rounded-[14px] border border-[#3E4C59]/60 bg-[#0F1B26] px-3.5 py-2.5 text-xs text-[#F5F6F7]">
                 <input
                   type="checkbox"
                   checked={deductFromBalance}
                   onChange={(e) => setDeductFromBalance(e.target.checked)}
-                  className="h-4 w-4 accent-[#d4af37]"
+                  className="h-4 w-4 accent-[#0E33F3]"
                 />
                 Deduct this amount from Current Bank Balance automatically
               </label>
 
               {onCreateSplitDebt && (
-                <div className="rounded-xl border border-white/10 bg-[#09090b] p-3 space-y-2.5">
-                  <label className="flex items-center gap-2.5 text-xs text-zinc-300">
+                <div className="rounded-[14px] border border-[#3E4C59]/60 bg-[#0F1B26] p-3 space-y-2.5">
+                  <label className="flex items-center gap-2.5 text-xs text-[#F5F6F7]">
                     <input
                       type="checkbox"
                       checked={splitEnabled}
@@ -1014,9 +1726,9 @@ export function ExpensesSection({
                           );
                         }
                       }}
-                      className="h-4 w-4 accent-[#d4af37]"
+                      className="h-4 w-4 accent-[#0E33F3]"
                     />
-                    <Users className="h-3.5 w-3.5 text-[#d4af37]" />
+                    <Users className="h-3.5 w-3.5 text-[#57A4F2]" />
                     <span>
                       Split / Paid for someone (auto-log as LENT in Debt & Home)
                     </span>
@@ -1030,7 +1742,7 @@ export function ExpensesSection({
                         value={splitPerson}
                         onChange={(e) => setSplitPerson(e.target.value)}
                         placeholder="Friend / Person name"
-                        className="w-full rounded-lg border border-white/10 bg-[#111114] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+                        className="w-full rounded-[10px] border border-[#3E4C59] bg-[#1F2933] px-3 py-2 text-xs text-[#F5F6F7] outline-none focus:border-[#37ABFF]"
                       />
                       <input
                         type="number"
@@ -1041,7 +1753,7 @@ export function ExpensesSection({
                         value={splitAmount}
                         onChange={(e) => setSplitAmount(e.target.value)}
                         placeholder={`Recoverable ${currencySymbol}`}
-                        className="w-full rounded-lg border border-white/10 bg-[#111114] px-3 py-2 text-xs text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                        className="w-full rounded-[10px] border border-[#3E4C59] bg-[#1F2933] px-3 py-2 text-xs text-[#F5F6F7] tabular-nums outline-none focus:border-[#37ABFF]"
                       />
                     </div>
                   )}
@@ -1050,26 +1762,21 @@ export function ExpensesSection({
             </div>
           )}
 
-          <div className="flex justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={closeModal}
-              className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:bg-white/5"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
-            >
-              {submitting
-                ? "Saving..."
-                : editingExpense
-                  ? "Update Expense"
-                  : "Save Expense"}
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={submitting}
+            style={{
+              backgroundImage:
+                "linear-gradient(188deg, rgb(47, 81, 255) 0%, rgb(14, 51, 243) 100%)",
+            }}
+            className="h-[48px] w-full rounded-[14px] px-5 text-[15px] font-semibold uppercase tracking-wide text-white shadow-[0_10px_24px_rgba(29,65,249,0.5)] transition hover:brightness-110 disabled:opacity-60"
+          >
+            {submitting
+              ? "SAVING..."
+              : editingExpense
+                ? "UPDATE EXPENSE"
+                : "ADD EXPENSE"}
+          </button>
         </form>
       </Modal>
 
@@ -1091,10 +1798,10 @@ export function ExpensesSection({
               placeholder={
                 "Paid ₹500 to Barath Petrol via UPI on 10-12-2026\nDebited Rs. 47.00 via UPI to Mini Tea on 10/12/2026"
               }
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-100 outline-none focus:border-[#37ABFF]"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-[#09090b] px-3 py-2 text-xs text-zinc-300 hover:border-[#d4af37]/40 hover:text-[#d4af37]">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-[#09090b] px-3 py-2 text-xs text-zinc-300 hover:border-[#37ABFF] hover:text-white">
                 <FileUp className="h-3.5 w-3.5" />
                 <span>Upload Bank CSV</span>
                 <input
@@ -1108,7 +1815,7 @@ export function ExpensesSection({
                 type="button"
                 onClick={handleParseSms}
                 disabled={!smsText.trim()}
-                className="rounded-xl border border-[#d4af37]/40 bg-[#d4af37]/15 px-3.5 py-2 text-xs font-semibold text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#09090b] disabled:opacity-50"
+                className="rounded-xl border border-[#37ABFF]/50 bg-[#0E33F3]/20 px-3.5 py-2 text-xs font-semibold text-[#57A4F2] transition hover:bg-[#0E33F3] hover:text-white disabled:opacity-50"
               >
                 Parse SMS Text
               </button>
@@ -1130,7 +1837,7 @@ export function ExpensesSection({
                     type="checkbox"
                     checked={importDeductBalance}
                     onChange={(e) => setImportDeductBalance(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-[#d4af37]"
+                    className="h-3.5 w-3.5 accent-[#0E33F3]"
                   />
                   Deduct from Bank Balance
                 </label>
@@ -1153,7 +1860,7 @@ export function ExpensesSection({
                           ),
                         )
                       }
-                      className="col-span-1 h-4 w-4 accent-[#d4af37]"
+                      className="col-span-1 h-4 w-4 accent-[#0E33F3]"
                     />
                     <input
                       type="text"
@@ -1167,7 +1874,7 @@ export function ExpensesSection({
                           ),
                         )
                       }
-                      className="col-span-4 rounded-lg border border-white/10 bg-[#111114] px-2 py-1 text-zinc-100 outline-none focus:border-[#d4af37]"
+                      className="col-span-4 rounded-lg border border-white/10 bg-[#111114] px-2 py-1 text-zinc-100 outline-none focus:border-[#37ABFF]"
                     />
                     <select
                       value={draft.category}
@@ -1180,7 +1887,7 @@ export function ExpensesSection({
                           ),
                         )
                       }
-                      className="col-span-4 rounded-lg border border-white/10 bg-[#111114] px-2 py-1 text-zinc-100 outline-none focus:border-[#d4af37]"
+                      className="col-span-4 rounded-lg border border-white/10 bg-[#111114] px-2 py-1 text-zinc-100 outline-none focus:border-[#37ABFF]"
                     >
                       {expenseCategories.map((c) => (
                         <option key={c._id} value={c.name}>
@@ -1202,7 +1909,7 @@ export function ExpensesSection({
                           ),
                         )
                       }
-                      className="col-span-3 rounded-lg border border-white/10 bg-[#111114] px-2 py-1 text-right text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                      className="col-span-3 rounded-lg border border-white/10 bg-[#111114] px-2 py-1 text-right text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
                     />
                   </div>
                 ))}
@@ -1226,7 +1933,7 @@ export function ExpensesSection({
                   0
               }
               onClick={handleConfirmImport}
-              className="rounded-xl bg-[#d4af37] px-4 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-50"
+              className="rounded-xl bg-[#0E33F3] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
             >
               {importing
                 ? "Importing..."

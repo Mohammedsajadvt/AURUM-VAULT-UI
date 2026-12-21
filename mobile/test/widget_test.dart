@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aurum_vault_mobile/config/build_info.dart';
 import 'package:aurum_vault_mobile/main.dart';
 import 'package:aurum_vault_mobile/models/vault_models.dart';
 import 'package:aurum_vault_mobile/screens/vault_shell.dart';
@@ -20,6 +21,7 @@ void main() {
 
     expect(find.text('AURUM VAULT'), findsOneWidget);
     expect(find.text('Sign In to Vault'), findsOneWidget);
+    expect(find.text(BuildInfo.displayLabel), findsOneWidget);
   });
 
   testWidgets(

@@ -26,10 +26,14 @@ import { useCallback, useEffect, useState } from "react";
 import {
   api,
   clearAuthSession,
+  decodeUserFromToken,
   formatMoney,
   getStoredToken,
   getStoredUser,
+  getTokenExpiryMs,
+  isTokenExpired,
   UnauthorizedError,
+  updateStoredUser,
 } from "@/lib/api";
 import type {
   AuthResponse,
@@ -178,14 +182,17 @@ export function SavingsApp() {
     setError(null);
   }, []);
 
-  // Verify existing JWT session on mount
+  // Verify existing JWT session on mount without clearing on transient network/cold-start errors
   useEffect(() => {
     let cancelled = false;
     const token = getStoredToken();
-    const cachedUser = getStoredUser();
+    const cachedUser = getStoredUser() ?? decodeUserFromToken(token);
     const currentMonth = new Date().toISOString().slice(0, 7);
 
-    if (!token) {
+    if (!token || isTokenExpired(token)) {
+      if (token) {
+        clearAuthSession();
+      }
       Promise.resolve().then(() => {
         if (cancelled) return;
         setActiveMonth(currentMonth);
@@ -197,18 +204,39 @@ export function SavingsApp() {
       };
     }
 
+    if (cachedUser) {
+      Promise.resolve().then(() => {
+        if (cancelled) return;
+        setAuthUser(cachedUser);
+        setActiveMonth(currentMonth);
+        setAuthReady(true);
+      });
+    }
+
     api
       .me()
       .then((user) => {
         if (cancelled) return;
-        setAuthUser(user ?? cachedUser);
+        const resolved = user ?? cachedUser;
+        if (resolved) {
+          updateStoredUser(resolved);
+          setAuthUser(resolved);
+        }
         setActiveMonth(currentMonth);
       })
-      .catch(() => {
+      .catch((err) => {
         if (cancelled) return;
-        clearAuthSession();
-        setAuthUser(null);
-        setActiveMonth(currentMonth);
+        if (err instanceof UnauthorizedError) {
+          clearAuthSession();
+          setAuthUser(null);
+          setActiveMonth(currentMonth);
+          return;
+        }
+        // Keep the stored 7-day session intact if the backend is waking up or offline
+        if (cachedUser) {
+          setAuthUser(cachedUser);
+          setActiveMonth(currentMonth);
+        }
       })
       .finally(() => {
         if (!cancelled) setAuthReady(true);
@@ -218,6 +246,48 @@ export function SavingsApp() {
       cancelled = true;
     };
   }, []);
+
+  // Automatically log out when the 7-day session expires (on timer or tab resume)
+  useEffect(() => {
+    if (!authUser) return;
+
+    const verifyNotExpired = () => {
+      const token = getStoredToken();
+      if (!token || isTokenExpired(token)) {
+        handleSignOut();
+        return true;
+      }
+      return false;
+    };
+
+    if (verifyNotExpired()) return;
+
+    const expiryMs = getTokenExpiryMs(getStoredToken());
+    const MAX_TIMEOUT_MS = 2_147_483_647;
+    let timerId: number | undefined;
+
+    if (expiryMs !== null) {
+      const remaining = Math.max(0, expiryMs - Date.now());
+      timerId = window.setTimeout(() => {
+        verifyNotExpired();
+      }, Math.min(remaining, MAX_TIMEOUT_MS));
+    }
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        verifyNotExpired();
+      }
+    };
+
+    window.addEventListener("focus", onVisibilityOrFocus);
+    document.addEventListener("visibilitychange", onVisibilityOrFocus);
+
+    return () => {
+      if (timerId !== undefined) window.clearTimeout(timerId);
+      window.removeEventListener("focus", onVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", onVisibilityOrFocus);
+    };
+  }, [authUser, handleSignOut]);
 
   const fetchMonthData = useCallback(async (monthToLoad: string) => {
     const [dash, intel] = await Promise.all([
@@ -649,6 +719,12 @@ export function SavingsApp() {
                 categories={data.categories}
                 currencySymbol={data.profile.currencySymbol}
                 activeMonth={activeMonth}
+                monthlyBudget={
+                  data.summary.currentSalary > data.summary.monthlySavingsTarget
+                    ? data.summary.currentSalary -
+                      data.summary.monthlySavingsTarget
+                    : data.summary.currentSalary
+                }
                 externalModalOpen={expenseModalOpen}
                 onCloseExternalModal={() => setExpenseModalOpen(false)}
                 onAddExpense={(payload) =>

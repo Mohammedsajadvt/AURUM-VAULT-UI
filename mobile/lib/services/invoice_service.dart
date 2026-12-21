@@ -511,6 +511,17 @@ class InvoiceService {
     });
   }
 
+  static Uint8List? _decodeDataUrlBytes(String dataUrl) {
+    if (!dataUrl.startsWith('data:image/')) return null;
+    try {
+      final comma = dataUrl.indexOf(',');
+      if (comma <= 0) return null;
+      return base64Decode(dataUrl.substring(comma + 1));
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<void> downloadDebtInvoice(
     Debt debt,
     String symbol,
@@ -518,34 +529,174 @@ class InvoiceService {
     String? vaultName,
   ]) async {
     final rem = (debt.totalAmount - debt.paidAmount).clamp(0.0, double.infinity);
+    final pct = ((debt.paidAmount / (debt.totalAmount > 0 ? debt.totalAmount : 1)) * 100)
+        .clamp(0, 100)
+        .round();
+    final payments = debt.paymentHistory.reversed.toList();
+
     await _printPdf('debt-${debt.personOrEntity}.pdf', (format) async {
       final doc = pw.Document();
       doc.addPage(
-        pw.Page(
+        pw.MultiPage(
           pageFormat: format,
           margin: const pw.EdgeInsets.all(24),
-          build: (_) => pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              _header('Debt & Settlement Invoice', _makeRef('DEBT'), user, vaultName),
-              pw.Row(children: [
-                _kpiBox('Entity', debt.personOrEntity),
-                pw.SizedBox(width: 8),
-                _kpiBox('Total', formatMoney(debt.totalAmount, symbol)),
-                pw.SizedBox(width: 8),
-                _kpiBox('Paid', formatMoney(debt.paidAmount, symbol)),
-                pw.SizedBox(width: 8),
-                _kpiBox('Remaining', formatMoney(rem, symbol)),
-              ]),
-              _sectionTitle('Details'),
-              _table(['Field', 'Detail'], [
-                ['Direction', debt.direction == 'OWED' ? 'I Owe' : 'Owed To Me'],
-                ['Status', debt.status == 'SETTLED' ? 'COMPLETED' : 'ACTIVE'],
-                ['Due Date', debt.dueDate.isEmpty ? 'Flexible' : debt.dueDate],
-                ['Notes', debt.note.isEmpty ? '-' : debt.note],
-              ]),
+          build: (_) => [
+            _header('Debt Statement & Bill', _makeRef('DEBT'), user, vaultName),
+            pw.Row(children: [
+              _kpiBox('Total Principal', formatMoney(debt.totalAmount, symbol)),
+              pw.SizedBox(width: 8),
+              _kpiBox('Paid To Date', formatMoney(debt.paidAmount, symbol)),
+              pw.SizedBox(width: 8),
+              _kpiBox('Remaining Balance', formatMoney(rem, symbol)),
+              pw.SizedBox(width: 8),
+              _kpiBox('Completion', '$pct%'),
+            ]),
+            _sectionTitle('Account & Counterparty Details'),
+            _table(['Field', 'Detail'], [
+              ['Counterparty', debt.personOrEntity],
+              [
+                'WhatsApp Number',
+                debt.whatsappNumber.isEmpty ? 'Not added' : debt.whatsappNumber
+              ],
+              [
+                'Direction',
+                debt.direction == 'OWED' ? 'Debt You Owe' : 'Money Owed To You'
+              ],
+              ['Status', debt.status == 'SETTLED' ? 'SETTLED IN FULL' : 'ACTIVE'],
+              ['Due Date', debt.dueDate.isEmpty ? 'Flexible' : debt.dueDate],
+              ['Notes', debt.note.isEmpty ? '-' : debt.note],
+            ]),
+            _sectionTitle('Payment Installment Ledger'),
+            _table(
+              ['Date', 'Receipt Ref', 'Txn ID / UTR', 'Mode', 'Paid', 'Balance'],
+              payments
+                  .map((p) => [
+                        p.date,
+                        p.receiptRef,
+                        p.transactionId.isEmpty ? '-' : p.transactionId,
+                        p.paymentApp.isNotEmpty
+                            ? p.paymentApp
+                            : (p.paymentMethod.isNotEmpty
+                                ? p.paymentMethod
+                                : 'MANUAL'),
+                        formatMoney(p.amount, symbol),
+                        formatMoney(p.remainingAfter, symbol),
+                      ])
+                  .toList(),
+            ),
+          ],
+        ),
+      );
+      return doc.save();
+    });
+  }
+
+  static Future<void> downloadDebtPaymentReceiptPdf(
+    Debt debt,
+    DebtPaymentHistoryItem payment,
+    String symbol,
+    AuthUser user, [
+    String? vaultName,
+  ]) async {
+    final pct = ((payment.paidTotalAfter /
+                (debt.totalAmount > 0 ? debt.totalAmount : 1)) *
+            100)
+        .clamp(0, 100)
+        .round();
+    final previousPaid =
+        (payment.paidTotalAfter - payment.amount).clamp(0.0, double.infinity);
+    final modeDisplay = payment.paymentApp.isNotEmpty
+        ? payment.paymentApp
+        : (payment.paymentMethod.isNotEmpty
+            ? payment.paymentMethod
+            : 'Manual Payment');
+    final recentPayments = debt.paymentHistory.reversed.take(6).toList();
+    final proofBytes = _decodeDataUrlBytes(payment.proofImageDataUrl);
+
+    await _printPdf('payment-receipt-${payment.receiptRef}.pdf', (format) async {
+      final doc = pw.Document();
+      doc.addPage(
+        pw.MultiPage(
+          pageFormat: format,
+          margin: const pw.EdgeInsets.all(24),
+          build: (_) => [
+            _header(
+              'Payment Receipt Bill · ${debt.direction == 'OWED' ? 'Debt Repayment' : 'Receivable'}',
+              payment.receiptRef,
+              user,
+              vaultName,
+            ),
+            pw.Row(children: [
+              _kpiBox('Total Principal', formatMoney(debt.totalAmount, symbol)),
+              pw.SizedBox(width: 8),
+              _kpiBox('Paid Now', formatMoney(payment.amount, symbol)),
+              pw.SizedBox(width: 8),
+              _kpiBox('Remaining', formatMoney(payment.remainingAfter, symbol)),
+              pw.SizedBox(width: 8),
+              _kpiBox('Completion',
+                  '$pct% (${formatMoney(payment.paidTotalAfter, symbol)})'),
+            ]),
+            _sectionTitle('Account & Transaction Details'),
+            _table(['Field', 'Detail'], [
+              [
+                debt.direction == 'OWED' ? 'Paid By' : 'Received By',
+                '${user.name} (${vaultName?.isNotEmpty == true ? vaultName : 'Personal Vault'})',
+              ],
+              [
+                debt.direction == 'OWED'
+                    ? 'Counterparty (Paid To)'
+                    : 'Counterparty',
+                debt.personOrEntity,
+              ],
+              if (debt.whatsappNumber.isNotEmpty)
+                ['WhatsApp Number', debt.whatsappNumber],
+              if (payment.transactionId.isNotEmpty)
+                ['Transaction ID / UTR', payment.transactionId],
+              ['Payment Mode', modeDisplay],
+              ['Payment Date', payment.date],
+              ['Previously Paid', formatMoney(previousPaid, symbol)],
+              ['Current Payment Paid', formatMoney(payment.amount, symbol)],
+              if (debt.dueDate.isNotEmpty) ['Target Due Date', debt.dueDate],
+              if (debt.note.isNotEmpty) ['Notes', debt.note],
+            ]),
+            if (recentPayments.isNotEmpty) ...[
+              _sectionTitle('Payment Installment Ledger'),
+              _table(
+                ['Date', 'Receipt Ref', 'Txn ID / UTR', 'Mode', 'Paid', 'Balance'],
+                recentPayments
+                    .map((p) => [
+                          p.date,
+                          p.receiptRef,
+                          p.transactionId.isEmpty ? '-' : p.transactionId,
+                          p.paymentApp.isNotEmpty
+                              ? p.paymentApp
+                              : (p.paymentMethod.isNotEmpty
+                                  ? p.paymentMethod
+                                  : 'MANUAL'),
+                          formatMoney(p.amount, symbol),
+                          formatMoney(p.remainingAfter, symbol),
+                        ])
+                    .toList(),
+              ),
             ],
-          ),
+            if (proofBytes != null) ...[
+              _sectionTitle('Attached Payment Proof'),
+              pw.Container(
+                padding: const pw.EdgeInsets.all(10),
+                decoration: pw.BoxDecoration(
+                  color: _bgSoft,
+                  border: pw.Border.all(color: _border),
+                  borderRadius: pw.BorderRadius.circular(6),
+                ),
+                alignment: pw.Alignment.center,
+                child: pw.Image(
+                  pw.MemoryImage(proofBytes),
+                  height: 220,
+                  fit: pw.BoxFit.contain,
+                ),
+              ),
+            ],
+          ],
         ),
       );
       return doc.save();

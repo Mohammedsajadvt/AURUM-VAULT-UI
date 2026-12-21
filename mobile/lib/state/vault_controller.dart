@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import '../models/vault_models.dart';
 import '../services/api_service.dart';
 
 class VaultController extends ChangeNotifier {
-  final ApiService api = ApiService();
+  final ApiService api;
+  Timer? _expiryTimer;
+
+  VaultController({ApiService? api}) : api = api ?? ApiService();
 
   bool authReady = false;
   AuthUser? authUser;
@@ -40,23 +44,72 @@ class VaultController extends ChangeNotifier {
     return DateFormat('MMM yyyy').format(DateTime(y, m, 1));
   }
 
+  void _scheduleAutoLogout() {
+    _expiryTimer?.cancel();
+    _expiryTimer = null;
+    final expiry = api.getTokenExpiry();
+    if (expiry == null) return;
+    final remaining = expiry.difference(DateTime.now());
+    if (remaining <= Duration.zero) {
+      unawaited(signOut());
+      return;
+    }
+    const maxStep = Duration(days: 7);
+    final delay = remaining > maxStep ? maxStep : remaining;
+    _expiryTimer = Timer(delay, () {
+      unawaited(checkSessionExpiry());
+    });
+  }
+
+  Future<void> checkSessionExpiry() async {
+    if (authUser == null) return;
+    final token = api.token;
+    if (token == null || token.isEmpty || api.isTokenExpired(token)) {
+      await signOut();
+    } else {
+      _scheduleAutoLogout();
+    }
+  }
+
   Future<void> initialize() async {
     await api.init();
     activeMonth = _currentMonthKey();
     final token = api.token;
-    if (token == null || token.isEmpty) {
+    if (token == null || token.isEmpty || api.isTokenExpired(token)) {
+      if (token != null && token.isNotEmpty) {
+        await api.clearAuthSession();
+      }
+      authUser = null;
       authReady = true;
       loading = false;
       notifyListeners();
       return;
     }
 
+    final fallbackUser = api.cachedUser ?? api.decodeUserFromToken(token);
+    if (fallbackUser != null) {
+      authUser = fallbackUser;
+      authReady = true;
+      _scheduleAutoLogout();
+      notifyListeners();
+    }
+
     try {
       final user = await api.me();
       authUser = user;
-    } catch (_) {
+      await api.updateCachedUser(user);
+      _scheduleAutoLogout();
+    } on UnauthorizedException {
       await api.clearAuthSession();
+      _expiryTimer?.cancel();
+      _expiryTimer = null;
       authUser = null;
+    } catch (_) {
+      // Keep the stored 7-day session intact across transient network errors or cold starts.
+      if (fallbackUser != null) {
+        authUser = fallbackUser;
+        _scheduleAutoLogout();
+      }
     } finally {
       authReady = true;
       notifyListeners();
@@ -74,11 +127,14 @@ class VaultController extends ChangeNotifier {
     authUser = auth.user;
     loading = true;
     error = null;
+    _scheduleAutoLogout();
     notifyListeners();
     await loadAll();
   }
 
   Future<void> signOut() async {
+    _expiryTimer?.cancel();
+    _expiryTimer = null;
     await api.clearAuthSession();
     authUser = null;
     data = null;
@@ -86,6 +142,13 @@ class VaultController extends ChangeNotifier {
     error = null;
     activeTab = VaultNavTab.overview;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _expiryTimer?.cancel();
+    _expiryTimer = null;
+    super.dispose();
   }
 
   void setTab(VaultNavTab tab) {
@@ -101,6 +164,7 @@ class VaultController extends ChangeNotifier {
   }
 
   Future<void> loadAll() async {
+    await checkSessionExpiry();
     if (authUser == null) return;
     loading = true;
     error = null;
@@ -132,7 +196,33 @@ class VaultController extends ChangeNotifier {
     error = null;
   }
 
+  Future<T?> runActionWithResult<T>(
+      String label, Future<T> Function() action) async {
+    await checkSessionExpiry();
+    if (authUser == null) return null;
+    busyMessage = label;
+    error = null;
+    notifyListeners();
+
+    try {
+      final result = await action();
+      await _fetchMonthData(activeMonth);
+      return result;
+    } on UnauthorizedException {
+      await signOut();
+      return null;
+    } catch (err) {
+      error = err.toString();
+      return null;
+    } finally {
+      busyMessage = null;
+      notifyListeners();
+    }
+  }
+
   Future<bool> runAction(String label, Future<void> Function() action) async {
+    await checkSessionExpiry();
+    if (authUser == null) return false;
     busyMessage = label;
     error = null;
     notifyListeners();

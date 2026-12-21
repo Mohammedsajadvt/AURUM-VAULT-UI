@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/vault_models.dart';
 import '../../services/api_service.dart';
 import '../../theme/aurum_theme.dart';
+import '../../utils/quick_usage.dart';
 import '../../widgets/aurum_widgets.dart';
 
 const List<String> _earningCategories = [
@@ -15,19 +16,54 @@ const List<String> _earningCategories = [
   'Other',
 ];
 
-const List<Map<String, dynamic>> _quickPresets = [
-  {'title': 'GPay Cashback', 'category': 'UPI Cashback', 'amount': 15.0},
-  {'title': 'PhonePe Cashback', 'category': 'UPI Cashback', 'amount': 20.0},
-  {'title': 'Paytm Cashback', 'category': 'UPI Cashback', 'amount': 10.0},
-  {'title': 'CRED Reward', 'category': 'UPI Cashback', 'amount': 25.0},
-  {'title': 'Incentive', 'category': 'Incentive', 'amount': 500.0},
+const List<Map<String, dynamic>> _defaultEarningPresets = [
+  {
+    'title': 'GPay Cashback',
+    'category': 'UPI Cashback',
+    'amount': 15.0,
+    'paymentMethod': 'UPI',
+  },
+  {
+    'title': 'PhonePe Cashback',
+    'category': 'UPI Cashback',
+    'amount': 20.0,
+    'paymentMethod': 'UPI',
+  },
+  {
+    'title': 'Paytm Cashback',
+    'category': 'UPI Cashback',
+    'amount': 10.0,
+    'paymentMethod': 'UPI',
+  },
+  {
+    'title': 'CRED Reward',
+    'category': 'UPI Cashback',
+    'amount': 25.0,
+    'paymentMethod': 'UPI',
+  },
+  {
+    'title': 'Incentive',
+    'category': 'Incentive',
+    'amount': 500.0,
+    'paymentMethod': 'BANK',
+  },
 ];
+
+const Map<String, List<double>> _fallbackAmountsByCategory = {
+  'UPI Cashback': [1, 2, 5, 10, 15, 20],
+  'Incentive': [250, 500, 1000, 2000],
+  'Bonus': [500, 1000, 2500, 5000],
+  'Refund': [50, 100, 250, 500],
+};
+
+const String _earningUsagePrefix = 'aurum_vault_earning_usage_v1';
 
 class EarningsSection extends StatefulWidget {
   final List<Earning> earnings;
   final double currentBankBalance;
   final String currencySymbol;
   final String activeMonth;
+  final String? userId;
   final List<SavingsGoal> savingsGoals;
   final Future<bool> Function(Map<String, dynamic> payload) onAddEarning;
   final Future<bool> Function(String goalId, double amount, bool deductFromBalance)?
@@ -41,6 +77,7 @@ class EarningsSection extends StatefulWidget {
     required this.currentBankBalance,
     required this.currencySymbol,
     required this.activeMonth,
+    this.userId,
     this.savingsGoals = const [],
     required this.onAddEarning,
     this.onRouteToGoal,
@@ -54,6 +91,7 @@ class EarningsSection extends StatefulWidget {
     required String currencySymbol,
     required String activeMonth,
     List<SavingsGoal> savingsGoals = const [],
+    List<UsageBucket> usageBuckets = const [],
     required Future<bool> Function(Map<String, dynamic> payload) onAddEarning,
     Future<bool> Function(String goalId, double amount, bool deductFromBalance)?
         onRouteToGoal,
@@ -84,6 +122,13 @@ class EarningsSection extends StatefulWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
           final parsedAmt = double.tryParse(amountCtrl.text.trim()) ?? 0;
+          final topUsedTitles = getTopUsedTitles(usageBuckets, limit: 5);
+          final suggestedAmounts = getSuggestedAmountChips(
+            usageBuckets,
+            selectedCat,
+            _fallbackAmountsByCategory[selectedCat] ?? [10, 20, 50, 100],
+            limit: 6,
+          );
           final previewBal = existing != null
               ? (existing.creditedToBalance
                   ? currentBankBalance + (parsedAmt - existing.amount)
@@ -120,11 +165,50 @@ class EarningsSection extends StatefulWidget {
               const SizedBox(height: 12),
               TextField(
                 controller: titleCtrl,
+                onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
                   labelText: 'Source / Title',
                   hintText: 'GPay Scratch Card / Office Incentive',
                 ),
               ),
+              if (existing == null && topUsedTitles.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: topUsedTitles.map((item) {
+                    final active = titleCtrl.text.trim().toLowerCase() ==
+                        item.title.toLowerCase();
+                    return ChoiceChip(
+                      label: Text(item.title, style: const TextStyle(fontSize: 11)),
+                      selected: active,
+                      selectedColor: AurumColors.emerald.withOpacity(0.25),
+                      backgroundColor: AurumColors.obsidian,
+                      side: BorderSide(
+                        color: active
+                            ? AurumColors.emeraldLight
+                            : AurumColors.borderSubtle,
+                      ),
+                      labelStyle: TextStyle(
+                        fontSize: 11,
+                        color: active
+                            ? AurumColors.emeraldLight
+                            : AurumColors.textSecondary,
+                      ),
+                      onSelected: (_) => setState(() {
+                        titleCtrl.text = item.title;
+                        selectedCat = _earningCategories.contains(item.category)
+                            ? item.category
+                            : 'UPI Cashback';
+                        if (const ['UPI', 'BANK', 'CASH', 'CARD']
+                            .contains(item.paymentMethod)) {
+                          paymentMethod = item.paymentMethod;
+                        }
+                      }),
+                    );
+                  }).toList(),
+                ),
+              ],
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -159,6 +243,45 @@ class EarningsSection extends StatefulWidget {
                   ),
                 ],
               ),
+              if (existing == null && suggestedAmounts.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: suggestedAmounts.map((chip) {
+                    final active = parsedAmt == chip.amount;
+                    final amtStr = chip.amount == chip.amount.roundToDouble()
+                        ? chip.amount.toInt().toString()
+                        : chip.amount.toString();
+                    return ChoiceChip(
+                      label: Text(
+                        chip.count > 0
+                            ? '+${formatMoney(chip.amount, currencySymbol)} (${chip.count}×)'
+                            : '+${formatMoney(chip.amount, currencySymbol)}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      selected: active,
+                      selectedColor: AurumColors.emerald.withOpacity(0.25),
+                      backgroundColor: AurumColors.obsidian,
+                      side: BorderSide(
+                        color: active
+                            ? AurumColors.emeraldLight
+                            : AurumColors.borderSubtle,
+                      ),
+                      labelStyle: TextStyle(
+                        fontSize: 11,
+                        color: active
+                            ? AurumColors.emeraldLight
+                            : AurumColors.textPrimary,
+                      ),
+                      onSelected: (_) => setState(() => amountCtrl.text = amtStr),
+                    );
+                  }).toList(),
+                ),
+              ],
               const SizedBox(height: 12),
               InkWell(
                 onTap: () async {
@@ -306,6 +429,95 @@ class EarningsSection extends StatefulWidget {
 class _EarningsSectionState extends State<EarningsSection> {
   String _filterCat = 'ALL';
   String _search = '';
+  Map<String, List<UsageBucket>> _cachedByMonth = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _syncUsageCache();
+  }
+
+  @override
+  void didUpdateWidget(covariant EarningsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.earnings != widget.earnings ||
+        oldWidget.activeMonth != widget.activeMonth ||
+        oldWidget.userId != widget.userId) {
+      _syncUsageCache();
+    }
+  }
+
+  List<UsageBucket> get _currentMonthBuckets => summarizeEntriesToBuckets(
+        widget.earnings
+            .map((e) => UsageEntryInput(
+                  title: e.title,
+                  category: e.category,
+                  amount: e.amount,
+                  paymentMethod: e.paymentMethod,
+                  lastDate: e.date,
+                ))
+            .toList(),
+        'UPI Cashback',
+      );
+
+  Future<void> _syncUsageCache() async {
+    final next = await persistMonthlyUsageBuckets(
+      _earningUsagePrefix,
+      widget.userId,
+      widget.activeMonth,
+      _currentMonthBuckets,
+      'UPI Cashback',
+    );
+    if (mounted) {
+      setState(() => _cachedByMonth = next);
+    }
+  }
+
+  List<UsageBucket> get _mergedUsageBuckets => mergeAndRankUsageBuckets(
+        activeMonth: widget.activeMonth,
+        cachedByMonth: _cachedByMonth,
+        currentMonthBuckets: _currentMonthBuckets,
+        fallbackCategory: 'UPI Cashback',
+      );
+
+  List<Map<String, dynamic>> _buildQuickPresets(List<UsageBucket> merged) {
+    final learned = merged
+        .take(6)
+        .map((b) => <String, dynamic>{
+              'title': b.title,
+              'category': b.category,
+              'amount': b.amount,
+              'paymentMethod': b.paymentMethod,
+              'count': b.count,
+              'isLearned': true,
+            })
+        .toList();
+    if (learned.length >= 6) return learned;
+
+    final seen = learned
+        .map((e) => makeUsageBucketKey(
+              e['title'] as String,
+              e['category'] as String,
+              e['amount'] as double,
+            ))
+        .toSet();
+    final result = [...learned];
+    final targetCount =
+        learned.isNotEmpty ? 6 : _defaultEarningPresets.length;
+
+    for (final fallback in _defaultEarningPresets) {
+      if (result.length >= targetCount) break;
+      final key = makeUsageBucketKey(
+        fallback['title'] as String,
+        fallback['category'] as String,
+        fallback['amount'] as double,
+      );
+      if (seen.add(key)) {
+        result.add(fallback);
+      }
+    }
+    return result;
+  }
 
   Future<void> _quickPreset(Map<String, dynamic> p) async {
     final parts = widget.activeMonth.split('-');
@@ -320,7 +532,7 @@ class _EarningsSectionState extends State<EarningsSection> {
       'category': p['category'],
       'amount': p['amount'],
       'date': today,
-      'paymentMethod': 'UPI',
+      'paymentMethod': p['paymentMethod'] ?? 'UPI',
       'note': 'Quick earning log',
       'creditToBalance': true,
     });
@@ -329,6 +541,9 @@ class _EarningsSectionState extends State<EarningsSection> {
   @override
   Widget build(BuildContext context) {
     final sym = widget.currencySymbol;
+    final mergedBuckets = _mergedUsageBuckets;
+    final hasLearnedPresets = mergedBuckets.isNotEmpty;
+    final quickPresets = _buildQuickPresets(mergedBuckets);
     final monthTotal =
         widget.earnings.fold<double>(0, (s, e) => s + e.amount);
     final filtered = widget.earnings.where((e) {
@@ -375,7 +590,10 @@ class _EarningsSectionState extends State<EarningsSection> {
                       currentBankBalance: widget.currentBankBalance,
                       currencySymbol: sym,
                       activeMonth: widget.activeMonth,
+                      savingsGoals: widget.savingsGoals,
+                      usageBuckets: mergedBuckets,
                       onAddEarning: widget.onAddEarning,
+                      onRouteToGoal: widget.onRouteToGoal,
                     ),
                     icon: const Icon(Icons.add_rounded, size: 16),
                     label: const Text('Add',
@@ -389,32 +607,48 @@ class _EarningsSectionState extends State<EarningsSection> {
                 ],
               ),
               const SizedBox(height: 12),
-              const Text(
-                '1-TAP CASHBACK & INCENTIVE LOG',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: AurumColors.textSecondary,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    '1-TAP CASHBACK & INCENTIVE LOG',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: AurumColors.textSecondary,
+                    ),
+                  ),
+                  if (hasLearnedPresets)
+                    const Text(
+                      'Ranked by most-used amounts',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: AurumColors.emeraldLight,
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: _quickPresets
-                    .map((p) => ActionChip(
-                          avatar: const Icon(Icons.auto_awesome_rounded,
-                              size: 14, color: AurumColors.emeraldLight),
-                          label: Text(
-                            '${p['title']} +${formatMoney(p['amount'] as double, sym)}',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          backgroundColor: AurumColors.obsidian,
-                          side: const BorderSide(
-                              color: AurumColors.borderSubtle),
-                          onPressed: () => _quickPreset(p),
-                        ))
-                    .toList(),
+                children: quickPresets.map((p) {
+                  final count = (p['count'] as int?) ?? 0;
+                  final isLearned = p['isLearned'] == true;
+                  return ActionChip(
+                    avatar: const Icon(Icons.auto_awesome_rounded,
+                        size: 14, color: AurumColors.emeraldLight),
+                    label: Text(
+                      isLearned && count > 0
+                          ? '${p['title']} +${formatMoney(p['amount'] as double, sym)} ($count×)'
+                          : '${p['title']} +${formatMoney(p['amount'] as double, sym)}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    backgroundColor: AurumColors.obsidian,
+                    side: const BorderSide(color: AurumColors.borderSubtle),
+                    onPressed: () => _quickPreset(p),
+                  );
+                }).toList(),
               ),
               const SizedBox(height: 12),
               Container(

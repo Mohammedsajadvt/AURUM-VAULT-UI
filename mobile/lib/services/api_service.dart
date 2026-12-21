@@ -31,12 +31,14 @@ String formatMoney(double amount, [String symbol = '₹']) {
 class ApiService {
   static const String _tokenKey = 'aurum_vault_token';
   static const String _userKey = 'aurum_vault_user';
+  static const String _expiresAtKey = 'aurum_vault_expires_at';
   static const String _hostedApiUrl = 'https://aurum-vault-ui.vercel.app/api';
   static const String _envApiUrl =
       String.fromEnvironment('API_URL', defaultValue: '');
 
   String? _token;
   AuthUser? _user;
+  String? _expiresAtIso;
   final String _baseUrl = defaultApiBaseUrl();
 
   static String defaultApiBaseUrl() {
@@ -59,9 +61,62 @@ class ApiService {
   String? get token => _token;
   AuthUser? get cachedUser => _user;
 
+  Map<String, dynamic>? _decodeJwtPayload(String token) {
+    final parts = token.split('.');
+    if (parts.length != 3) return null;
+    try {
+      final normalized = base64Url.normalize(parts[1]);
+      final jsonStr = utf8.decode(base64Url.decode(normalized));
+      final decoded = jsonDecode(jsonStr);
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  DateTime? getTokenExpiry([String? token]) {
+    final target = token ?? _token;
+    if (target != null && target.isNotEmpty) {
+      final payload = _decodeJwtPayload(target);
+      final exp = payload?['exp'];
+      if (exp is num && exp.isFinite) {
+        return DateTime.fromMillisecondsSinceEpoch(
+          (exp * 1000).round(),
+          isUtc: true,
+        ).toLocal();
+      }
+    }
+    if (_expiresAtIso != null && _expiresAtIso!.isNotEmpty) {
+      return DateTime.tryParse(_expiresAtIso!)?.toLocal();
+    }
+    return null;
+  }
+
+  bool isTokenExpired([String? token]) {
+    final target = token ?? _token;
+    if (target == null || target.isEmpty) return true;
+    final expiry = getTokenExpiry(target);
+    if (expiry == null) return false;
+    return !DateTime.now().isBefore(expiry);
+  }
+
+  AuthUser? decodeUserFromToken([String? token]) {
+    final target = token ?? _token;
+    if (target == null || target.isEmpty) return null;
+    final payload = _decodeJwtPayload(target);
+    final sub = payload?['sub']?.toString();
+    if (sub == null || sub.isEmpty) return null;
+    return AuthUser(
+      id: sub,
+      name: payload?['name']?.toString() ?? '',
+      email: payload?['email']?.toString() ?? '',
+    );
+  }
+
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
     _token = prefs.getString(_tokenKey);
+    _expiresAtIso = prefs.getString(_expiresAtKey);
     final rawUser = prefs.getString(_userKey);
     if (rawUser != null && rawUser.isNotEmpty) {
       try {
@@ -72,20 +127,39 @@ class ApiService {
     }
   }
 
+  Future<void> updateCachedUser(AuthUser user) async {
+    _user = user;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userKey, jsonEncode(user.toJson()));
+    if (user.expiresAt != null && user.expiresAt!.isNotEmpty) {
+      _expiresAtIso = user.expiresAt;
+      await prefs.setString(_expiresAtKey, user.expiresAt!);
+    }
+  }
+
   Future<void> setAuthSession(AuthResponse auth) async {
     _token = auth.accessToken;
     _user = auth.user;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_tokenKey, auth.accessToken);
     await prefs.setString(_userKey, jsonEncode(auth.user.toJson()));
+    final expiry = auth.expiresAt != null && auth.expiresAt!.isNotEmpty
+        ? auth.expiresAt!
+        : getTokenExpiry(auth.accessToken)?.toUtc().toIso8601String();
+    if (expiry != null && expiry.isNotEmpty) {
+      _expiresAtIso = expiry;
+      await prefs.setString(_expiresAtKey, expiry);
+    }
   }
 
   Future<void> clearAuthSession() async {
     _token = null;
     _user = null;
+    _expiresAtIso = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     await prefs.remove(_userKey);
+    await prefs.remove(_expiresAtKey);
   }
 
   Future<dynamic> _request(
@@ -102,21 +176,22 @@ class ApiService {
     http.Response res;
     try {
       final encoded = body != null ? jsonEncode(body) : null;
+      const requestTimeout = Duration(seconds: 60);
       switch (method) {
         case 'POST':
-          res = await http.post(uri, headers: headers, body: encoded).timeout(const Duration(seconds: 30));
+          res = await http.post(uri, headers: headers, body: encoded).timeout(requestTimeout);
           break;
         case 'PUT':
-          res = await http.put(uri, headers: headers, body: encoded).timeout(const Duration(seconds: 30));
+          res = await http.put(uri, headers: headers, body: encoded).timeout(requestTimeout);
           break;
         case 'PATCH':
-          res = await http.patch(uri, headers: headers, body: encoded).timeout(const Duration(seconds: 30));
+          res = await http.patch(uri, headers: headers, body: encoded).timeout(requestTimeout);
           break;
         case 'DELETE':
-          res = await http.delete(uri, headers: headers, body: encoded).timeout(const Duration(seconds: 30));
+          res = await http.delete(uri, headers: headers, body: encoded).timeout(requestTimeout);
           break;
         default:
-          res = await http.get(uri, headers: headers).timeout(const Duration(seconds: 30));
+          res = await http.get(uri, headers: headers).timeout(requestTimeout);
       }
     } catch (_) {
       throw const ApiException(
@@ -321,11 +396,57 @@ class ApiService {
     await _request('/debts/$id', method: 'PATCH', body: payload);
   }
 
-  Future<void> repayDebt(String id, double amount, bool adjustBalance) async {
-    await _request('/debts/$id/repay', method: 'POST', body: {
+  Future<Debt> repayDebt(
+    String id,
+    double amount,
+    bool adjustBalance, {
+    Map<String, dynamic>? meta,
+  }) async {
+    final data = await _request('/debts/$id/repay', method: 'POST', body: {
       'amount': amount,
       'adjustBalance': adjustBalance,
+      ...?meta,
     });
+    return Debt.fromJson((data as Map).cast<String, dynamic>());
+  }
+
+  Future<AnalyzedReceiptData> analyzeDebtReceipt(String imageDataUrl) async {
+    final data = await _request('/debts/analyze-receipt', method: 'POST', body: {
+      'imageDataUrl': imageDataUrl,
+    });
+    return AnalyzedReceiptData.fromJson((data as Map).cast<String, dynamic>());
+  }
+
+  Future<({String debtId, String personOrEntity, WhatsAppDeliveryResult delivery})>
+      sendDebtWhatsappReceipt(String id) async {
+    final data =
+        (await _request('/debts/$id/send-whatsapp', method: 'POST') as Map)
+            .cast<String, dynamic>();
+    return (
+      debtId: (data['debtId'] ?? '').toString(),
+      personOrEntity: (data['personOrEntity'] ?? '').toString(),
+      delivery: WhatsAppDeliveryResult.fromJson(
+        ((data['delivery'] as Map?) ?? const {}).cast<String, dynamic>(),
+      ),
+    );
+  }
+
+  Future<WhatsAppSessionStatus> getWhatsappStatus() async {
+    final data = await _request('/whatsapp/status');
+    return WhatsAppSessionStatus.fromJson(
+        (data as Map).cast<String, dynamic>());
+  }
+
+  Future<WhatsAppSessionStatus> connectWhatsapp() async {
+    final data = await _request('/whatsapp/connect', method: 'POST');
+    return WhatsAppSessionStatus.fromJson(
+        (data as Map).cast<String, dynamic>());
+  }
+
+  Future<WhatsAppSessionStatus> disconnectWhatsapp() async {
+    final data = await _request('/whatsapp/disconnect', method: 'POST');
+    return WhatsAppSessionStatus.fromJson(
+        (data as Map).cast<String, dynamic>());
   }
 
   Future<void> deleteDebt(String id) async {
