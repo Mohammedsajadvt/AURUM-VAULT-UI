@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -32,6 +33,9 @@ class ApiService {
   static const String _tokenKey = 'aurum_vault_token';
   static const String _userKey = 'aurum_vault_user';
   static const String _expiresAtKey = 'aurum_vault_expires_at';
+  static const String _lastTabKey = 'aurum_vault_last_tab';
+  static const String _dashCachePrefix = 'aurum_vault_dash_';
+  static const String _intelCachePrefix = 'aurum_vault_intel_';
   static const String _hostedApiUrl = 'https://aurum-vault-ui.vercel.app/api';
   static const String _envApiUrl =
       String.fromEnvironment('API_URL', defaultValue: '');
@@ -160,6 +164,76 @@ class ApiService {
     await prefs.remove(_tokenKey);
     await prefs.remove(_userKey);
     await prefs.remove(_expiresAtKey);
+    final cacheKeys = prefs
+        .getKeys()
+        .where((k) =>
+            k.startsWith(_dashCachePrefix) || k.startsWith(_intelCachePrefix))
+        .toList();
+    for (final key in cacheKeys) {
+      await prefs.remove(key);
+    }
+  }
+
+  Future<String?> getLastTab() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_lastTabKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> setLastTab(String tab) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_lastTabKey, tab);
+    } catch (_) {}
+  }
+
+  Future<DashboardData?> getCachedDashboard(String userId, String month) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('$_dashCachePrefix${userId}_$month');
+      if (raw == null || raw.isEmpty) return null;
+      return DashboardData.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> setCachedDashboard(
+    String userId,
+    String month,
+    Map<String, dynamic> raw,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('$_dashCachePrefix${userId}_$month', jsonEncode(raw));
+    } catch (_) {}
+  }
+
+  Future<IntelligenceData?> getCachedIntelligence(
+      String userId, String month) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('$_intelCachePrefix${userId}_$month');
+      if (raw == null || raw.isEmpty) return null;
+      return IntelligenceData.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> setCachedIntelligence(
+    String userId,
+    String month,
+    Map<String, dynamic> raw,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+          '$_intelCachePrefix${userId}_$month', jsonEncode(raw));
+    } catch (_) {}
   }
 
   Future<dynamic> _request(
@@ -291,8 +365,14 @@ class ApiService {
 
   // Dashboard & Profile
   Future<DashboardData> getDashboard(String month) async {
-    final data = await _request('/dashboard?month=${Uri.encodeComponent(month)}');
-    return DashboardData.fromJson(data as Map<String, dynamic>);
+    final data = (await _request('/dashboard?month=${Uri.encodeComponent(month)}')
+            as Map)
+        .cast<String, dynamic>();
+    final uid = _user?.id;
+    if (uid != null && uid.isNotEmpty) {
+      unawaited(setCachedDashboard(uid, month, data));
+    }
+    return DashboardData.fromJson(data);
   }
 
   Future<void> startNewMonth() async {
@@ -312,9 +392,14 @@ class ApiService {
 
   // Intelligence & Assistant
   Future<IntelligenceData> getIntelligence(String month) async {
-    final data =
-        await _request('/intelligence?month=${Uri.encodeComponent(month)}');
-    return IntelligenceData.fromJson(data as Map<String, dynamic>);
+    final data = (await _request(
+            '/intelligence?month=${Uri.encodeComponent(month)}') as Map)
+        .cast<String, dynamic>();
+    final uid = _user?.id;
+    if (uid != null && uid.isNotEmpty) {
+      unawaited(setCachedIntelligence(uid, month, data));
+    }
+    return IntelligenceData.fromJson(data);
   }
 
   Future<AssistantResponse> askAssistant(String question, [String? month]) async {
@@ -478,6 +563,21 @@ class ApiService {
   // Expenses
   Future<void> createExpense(Map<String, dynamic> payload) async {
     await _request('/expenses', method: 'POST', body: payload);
+  }
+
+  Future<void> createExpensesBatch(List<Map<String, dynamic>> items) async {
+    if (items.isEmpty) return;
+    try {
+      await _request('/expenses/batch', method: 'POST', body: {'items': items});
+    } on ApiException catch (err) {
+      if (err.statusCode == 404) {
+        for (final item in items) {
+          await createExpense(item);
+        }
+        return;
+      }
+      rethrow;
+    }
   }
 
   Future<void> updateExpense(String id, Map<String, dynamic> payload) async {

@@ -35,6 +35,9 @@ const API_BASE = typeof window === "undefined" ? DIRECT_API_BASE : "/api";
 const TOKEN_KEY = "aurum_vault_token";
 const USER_KEY = "aurum_vault_user";
 const EXPIRES_AT_KEY = "aurum_vault_expires_at";
+const LAST_TAB_KEY = "aurum_vault_last_tab";
+const DASH_CACHE_PREFIX = "aurum_vault_dash_v1:";
+const INTEL_CACHE_PREFIX = "aurum_vault_intel_v1:";
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   const parts = token.split(".");
@@ -135,6 +138,99 @@ export function clearAuthSession(): void {
   window.localStorage.removeItem(TOKEN_KEY);
   window.localStorage.removeItem(USER_KEY);
   window.localStorage.removeItem(EXPIRES_AT_KEY);
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (
+        key &&
+        (key.startsWith(DASH_CACHE_PREFIX) || key.startsWith(INTEL_CACHE_PREFIX))
+      ) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const k of keysToRemove) {
+      window.localStorage.removeItem(k);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getLastActiveTab(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(LAST_TAB_KEY);
+}
+
+export function setLastActiveTab(tab: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(LAST_TAB_KEY, tab);
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function getCachedDashboard(
+  userId: string,
+  month: string,
+): DashboardData | null {
+  if (typeof window === "undefined" || !userId) return null;
+  try {
+    const raw = window.localStorage.getItem(
+      `${DASH_CACHE_PREFIX}${userId}:${month}`,
+    );
+    return raw ? (JSON.parse(raw) as DashboardData) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setCachedDashboard(
+  userId: string,
+  month: string,
+  data: DashboardData,
+): void {
+  if (typeof window === "undefined" || !userId) return;
+  try {
+    window.localStorage.setItem(
+      `${DASH_CACHE_PREFIX}${userId}:${month}`,
+      JSON.stringify(data),
+    );
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function getCachedIntelligence(
+  userId: string,
+  month: string,
+): IntelligenceData | null {
+  if (typeof window === "undefined" || !userId) return null;
+  try {
+    const raw = window.localStorage.getItem(
+      `${INTEL_CACHE_PREFIX}${userId}:${month}`,
+    );
+    return raw ? (JSON.parse(raw) as IntelligenceData) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setCachedIntelligence(
+  userId: string,
+  month: string,
+  data: IntelligenceData,
+): void {
+  if (typeof window === "undefined" || !userId) return;
+  try {
+    window.localStorage.setItem(
+      `${INTEL_CACHE_PREFIX}${userId}:${month}`,
+      JSON.stringify(data),
+    );
+  } catch {
+    // ignore quota errors
+  }
 }
 
 export class UnauthorizedError extends Error {
@@ -402,6 +498,33 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  createExpensesBatch: async (
+    items: Array<Partial<Expense> & { deductFromBalance?: boolean }>,
+  ) => {
+    try {
+      return await request<{ insertedCount: number; items: Expense[] }>(
+        "/expenses/batch",
+        {
+          method: "POST",
+          body: JSON.stringify({ items }),
+        },
+      );
+    } catch (err) {
+      if (err instanceof Error && err.message.includes("(404)")) {
+        const created: Expense[] = [];
+        for (const item of items) {
+          created.push(
+            await request<Expense>("/expenses", {
+              method: "POST",
+              body: JSON.stringify(item),
+            }),
+          );
+        }
+        return { insertedCount: created.length, items: created };
+      }
+      throw err;
+    }
+  },
   updateExpense: (id: string, payload: Partial<Expense>) =>
     request<Expense>(`/expenses/${id}`, {
       method: "PATCH",

@@ -163,8 +163,7 @@ class _VaultShellState extends State<VaultShell> {
                 expenseCategories: expCats,
                 currencySymbol: data.profile.currencySymbol,
                 activeMonth: c.activeMonth,
-                onAddExpense: (p) =>
-                    c.runAction('Saving expense...', () => c.api.createExpense(p)),
+                onAddExpense: (p) => c.addExpenseOptimistic(p),
                 onCreateSplitDebt: (p) => c.runAction(
                     'Recording split debt...', () => c.api.createDebt(p)),
               );
@@ -526,65 +525,142 @@ class _VaultShellState extends State<VaultShell> {
           ),
         ),
       ),
-      body: RefreshIndicator(
-        color: AurumColors.gold,
-        backgroundColor: AurumColors.surface,
-        onRefresh: c.loadAll,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-          children: [
-            if (c.busyMessage != null)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 10),
-                child: LinearProgressIndicator(
-                  color: AurumColors.gold,
-                  backgroundColor: AurumColors.surface,
-                ),
-              ),
-            if (c.error != null) ...[
-              AurumCard(
-                borderColor: AurumColors.borderGold,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Action / Connection Notice',
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AurumColors.gold)),
-                    const SizedBox(height: 4),
-                    Text(c.error!,
-                        style: const TextStyle(
-                            fontSize: 12, color: AurumColors.textPrimary)),
-                    const SizedBox(height: 10),
-                    ElevatedButton.icon(
-                      onPressed: c.loadAll,
-                      icon: const Icon(Icons.refresh_rounded, size: 15),
-                      label: const Text('Retry',
-                          style: TextStyle(fontWeight: FontWeight.w700)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AurumColors.brandBlue,
-                        foregroundColor: Colors.white,
-                      ),
+      body: Stack(
+        children: [
+          RefreshIndicator(
+            color: AurumColors.gold,
+            backgroundColor: AurumColors.surface,
+            onRefresh: c.loadAll,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+              children: [
+                if (c.error != null) ...[
+                  AurumCard(
+                    borderColor: AurumColors.borderGold,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Action / Connection Notice',
+                            style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AurumColors.gold)),
+                        const SizedBox(height: 4),
+                        Text(c.error!,
+                            style: const TextStyle(
+                                fontSize: 12, color: AurumColors.textPrimary)),
+                        const SizedBox(height: 10),
+                        ElevatedButton.icon(
+                          onPressed: c.loadAll,
+                          icon: const Icon(Icons.refresh_rounded, size: 15),
+                          label: const Text('Retry',
+                              style: TextStyle(fontWeight: FontWeight.w700)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AurumColors.brandBlue,
+                            foregroundColor: Colors.white,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (_showingHub)
+                  _buildVaultHub()
+                else if (c.loading && data == null)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 80),
+                    child: Center(
+                      child: CircularProgressIndicator(color: AurumColors.gold),
+                    ),
+                  )
+                else if (data != null)
+                  _buildActiveSection(data, user, sym),
+              ],
+            ),
+          ),
+          if (c.syncing || c.busyMessage != null)
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: LinearProgressIndicator(
+                minHeight: 2.5,
+                color: AurumColors.gold,
+                backgroundColor: Colors.transparent,
+              ),
+            ),
+          if (c.toastMessage != null)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 14,
+              child: Material(
+                color: Colors.transparent,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AurumColors.sidebar,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AurumColors.borderGold),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.35),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.check_circle_rounded,
+                          size: 16, color: AurumColors.gold),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          c.toastMessage!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AurumColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (c.toastActionLabel != null) ...[
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: c.triggerToastAction,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AurumColors.gold,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            c.toastActionLabel!,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                      IconButton(
+                        onPressed: c.dismissToast,
+                        icon: const Icon(Icons.close_rounded,
+                            size: 16, color: AurumColors.textSecondary),
+                        visualDensity: VisualDensity.compact,
+                        constraints:
+                            const BoxConstraints(minWidth: 28, minHeight: 28),
+                        padding: EdgeInsets.zero,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
-            ],
-            if (_showingHub)
-              _buildVaultHub()
-            else if (c.loading && data == null)
-              const Padding(
-                padding: EdgeInsets.only(top: 80),
-                child: Center(
-                  child: CircularProgressIndicator(color: AurumColors.gold),
-                ),
-              )
-            else if (data != null)
-              _buildActiveSection(data, user, sym),
-          ],
-        ),
+            ),
+        ],
       ),
       // Low-icon Bottom Navigation Bar (ONLY 4 items)
       bottomNavigationBar: Container(
@@ -845,20 +921,15 @@ class _VaultShellState extends State<VaultShell> {
                       data.summary.monthlySavingsTarget
                   : data.summary.currentSalary,
           userId: user.id,
-          onAddExpense: (p) =>
-              c.runAction('Saving expense...', () => c.api.createExpense(p)),
+          onAddExpense: (p) => c.addExpenseOptimistic(p),
           onBatchImportExpenses: (items) => c.runAction(
-              'Importing ${items.length} expenses...', () async {
-            for (final item in items) {
-              await c.api.createExpense(item);
-            }
-          }),
+              'Importing ${items.length} expenses...',
+              () => c.api.createExpensesBatch(items)),
           onCreateSplitDebt: (p) => c.runAction(
               'Recording split debt...', () => c.api.createDebt(p)),
           onUpdateExpense: (id, p) => c.runAction(
               'Updating expense...', () => c.api.updateExpense(id, p)),
-          onDeleteExpense: (id) =>
-              c.runAction('Deleting expense...', () => c.api.deleteExpense(id)),
+          onDeleteExpense: (id) => c.deleteExpenseOptimistic(id),
           onCreateCategory: (p) => c.runAction(
               'Adding category...', () => c.api.createCategory(p)),
           onUpdateCategory: (id, p) => c.runAction(

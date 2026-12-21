@@ -22,16 +22,23 @@ import {
   Settings,
   User,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   api,
   clearAuthSession,
   decodeUserFromToken,
   formatMoney,
+  getCachedDashboard,
+  getCachedIntelligence,
+  getLastActiveTab,
   getStoredToken,
   getStoredUser,
   getTokenExpiryMs,
   isTokenExpired,
+  setCachedDashboard,
+  setCachedIntelligence,
+  setLastActiveTab,
   UnauthorizedError,
   updateStoredUser,
 } from "@/lib/api";
@@ -39,22 +46,57 @@ import type {
   AuthResponse,
   AuthUser,
   DashboardData,
+  Expense,
   IntelligenceData,
 } from "@/lib/types";
-import { AnalyticsSection } from "./AnalyticsSection";
-import { AssistantSection } from "./AssistantSection";
 import { AuthView } from "./AuthView";
 import { CommitmentsSection } from "./CommitmentsSection";
 import { DebtHomeSection } from "./DebtHomeSection";
 import { EarningsSection } from "./EarningsSection";
 import { ExpensesSection } from "./ExpensesSection";
-import { ForecastSection } from "./ForecastSection";
 import { GoalsSection } from "./GoalsSection";
-import { HobbyTrackerSection } from "./HobbyTrackerSection";
-import { InvoiceModal } from "./InvoiceModal";
-import { NetWorthSection } from "./NetWorthSection";
 import { OverviewSection, type VaultNavTab } from "./OverviewSection";
-import { ProfileModal } from "./ProfileModal";
+
+const TabChunkFallback = () => (
+  <div className="h-48 animate-pulse rounded-2xl border border-[#3E4C59]/55 bg-[#0F1B26]" />
+);
+
+const AnalyticsSection = dynamic(
+  () => import("./AnalyticsSection").then((m) => m.AnalyticsSection),
+  { ssr: false, loading: TabChunkFallback },
+);
+const AssistantSection = dynamic(
+  () => import("./AssistantSection").then((m) => m.AssistantSection),
+  { ssr: false, loading: TabChunkFallback },
+);
+const ForecastSection = dynamic(
+  () => import("./ForecastSection").then((m) => m.ForecastSection),
+  { ssr: false, loading: TabChunkFallback },
+);
+const HobbyTrackerSection = dynamic(
+  () => import("./HobbyTrackerSection").then((m) => m.HobbyTrackerSection),
+  { ssr: false, loading: TabChunkFallback },
+);
+const NetWorthSection = dynamic(
+  () => import("./NetWorthSection").then((m) => m.NetWorthSection),
+  { ssr: false, loading: TabChunkFallback },
+);
+const InvoiceModal = dynamic(
+  () => import("./InvoiceModal").then((m) => m.InvoiceModal),
+  { ssr: false },
+);
+const ProfileModal = dynamic(
+  () => import("./ProfileModal").then((m) => m.ProfileModal),
+  { ssr: false },
+);
+
+const INTELLIGENCE_TABS = new Set<VaultNavTab>([
+  "overview",
+  "net_worth",
+  "analytics",
+  "forecast",
+  "assistant",
+]);
 
 const NAV_ITEMS: Array<{
   id: VaultNavTab;
@@ -162,17 +204,40 @@ export function SavingsApp() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<VaultNavTab>("overview");
+  const [activeTab, setActiveTabState] = useState<VaultNavTab>("overview");
   const [activeMonth, setActiveMonth] = useState("");
   const [data, setData] = useState<DashboardData | null>(null);
   const [intelligence, setIntelligence] = useState<IntelligenceData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [earningModalOpen, setEarningModalOpen] = useState(false);
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [busyMessage, setBusyMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{
+    id: number;
+    message: string;
+    undo?: () => void;
+  } | null>(null);
+  const toastTimerRef = useRef<number | undefined>(undefined);
+
+  const showToast = useCallback((message: string, undo?: () => void) => {
+    if (toastTimerRef.current !== undefined) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    const id = Date.now();
+    setToast({ id, message, undo });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast((prev) => (prev?.id === id ? null : prev));
+    }, 4500);
+  }, []);
+
+  const setActiveTab = useCallback((nextTab: VaultNavTab) => {
+    setActiveTabState(nextTab);
+    setLastActiveTab(nextTab);
+  }, []);
 
   const handleSignOut = useCallback(() => {
     clearAuthSession();
@@ -204,6 +269,13 @@ export function SavingsApp() {
       };
     }
 
+    const savedTab = getLastActiveTab() as VaultNavTab | null;
+    if (savedTab && NAV_ITEMS.some((item) => item.id === savedTab)) {
+      Promise.resolve().then(() => {
+        if (!cancelled) setActiveTabState(savedTab);
+      });
+    }
+
     if (cachedUser) {
       Promise.resolve().then(() => {
         if (cancelled) return;
@@ -233,7 +305,14 @@ export function SavingsApp() {
           return;
         }
         // Keep the stored 7-day session intact if the backend is waking up or offline
-        if (cachedUser) {
+        const savedTab = getLastActiveTab() as VaultNavTab | null;
+    if (savedTab && NAV_ITEMS.some((item) => item.id === savedTab)) {
+      Promise.resolve().then(() => {
+        if (!cancelled) setActiveTabState(savedTab);
+      });
+    }
+
+    if (cachedUser) {
           setAuthUser(cachedUser);
           setActiveMonth(currentMonth);
         }
@@ -289,24 +368,45 @@ export function SavingsApp() {
     };
   }, [authUser, handleSignOut]);
 
-  const fetchMonthData = useCallback(async (monthToLoad: string) => {
-    const [dash, intel] = await Promise.all([
-      api.getDashboard(monthToLoad),
-      api.getIntelligence(monthToLoad).catch(() => null),
-    ]);
-    return { dash, intel };
-  }, []);
+  const refreshIntelligenceInBackground = useCallback(
+    (userId: string, monthToLoad: string) => {
+      api
+        .getIntelligence(monthToLoad)
+        .then((intel) => {
+          setCachedIntelligence(userId, monthToLoad, intel);
+          setIntelligence(intel);
+        })
+        .catch(() => undefined);
+    },
+    [],
+  );
 
   const loadAll = useCallback(async () => {
     if (!authUser) return;
     const monthToLoad = activeMonth || new Date().toISOString().slice(0, 7);
-    setLoading(true);
+    const cachedDash = getCachedDashboard(authUser.id, monthToLoad);
+    const cachedIntel = getCachedIntelligence(authUser.id, monthToLoad);
+
+    if (cachedDash && (!data || data.month !== monthToLoad)) {
+      setData(cachedDash);
+      if (cachedIntel) setIntelligence(cachedIntel);
+      setLoading(false);
+      setSyncing(true);
+    } else if (!data || data.month !== monthToLoad) {
+      setLoading(true);
+    } else {
+      setSyncing(true);
+    }
     setError(null);
+
     try {
-      const { dash, intel } = await fetchMonthData(monthToLoad);
+      const dash = await api.getDashboard(monthToLoad);
       setActiveMonth(monthToLoad);
       setData(dash);
-      setIntelligence(intel);
+      setCachedDashboard(authUser.id, monthToLoad, dash);
+      if (INTELLIGENCE_TABS.has(activeTab) || cachedIntel === null) {
+        refreshIntelligenceInBackground(authUser.id, monthToLoad);
+      }
     } catch (err) {
       if (err instanceof UnauthorizedError) {
         handleSignOut();
@@ -319,20 +419,43 @@ export function SavingsApp() {
       );
     } finally {
       setLoading(false);
+      setSyncing(false);
     }
-  }, [activeMonth, authUser, fetchMonthData, handleSignOut]);
+  }, [
+    activeMonth,
+    activeTab,
+    authUser,
+    data,
+    handleSignOut,
+    refreshIntelligenceInBackground,
+  ]);
 
   useEffect(() => {
     if (!authReady || !authUser) return;
     let cancelled = false;
     const monthToLoad = activeMonth || new Date().toISOString().slice(0, 7);
-    fetchMonthData(monthToLoad)
-      .then(({ dash, intel }) => {
+
+    const cachedDash = getCachedDashboard(authUser.id, monthToLoad);
+    const cachedIntel = getCachedIntelligence(authUser.id, monthToLoad);
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (cachedDash) {
+        setData(cachedDash);
+        if (cachedIntel) setIntelligence(cachedIntel);
+        setLoading(false);
+        setSyncing(true);
+      }
+    });
+
+    api
+      .getDashboard(monthToLoad)
+      .then((dash) => {
         if (cancelled) return;
         if (!activeMonth) setActiveMonth(monthToLoad);
         setData(dash);
-        setIntelligence(intel);
+        setCachedDashboard(authUser.id, monthToLoad, dash);
         setError(null);
+        refreshIntelligenceInBackground(authUser.id, monthToLoad);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -347,25 +470,60 @@ export function SavingsApp() {
         );
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setSyncing(false);
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [activeMonth, authReady, authUser, fetchMonthData, handleSignOut]);
+  }, [
+    activeMonth,
+    authReady,
+    authUser,
+    handleSignOut,
+    refreshIntelligenceInBackground,
+  ]);
+
+  // Lazy-load intelligence on demand when switching to an intelligence tab
+  useEffect(() => {
+    if (!authReady || !authUser || !INTELLIGENCE_TABS.has(activeTab)) return;
+    const monthToLoad = activeMonth || new Date().toISOString().slice(0, 7);
+    if (intelligence && intelligence.month === monthToLoad) return;
+    refreshIntelligenceInBackground(authUser.id, monthToLoad);
+  }, [
+    activeMonth,
+    activeTab,
+    authReady,
+    authUser,
+    intelligence,
+    refreshIntelligenceInBackground,
+  ]);
 
   async function runActionWithResult<T>(
     label: string,
     fn: () => Promise<T>,
+    toastMsg?: string,
   ): Promise<T | undefined> {
-    setBusyMessage(label);
+    if (data) {
+      setSyncing(true);
+    } else {
+      setBusyMessage(label);
+    }
     setError(null);
     try {
       const result = await fn();
       const monthToLoad = activeMonth || new Date().toISOString().slice(0, 7);
-      const { dash, intel } = await fetchMonthData(monthToLoad);
+      const dash = await api.getDashboard(monthToLoad);
       setData(dash);
-      setIntelligence(intel);
+      if (authUser) {
+        setCachedDashboard(authUser.id, monthToLoad, dash);
+        if (INTELLIGENCE_TABS.has(activeTab)) {
+          refreshIntelligenceInBackground(authUser.id, monthToLoad);
+        }
+      }
+      if (toastMsg) showToast(toastMsg);
       return result;
     } catch (err) {
       if (err instanceof UnauthorizedError) {
@@ -376,11 +534,144 @@ export function SavingsApp() {
       return undefined;
     } finally {
       setBusyMessage(null);
+      setSyncing(false);
     }
   }
 
-  async function runAction(label: string, fn: () => Promise<unknown>) {
-    await runActionWithResult(label, fn);
+  async function runAction(
+    label: string,
+    fn: () => Promise<unknown>,
+    toastMsg?: string,
+  ) {
+    await runActionWithResult(label, fn, toastMsg);
+  }
+
+  async function handleAddExpenseOptimistic(
+    payload: Partial<Expense> & { deductFromBalance?: boolean },
+  ) {
+    const amt = Number(payload.amount) || 0;
+    const shouldDeduct = payload.deductFromBalance !== false;
+    const tempId = `temp-${Date.now()}`;
+    const optimisticExpense: Expense = {
+      _id: tempId,
+      title: payload.title || payload.category || "Expense",
+      category: payload.category || "Other",
+      amount: amt,
+      date: payload.date || new Date().toISOString().slice(0, 10),
+      month: (payload.date || new Date().toISOString()).slice(0, 7),
+      paymentMethod: payload.paymentMethod || "UPI",
+      deductedFromBalance: shouldDeduct,
+      note: payload.note || "",
+    };
+
+    const prevSnapshot = data;
+    if (data && amt > 0) {
+      setData({
+        ...data,
+        expenses: [optimisticExpense, ...data.expenses],
+        profile: {
+          ...data.profile,
+          currentBankBalance: shouldDeduct
+            ? data.profile.currentBankBalance - amt
+            : data.profile.currentBankBalance,
+        },
+        summary: {
+          ...data.summary,
+          totalMonthExpenses: data.summary.totalMonthExpenses + amt,
+          currentBankBalance: shouldDeduct
+            ? data.summary.currentBankBalance - amt
+            : data.summary.currentBankBalance,
+        },
+      });
+      showToast(
+        `Logged ${optimisticExpense.title} (${formatMoney(amt, data.profile.currencySymbol)})`,
+      );
+    }
+
+    setSyncing(true);
+    setError(null);
+    try {
+      await api.createExpense(payload);
+      const monthToLoad = activeMonth || new Date().toISOString().slice(0, 7);
+      const dash = await api.getDashboard(monthToLoad);
+      setData(dash);
+      if (authUser) {
+        setCachedDashboard(authUser.id, monthToLoad, dash);
+        if (INTELLIGENCE_TABS.has(activeTab)) {
+          refreshIntelligenceInBackground(authUser.id, monthToLoad);
+        }
+      }
+    } catch (err) {
+      if (prevSnapshot) setData(prevSnapshot);
+      if (err instanceof UnauthorizedError) {
+        handleSignOut();
+        return;
+      }
+      setError(err instanceof Error ? err.message : "Failed to save expense");
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  async function handleDeleteExpenseOptimistic(id: string) {
+    const prevSnapshot = data;
+    const removed = data?.expenses.find((e) => e._id === id);
+
+    if (data && removed) {
+      const refund =
+        removed.deductedFromBalance !== false ? removed.amount : 0;
+      setData({
+        ...data,
+        expenses: data.expenses.filter((e) => e._id !== id),
+        profile: {
+          ...data.profile,
+          currentBankBalance: data.profile.currentBankBalance + refund,
+        },
+        summary: {
+          ...data.summary,
+          totalMonthExpenses: Math.max(
+            0,
+            data.summary.totalMonthExpenses - removed.amount,
+          ),
+          currentBankBalance: data.summary.currentBankBalance + refund,
+        },
+      });
+      showToast(`Removed ${removed.title}`, () => {
+        void handleAddExpenseOptimistic({
+          title: removed.title,
+          category: removed.category,
+          amount: removed.amount,
+          date: removed.date,
+          paymentMethod: removed.paymentMethod,
+          note: removed.note,
+          deductFromBalance: removed.deductedFromBalance !== false,
+        });
+      });
+    }
+
+    setSyncing(true);
+    setError(null);
+    try {
+      await api.deleteExpense(id);
+      const monthToLoad = activeMonth || new Date().toISOString().slice(0, 7);
+      const dash = await api.getDashboard(monthToLoad);
+      setData(dash);
+      if (authUser) {
+        setCachedDashboard(authUser.id, monthToLoad, dash);
+        if (INTELLIGENCE_TABS.has(activeTab)) {
+          refreshIntelligenceInBackground(authUser.id, monthToLoad);
+        }
+      }
+    } catch (err) {
+      if (prevSnapshot) setData(prevSnapshot);
+      if (err instanceof UnauthorizedError) {
+        handleSignOut();
+        return;
+      }
+      setError(err instanceof Error ? err.message : "Failed to delete expense");
+    } finally {
+      setSyncing(false);
+    }
   }
 
   function handleAuthSuccess(auth: AuthResponse) {
@@ -589,9 +880,10 @@ export function SavingsApp() {
           </div>
 
           <div className="flex items-center gap-2">
-            {busyMessage && (
-              <span className="hidden text-xs text-[#57A4F2] sm:inline">
-                {busyMessage}
+            {(busyMessage || syncing) && (
+              <span className="hidden items-center gap-1.5 text-xs text-[#57A4F2] sm:inline-flex">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[#37ABFF]" />
+                {busyMessage || "Syncing..."}
               </span>
             )}
             <button
@@ -732,31 +1024,29 @@ export function SavingsApp() {
                 }
                 externalModalOpen={expenseModalOpen}
                 onCloseExternalModal={() => setExpenseModalOpen(false)}
-                onAddExpense={(payload) =>
-                  runAction("Saving expense...", () =>
-                    api.createExpense(payload),
+                onAddExpense={handleAddExpenseOptimistic}
+                onBatchImportExpenses={(items) =>
+                  runAction(
+                    `Importing ${items.length} expenses...`,
+                    () => api.createExpensesBatch(items),
+                    `Imported ${items.length} expenses`,
                   )
                 }
-                onBatchImportExpenses={(items) =>
-                  runAction(`Importing ${items.length} expenses...`, async () => {
-                    for (const item of items) {
-                      await api.createExpense(item);
-                    }
-                  })
-                }
                 onCreateSplitDebt={(payload) =>
-                  runAction("Recording split debt...", () =>
-                    api.createDebt(payload),
+                  runAction(
+                    "Recording split debt...",
+                    () => api.createDebt(payload),
+                    "Split debt recorded",
                   )
                 }
                 onUpdateExpense={(id, payload) =>
-                  runAction("Updating expense...", () =>
-                    api.updateExpense(id, payload),
+                  runAction(
+                    "Updating expense...",
+                    () => api.updateExpense(id, payload),
+                    "Expense updated",
                   )
                 }
-                onDeleteExpense={(id) =>
-                  runAction("Deleting expense...", () => api.deleteExpense(id))
-                }
+                onDeleteExpense={handleDeleteExpenseOptimistic}
                 onCreateCategory={(payload) =>
                   runAction("Adding category...", () =>
                     api.createCategory(payload),
@@ -1035,6 +1325,26 @@ export function SavingsApp() {
           </>
         ) : null}
       </main>
+
+      {/* Floating Non-Blocking Toast */}
+      {toast && (
+        <div className="fixed bottom-20 right-4 z-50 flex items-center gap-3 rounded-2xl border border-[#37ABFF]/45 bg-[#0F1B26]/95 px-4 py-2.5 text-xs text-[#F5F6F7] shadow-[0_12px_32px_rgba(14,51,243,0.3)] backdrop-blur-md lg:bottom-6">
+          <span>{toast.message}</span>
+          {toast.undo && (
+            <button
+              type="button"
+              onClick={() => {
+                const fn = toast.undo;
+                setToast(null);
+                fn?.();
+              }}
+              className="rounded-lg bg-[#0E33F3] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#2F51FF]"
+            >
+              Undo
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Mobile Bottom Navigation */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[#3E4C59]/65 bg-[#0F1B26]/95 backdrop-blur-lg lg:hidden">

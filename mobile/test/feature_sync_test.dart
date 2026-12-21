@@ -270,15 +270,187 @@ void main() {
     expect(expiredApi.token, isNull);
     c3.dispose();
   });
+
+  test(
+      'VaultController hydrates cached dashboard, restores last tab, and supports optimistic expense add/delete',
+      () async {
+    String encodePart(Map<String, dynamic> m) =>
+        base64Url.encode(utf8.encode(jsonEncode(m))).replaceAll('=', '');
+    String buildJwt(int exp) =>
+        '${encodePart({'alg': 'HS256', 'typ': 'JWT'})}.${encodePart({
+          'sub': 'u-fast',
+          'email': 'fast@example.com',
+          'name': 'Fast User',
+          'exp': exp,
+        })}.sig';
+
+    final exp =
+        DateTime.now().add(const Duration(days: 6)).millisecondsSinceEpoch ~/
+            1000;
+    final token = buildJwt(exp);
+    final now = DateTime.now();
+    final monthKey = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+
+    Map<String, dynamic> buildRawDashboard({
+      required List<Map<String, dynamic>> expenses,
+      required double bankBalance,
+    }) {
+      final totalExp = expenses.fold<double>(
+          0, (sum, e) => sum + ((e['amount'] as num?)?.toDouble() ?? 0));
+      return {
+        'month': monthKey,
+        'profile': {
+          '_id': 'p1',
+          'ownerName': 'Fast User',
+          'currency': 'INR',
+          'currencySymbol': '₹',
+          'currentSalary': 50000,
+          'salaryDay': 5,
+          'salaryIsFlexible': true,
+          'salaryCreditedMonths': [monthKey],
+          'salaryCreditLogs': [],
+          'currentBankBalance': bankBalance,
+          'monthlySavingsTarget': 10000,
+        },
+        'categories': [],
+        'emis': [],
+        'bills': [],
+        'debts': [],
+        'homeAllowances': [],
+        'expenses': expenses,
+        'earnings': [],
+        'savingsGoals': [],
+        'summary': {
+          'currentSalary': 50000,
+          'salaryCreditedThisMonth': true,
+          'expectedSalaryIncoming': 0,
+          'preSalaryEmiDue': 0,
+          'currentBankBalance': bankBalance,
+          'monthlySavingsTarget': 10000,
+          'totalMonthlyEmi': 0,
+          'paidMonthlyEmi': 0,
+          'pendingMonthlyEmi': 0,
+          'totalMonthlyBills': 0,
+          'paidMonthlyBills': 0,
+          'pendingMonthlyBills': 0,
+          'totalDebtOwed': 0,
+          'totalDebtLent': 0,
+          'totalHomeAllowance': 0,
+          'sentHomeAllowance': 0,
+          'pendingHomeAllowance': 0,
+          'totalMonthExpenses': totalExp,
+          'expensesByCategory': {'Food': totalExp},
+          'totalMonthEarnings': 0,
+          'earningsByCategory': {},
+          'totalOutflow': totalExp,
+          'projectedMonthlySavings': 50000 - totalExp,
+          'savingsRatePercent': 80,
+          'totalGoalSaved': 0,
+          'totalGoalTarget': 0,
+        },
+      };
+    }
+
+    final initialExpenses = <Map<String, dynamic>>[
+      {
+        '_id': 'e1',
+        'title': 'Lunch',
+        'category': 'Food',
+        'amount': 250,
+        'date': '$monthKey-10',
+        'month': monthKey,
+        'paymentMethod': 'UPI',
+        'deductedFromBalance': true,
+        'note': '',
+      }
+    ];
+    double balance = 20000;
+
+    SharedPreferences.setMockInitialValues({
+      'aurum_vault_token': token,
+      'aurum_vault_user': jsonEncode({
+        'id': 'u-fast',
+        'name': 'Fast User',
+        'email': 'fast@example.com',
+      }),
+      'aurum_vault_last_tab': 'expenses',
+      'aurum_vault_dash_u-fast_$monthKey': jsonEncode(
+        buildRawDashboard(expenses: initialExpenses, bankBalance: balance),
+      ),
+    });
+
+    final api = _FakeSessionApiService(
+      meBehavior: () async => const AuthUser(
+          id: 'u-fast', name: 'Fast User', email: 'fast@example.com'),
+      dashboardBehavior: () async => DashboardData.fromJson(
+        buildRawDashboard(expenses: initialExpenses, bankBalance: balance),
+      ),
+      createExpenseBehavior: (payload) async {
+        final amt = (payload['amount'] as num).toDouble();
+        initialExpenses.insert(0, {
+          '_id': 'e-${initialExpenses.length + 1}',
+          ...payload,
+        });
+        if (payload['deductedFromBalance'] != false) {
+          balance -= amt;
+        }
+      },
+      deleteExpenseBehavior: (id) async {
+        final idx = initialExpenses.indexWhere((e) => e['_id'] == id);
+        if (idx >= 0) {
+          final removed = initialExpenses.removeAt(idx);
+          if (removed['deductedFromBalance'] != false) {
+            balance += (removed['amount'] as num).toDouble();
+          }
+        }
+      },
+    );
+
+    final c = VaultController(api: api);
+    await c.initialize();
+
+    expect(c.activeTab, VaultNavTab.expenses);
+    expect(c.data, isNotNull);
+    expect(c.data!.expenses.length, 1);
+
+    final added = await c.addExpenseOptimistic({
+      'title': 'Coffee',
+      'category': 'Food',
+      'amount': 120,
+      'date': '$monthKey-11',
+      'month': monthKey,
+      'paymentMethod': 'UPI',
+      'deductedFromBalance': true,
+      'note': '',
+    });
+    expect(added, isTrue);
+    expect(c.data!.expenses.length, 2);
+    expect(c.data!.expenses.first.title, 'Coffee');
+    expect(c.toastMessage, contains('Saved Coffee'));
+
+    final deletedId = c.data!.expenses.first.id;
+    final deleted = await c.deleteExpenseOptimistic(deletedId);
+    expect(deleted, isTrue);
+    expect(c.data!.expenses.length, 1);
+    expect(c.toastActionLabel, 'Undo');
+
+    await c.triggerToastAction();
+    expect(c.data!.expenses.length, 2);
+    c.dispose();
+  });
 }
 
 class _FakeSessionApiService extends ApiService {
   final Future<AuthUser> Function()? meBehavior;
   final Future<DashboardData> Function()? dashboardBehavior;
+  final Future<void> Function(Map<String, dynamic> payload)? createExpenseBehavior;
+  final Future<void> Function(String id)? deleteExpenseBehavior;
 
   _FakeSessionApiService({
     this.meBehavior,
     this.dashboardBehavior,
+    this.createExpenseBehavior,
+    this.deleteExpenseBehavior,
   });
 
   @override
@@ -296,5 +468,21 @@ class _FakeSessionApiService extends ApiService {
   @override
   Future<IntelligenceData> getIntelligence(String month) async {
     throw const ApiException('Not stubbed');
+  }
+
+  @override
+  Future<void> createExpense(Map<String, dynamic> payload) async {
+    if (createExpenseBehavior != null) {
+      return createExpenseBehavior!(payload);
+    }
+    return super.createExpense(payload);
+  }
+
+  @override
+  Future<void> deleteExpense(String id) async {
+    if (deleteExpenseBehavior != null) {
+      return deleteExpenseBehavior!(id);
+    }
+    return super.deleteExpense(id);
   }
 }
