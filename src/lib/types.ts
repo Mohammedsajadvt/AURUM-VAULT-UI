@@ -41,6 +41,7 @@ export interface FinanceProfile {
   currentBankBalance: number;
   monthlySavingsTarget: number;
   autoBackupMonthlyGdrive?: boolean;
+  gdriveFolderUrl?: string;
 }
 
 export interface EmiPaymentRecord {
@@ -637,9 +638,11 @@ export interface MonthlyPdfBackupRecord {
 
 export interface GdriveBackupStatus {
   configured: boolean;
+  serviceAccountEmail?: string;
   cronEnabled: boolean;
   cronExpression: string;
   autoBackupEnabled: boolean;
+  userGdriveLink?: string;
   folderUrl: string;
   latestBackup: MonthlyPdfBackupRecord | null;
   backups: MonthlyPdfBackupRecord[];

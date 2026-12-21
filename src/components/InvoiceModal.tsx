@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import {
   CloudUpload,
+  Download,
   ExternalLink,
   FileJson,
   FileSpreadsheet,
   FileText,
+  Link2,
   Loader2,
   Printer,
   RefreshCw,
@@ -36,6 +38,9 @@ export function InvoiceModal({
   const [gdriveStatus, setGdriveStatus] = useState<GdriveBackupStatus | null>(
     null,
   );
+  const [linkInput, setLinkInput] = useState(
+    () => data.profile.gdriveFolderUrl || "",
+  );
   const [gdriveBusy, setGdriveBusy] = useState(false);
   const [gdriveError, setGdriveError] = useState<string | null>(null);
   const [gdriveNotice, setGdriveNotice] = useState<string | null>(null);
@@ -48,6 +53,7 @@ export function InvoiceModal({
       .then((res) => {
         if (!cancelled) {
           setGdriveStatus(res);
+          setLinkInput(res.userGdriveLink || res.folderUrl || "");
           setGdriveError(null);
         }
       })
@@ -65,6 +71,33 @@ export function InvoiceModal({
     };
   }, [open]);
 
+  const handleSaveLink = async (e: FormEvent) => {
+    e.preventDefault();
+    setGdriveBusy(true);
+    setGdriveError(null);
+    setGdriveNotice(null);
+    try {
+      const updated = await api.updateGdriveBackupSettings({
+        gdriveFolderUrl: linkInput.trim(),
+      });
+      setGdriveStatus(updated);
+      setLinkInput(updated.userGdriveLink || updated.folderUrl || "");
+      setGdriveNotice(
+        updated.folderUrl
+          ? "Google Drive link saved. You can open it anytime from the Web app."
+          : "Google Drive link cleared.",
+      );
+    } catch (err: unknown) {
+      setGdriveError(
+        err instanceof Error
+          ? err.message
+          : "Could not save Google Drive link.",
+      );
+    } finally {
+      setGdriveBusy(false);
+    }
+  };
+
   const handleSaveToGdrive = async () => {
     setGdriveBusy(true);
     setGdriveError(null);
@@ -77,9 +110,25 @@ export function InvoiceModal({
       );
     } catch (err: unknown) {
       setGdriveError(
+        err instanceof Error ? err.message : "Google Drive upload failed.",
+      );
+    } finally {
+      setGdriveBusy(false);
+    }
+  };
+
+  const handleDownloadMonthlyPdf = async () => {
+    setGdriveBusy(true);
+    setGdriveError(null);
+    setGdriveNotice(null);
+    try {
+      await api.downloadMonthlyReportPdfFromServer(data.month);
+      setGdriveNotice(`Downloaded Monthly Report PDF for ${data.month}.`);
+    } catch (err: unknown) {
+      setGdriveError(
         err instanceof Error
           ? err.message
-          : "Google Drive upload failed.",
+          : "Could not generate Monthly Report PDF.",
       );
     } finally {
       setGdriveBusy(false);
@@ -91,9 +140,9 @@ export function InvoiceModal({
     setGdriveBusy(true);
     setGdriveError(null);
     try {
-      const updated = await api.updateGdriveBackupSettings(
-        !gdriveStatus.autoBackupEnabled,
-      );
+      const updated = await api.updateGdriveBackupSettings({
+        autoBackupEnabled: !gdriveStatus.autoBackupEnabled,
+      });
       setGdriveStatus(updated);
       setGdriveNotice(
         updated.autoBackupEnabled
@@ -117,6 +166,7 @@ export function InvoiceModal({
   const driveLinkUrl =
     monthDriveBackup?.driveWebViewLink ||
     gdriveStatus?.latestBackup?.driveWebViewLink ||
+    gdriveStatus?.userGdriveLink ||
     gdriveStatus?.folderUrl ||
     "";
 
@@ -215,7 +265,8 @@ export function InvoiceModal({
                 Google Drive Monthly Report Backup
               </p>
               <p className="mt-0.5 text-[11px] text-zinc-400">
-                Web-only access · Auto-runs monthly via Cron ({gdriveStatus?.cronExpression || "0 2 1 * *"}) & CLI
+                Web-only access · Auto-runs monthly via Cron (
+                {gdriveStatus?.cronExpression || "0 2 1 * *"}) & CLI
               </p>
             </div>
             {gdriveStatus && (
@@ -235,20 +286,62 @@ export function InvoiceModal({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              disabled={gdriveBusy}
-              onClick={handleSaveToGdrive}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0E33F3] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2F51FF] disabled:opacity-60"
-            >
-              {gdriveBusy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <CloudUpload className="h-4 w-4 shrink-0" />
-              )}
-              Save {data.month} PDF to Google Drive
-            </button>
+          {/* Add / Edit Google Drive Link Option */}
+          <form onSubmit={handleSaveLink} className="space-y-1.5">
+            <label className="block text-[11px] font-medium text-zinc-300">
+              Google Drive Folder / Report Link
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="relative flex-1">
+                <Link2 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+                <input
+                  type="url"
+                  value={linkInput}
+                  onChange={(e) => setLinkInput(e.target.value)}
+                  placeholder="https://drive.google.com/drive/folders/..."
+                  className="w-full rounded-xl border border-[#3E4C59] bg-[#0F1B26] py-2 pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#37ABFF] focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={gdriveBusy}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#37ABFF]/45 bg-[#0E33F3]/15 px-3.5 py-2 text-xs font-semibold text-[#A0CCF8] transition hover:bg-[#0E33F3]/25 disabled:opacity-60"
+              >
+                Save Link
+              </button>
+            </div>
+          </form>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {gdriveStatus?.configured ? (
+              <button
+                type="button"
+                disabled={gdriveBusy}
+                onClick={handleSaveToGdrive}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0E33F3] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2F51FF] disabled:opacity-60"
+              >
+                {gdriveBusy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CloudUpload className="h-4 w-4 shrink-0" />
+                )}
+                Save {data.month} PDF to Google Drive
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={gdriveBusy}
+                onClick={handleDownloadMonthlyPdf}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0E33F3] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2F51FF] disabled:opacity-60"
+              >
+                {gdriveBusy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="h-4 w-4 shrink-0" />
+                )}
+                Download {data.month} Monthly PDF
+              </button>
+            )}
 
             {driveLinkUrl ? (
               <a
@@ -263,16 +356,25 @@ export function InvoiceModal({
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#3E4C59]/60 bg-white/5 px-3 py-2.5 text-[11px] text-zinc-400">
                 <ExternalLink className="h-3.5 w-3.5" />
-                No Drive link saved yet
+                Paste & save Drive link above
               </span>
             )}
           </div>
 
           {gdriveStatus && !gdriveStatus.configured && (
             <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
-              Server Drive credentials not configured yet. Set{" "}
-              <code className="font-mono">GDRIVE_SERVICE_ACCOUNT_JSON</code> and{" "}
-              <code className="font-mono">GDRIVE_FOLDER_ID</code> on the backend.
+              Auto-upload from Cron requires backend{" "}
+              <code className="font-mono">GDRIVE_SERVICE_ACCOUNT_JSON</code>. Paste your Google Drive link above right now to open it anytime, and share the folder with your service account email once configured.
+            </p>
+          )}
+
+          {gdriveStatus?.configured && gdriveStatus.serviceAccountEmail && (
+            <p className="text-[11px] text-zinc-400">
+              Share your Drive folder with{" "}
+              <code className="font-mono text-zinc-200">
+                {gdriveStatus.serviceAccountEmail}
+              </code>{" "}
+              (Editor) so scheduled backups upload directly to your link.
             </p>
           )}
 

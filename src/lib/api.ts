@@ -669,11 +669,36 @@ export const api = {
         body: JSON.stringify({ month }),
       },
     ),
-  updateGdriveBackupSettings: (autoBackupEnabled: boolean) =>
+  updateGdriveBackupSettings: (settings: {
+    autoBackupEnabled?: boolean;
+    gdriveFolderUrl?: string;
+  }) =>
     request<GdriveBackupStatus>("/backups/gdrive/settings", {
       method: "PATCH",
-      body: JSON.stringify({ autoBackupEnabled }),
+      body: JSON.stringify(settings),
     }),
+  downloadMonthlyReportPdfFromServer: async (month: string) => {
+    const token = getStoredToken();
+    const res = await fetch(
+      `${API_BASE}/backups/gdrive/download?month=${encodeURIComponent(month)}`,
+      {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) {
+      throw new Error(`Failed to generate Monthly Report PDF (${res.status})`);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `aurum-vault-monthly-report-${month}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  },
 };
 
 export function getCurrentDateKey(): string {
