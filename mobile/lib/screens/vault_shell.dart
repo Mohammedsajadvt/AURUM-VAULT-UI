@@ -173,8 +173,8 @@ class _VaultShellState extends State<VaultShell> {
             label: const Text('+ Quick Expense',
                 style: TextStyle(fontWeight: FontWeight.w700)),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AurumColors.gold,
-              foregroundColor: AurumColors.obsidian,
+              backgroundColor: AurumColors.brandBlue,
+              foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),
           ),
@@ -240,7 +240,7 @@ class _VaultShellState extends State<VaultShell> {
     return Scaffold(
       key: _scaffoldKey,
       appBar: AppBar(
-        backgroundColor: AurumColors.obsidian,
+        backgroundColor: AurumColors.sidebar,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Container(height: 1, color: AurumColors.borderSubtle),
@@ -563,8 +563,8 @@ class _VaultShellState extends State<VaultShell> {
                       label: const Text('Retry',
                           style: TextStyle(fontWeight: FontWeight.w700)),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AurumColors.gold,
-                        foregroundColor: AurumColors.obsidian,
+                        backgroundColor: AurumColors.brandBlue,
+                        foregroundColor: Colors.white,
                       ),
                     ),
                   ],
@@ -1044,8 +1044,8 @@ class _VaultShellState extends State<VaultShell> {
             label: const Text('Retry Sync',
                 style: TextStyle(fontWeight: FontWeight.w700)),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AurumColors.gold,
-              foregroundColor: AurumColors.obsidian,
+              backgroundColor: AurumColors.brandBlue,
+              foregroundColor: Colors.white,
             ),
           ),
         ],

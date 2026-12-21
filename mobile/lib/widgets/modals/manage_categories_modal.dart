@@ -177,7 +177,7 @@ class _ManageCategoriesBodyState extends State<_ManageCategoriesBody> {
                         color: active ? AurumColors.goldMuted : AurumColors.surface,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: active ? AurumColors.gold : AurumColors.borderSubtle,
+                          color: active ? AurumColors.focusBlue : AurumColors.borderSubtle,
                         ),
                       ),
                       child: Icon(
@@ -198,8 +198,8 @@ class _ManageCategoriesBodyState extends State<_ManageCategoriesBody> {
                   label: const Text('Add Category',
                       style: TextStyle(fontWeight: FontWeight.w700)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AurumColors.gold,
-                    foregroundColor: AurumColors.obsidian,
+                    backgroundColor: AurumColors.brandBlue,
+                    foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
                   ),
@@ -251,7 +251,7 @@ class _ManageCategoriesBodyState extends State<_ManageCategoriesBody> {
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(
                               color: active
-                                  ? AurumColors.gold
+                                  ? AurumColors.focusBlue
                                   : AurumColors.borderSubtle,
                             ),
                           ),
@@ -276,8 +276,8 @@ class _ManageCategoriesBodyState extends State<_ManageCategoriesBody> {
                       ElevatedButton(
                         onPressed: _saving ? null : () => _saveEdit(cat.id),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AurumColors.gold,
-                          foregroundColor: AurumColors.obsidian,
+                          backgroundColor: AurumColors.brandBlue,
+                          foregroundColor: Colors.white,
                         ),
                         child: const Text('Save'),
                       ),

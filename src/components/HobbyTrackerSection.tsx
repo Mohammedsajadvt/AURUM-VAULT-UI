@@ -303,9 +303,9 @@ export function HobbyTrackerSection({
   return (
     <div className="space-y-6">
       {/* Top Banner + Stats */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#d4af37]/30 bg-gradient-to-br from-[#161412] via-[#111114] to-[#0c0c0f] p-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#37ABFF]/30 bg-gradient-to-br from-[#1F2933] via-[#0F1B26] to-[#0F1B26] p-5 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#d4af37]/40 bg-[#d4af37]/15 text-[#d4af37]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#37ABFF]/40 bg-[#0E33F3]/15 text-[#57A4F2]">
             <Clapperboard className="h-5 w-5" />
           </div>
           <div>
@@ -321,7 +321,7 @@ export function HobbyTrackerSection({
             resetModal();
             setModalOpen(true);
           }}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d4af37] px-4 py-2.5 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0E33F3] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2F51FF]"
         >
           <Plus className="h-4 w-4" />
           Add & Search Web
@@ -330,25 +330,25 @@ export function HobbyTrackerSection({
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <p className="text-xs text-zinc-400">Total Logged</p>
           <p className="mt-1.5 text-2xl font-bold text-white tabular-nums">
             {stats.total}
           </p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <p className="text-xs text-zinc-400">Movies Watched</p>
-          <p className="mt-1.5 text-2xl font-bold text-[#d4af37] tabular-nums">
+          <p className="mt-1.5 text-2xl font-bold text-[#57A4F2] tabular-nums">
             {stats.moviesWatched}
           </p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <p className="text-xs text-zinc-400">Places Traveled</p>
           <p className="mt-1.5 text-2xl font-bold text-white tabular-nums">
             {stats.placesTraveled}
           </p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <p className="text-xs text-zinc-400">Wishlist</p>
           <p className="mt-1.5 text-2xl font-bold text-white tabular-nums">
             {stats.wishlistCount}
@@ -357,7 +357,7 @@ export function HobbyTrackerSection({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[#d4af37]/40 bg-[#d4af37]/10 px-4 py-3 text-xs text-[#f5dfa0]">
+        <div className="rounded-xl border border-[#37ABFF]/40 bg-[#0E33F3]/10 px-4 py-3 text-xs text-[#A0CCF8]">
           {error}
         </div>
       )}
@@ -370,8 +370,8 @@ export function HobbyTrackerSection({
             onClick={() => setFilterCat("ALL")}
             className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
               filterCat === "ALL"
-                ? "bg-[#d4af37] text-[#09090b]"
-                : "border border-white/10 bg-[#111114] text-zinc-300 hover:border-[#d4af37]/40"
+                ? "bg-[#0E33F3] text-white"
+                : "border border-[#3E4C59]/65 bg-[#0F1B26] text-zinc-300 hover:border-[#37ABFF]/40"
             }`}
           >
             All
@@ -383,8 +383,8 @@ export function HobbyTrackerSection({
               onClick={() => setFilterCat(cat)}
               className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
                 filterCat === cat
-                  ? "bg-[#d4af37] text-[#09090b]"
-                  : "border border-white/10 bg-[#111114] text-zinc-300 hover:border-[#d4af37]/40"
+                  ? "bg-[#0E33F3] text-white"
+                  : "border border-[#3E4C59]/65 bg-[#0F1B26] text-zinc-300 hover:border-[#37ABFF]/40"
               }`}
             >
               {CATEGORY_META[cat].label}
@@ -398,7 +398,7 @@ export function HobbyTrackerSection({
             onChange={(e) =>
               setFilterStatus(e.target.value as "ALL" | HobbyStatus)
             }
-            className="rounded-xl border border-white/10 bg-[#111114] px-3 py-2 text-xs text-zinc-200 outline-none focus:border-[#d4af37]"
+            className="rounded-xl border border-[#3E4C59]/65 bg-[#0F1B26] px-3 py-2 text-xs text-zinc-200 outline-none focus:border-[#37ABFF]"
           >
             <option value="ALL">All Status</option>
             <option value="COMPLETED">Completed</option>
@@ -413,7 +413,7 @@ export function HobbyTrackerSection({
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               placeholder="Filter your hobbies..."
-              className="w-full rounded-xl border border-white/10 bg-[#111114] py-2 pl-9 pr-3 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#0F1B26] py-2 pl-9 pr-3 text-xs text-zinc-100 outline-none focus:border-[#37ABFF]"
             />
           </div>
         </div>
@@ -425,13 +425,13 @@ export function HobbyTrackerSection({
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-64 animate-pulse rounded-2xl border border-white/8 bg-[#111114]"
+              className="h-64 animate-pulse rounded-2xl border border-[#3E4C59]/55 bg-[#0F1B26]"
             />
           ))}
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/10 bg-[#111114] p-10 text-center">
-          <Clapperboard className="mx-auto h-8 w-8 text-[#d4af37]" />
+        <div className="rounded-2xl border border-dashed border-[#3E4C59]/65 bg-[#0F1B26] p-10 text-center">
+          <Clapperboard className="mx-auto h-8 w-8 text-[#57A4F2]" />
           <p className="mt-3 text-sm font-medium text-zinc-200">
             No hobby entries yet
           </p>
@@ -447,11 +447,11 @@ export function HobbyTrackerSection({
             return (
               <div
                 key={item._id}
-                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#111114] transition hover:border-[#d4af37]/35"
+                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] transition hover:border-[#37ABFF]/35"
               >
                 <div>
                   {/* Image Banner */}
-                  <div className="relative h-48 w-full bg-[#09090b] overflow-hidden">
+                  <div className="relative h-48 w-full bg-[#1F2933] overflow-hidden">
                     {item.imageUrl ? (
                       <img
                         src={item.imageUrl}
@@ -460,13 +460,13 @@ export function HobbyTrackerSection({
                         className="h-full w-full object-cover transition duration-500 hover:scale-105"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#1b1710] to-[#09090b] text-[#d4af37]/50">
+                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#1F2933] to-[#0F1B26] text-[#57A4F2]/50">
                         <Icon className="h-12 w-12" />
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#111114] via-transparent to-black/40" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0F1B26] via-transparent to-black/40" />
                     <div className="absolute top-3 left-3 flex items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#d4af37]/40 bg-[#09090b]/85 px-2.5 py-0.5 text-[10px] font-semibold text-[#d4af37] backdrop-blur-sm">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#37ABFF]/40 bg-[#1F2933]/85 px-2.5 py-0.5 text-[10px] font-semibold text-[#57A4F2] backdrop-blur-sm">
                         <Icon className="h-3 w-3" />
                         {meta.label}
                       </span>
@@ -479,7 +479,7 @@ export function HobbyTrackerSection({
                           ? "border border-emerald-500/40 bg-emerald-950/80 text-emerald-300"
                           : item.status === "IN_PROGRESS"
                             ? "border border-sky-500/40 bg-sky-950/80 text-sky-300"
-                            : "border border-[#d4af37]/40 bg-[#09090b]/85 text-[#f5dfa0]"
+                            : "border border-[#37ABFF]/40 bg-[#1F2933]/85 text-[#A0CCF8]"
                       }`}
                       title="Click to cycle status"
                     >
@@ -499,8 +499,8 @@ export function HobbyTrackerSection({
                         {item.title}
                       </h3>
                       {item.rating > 0 && (
-                        <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-[#d4af37]">
-                          <Star className="h-3.5 w-3.5 fill-[#d4af37]" />
+                        <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-[#57A4F2]">
+                          <Star className="h-3.5 w-3.5 fill-[#57A4F2]" />
                           {item.rating}
                         </span>
                       )}
@@ -521,7 +521,7 @@ export function HobbyTrackerSection({
                 </div>
 
                 {/* Footer */}
-                <div className="flex items-center justify-between gap-2 border-t border-white/8 px-4 py-3 text-[11px] text-zinc-400">
+                <div className="flex items-center justify-between gap-2 border-t border-[#3E4C59]/55 px-4 py-3 text-[11px] text-zinc-400">
                   <div className="tabular-nums">
                     {item.date || "—"}
                     {item.spentAmount > 0
@@ -536,7 +536,7 @@ export function HobbyTrackerSection({
                       }
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-zinc-200 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#3E4C59]/65 bg-white/5 px-2 py-1 text-[11px] text-zinc-200 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                     >
                       <ExternalLink className="h-3 w-3" />
                       Web
@@ -544,7 +544,7 @@ export function HobbyTrackerSection({
                     <button
                       type="button"
                       onClick={() => openEditModal(item)}
-                      className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                      className="rounded-lg border border-[#3E4C59]/65 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                       title="Edit hobby"
                       aria-label="Edit hobby item"
                     >
@@ -600,8 +600,8 @@ export function HobbyTrackerSection({
                   }}
                   className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-medium transition ${
                     active
-                      ? "border-[#d4af37] bg-[#d4af37]/15 text-[#d4af37]"
-                      : "border-white/10 bg-[#09090b] text-zinc-400 hover:text-zinc-200"
+                      ? "border-[#37ABFF] bg-[#0E33F3]/15 text-[#57A4F2]"
+                      : "border-[#3E4C59]/65 bg-[#1F2933] text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -612,9 +612,9 @@ export function HobbyTrackerSection({
           </div>
 
           {/* Live Internet Search Box */}
-          <div className="rounded-2xl border border-[#d4af37]/25 bg-[#09090b] p-3 space-y-3">
+          <div className="rounded-2xl border border-[#37ABFF]/25 bg-[#1F2933] p-3 space-y-3">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#d4af37]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#57A4F2]">
                 <Globe className="h-3.5 w-3.5" />
                 Live Internet & Media Lookup
               </span>
@@ -622,7 +622,7 @@ export function HobbyTrackerSection({
                 href={googleFallbackUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-zinc-400 hover:text-[#d4af37]"
+                className="inline-flex items-center gap-1 text-zinc-400 hover:text-[#57A4F2]"
               >
                 Open Google <ExternalLink className="h-3 w-3" />
               </a>
@@ -640,13 +640,13 @@ export function HobbyTrackerSection({
                   }
                 }}
                 placeholder={CATEGORY_META[category].placeholder}
-                className="flex-1 rounded-xl border border-white/10 bg-[#111114] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="flex-1 rounded-xl border border-[#3E4C59]/65 bg-[#0F1B26] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
               <button
                 type="button"
                 disabled={searchingWeb || !searchQuery.trim()}
                 onClick={() => void handleWebSearch()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] px-3.5 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E33F3] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#2F51FF] disabled:opacity-50"
               >
                 <Search className="h-3.5 w-3.5" />
                 {searchingWeb ? "Searching..." : "Search"}
@@ -666,11 +666,11 @@ export function HobbyTrackerSection({
                     onClick={() => applySearchResult(res)}
                     className={`flex items-center gap-2.5 rounded-xl border p-2 text-left transition ${
                       title === res.title && imageUrl === res.imageUrl
-                        ? "border-[#d4af37] bg-[#d4af37]/10"
-                        : "border-white/8 bg-[#111114] hover:border-[#d4af37]/40"
+                        ? "border-[#37ABFF] bg-[#0E33F3]/10"
+                        : "border-[#3E4C59]/55 bg-[#0F1B26] hover:border-[#37ABFF]/40"
                     }`}
                   >
-                    <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg bg-[#09090b] flex items-center justify-center">
+                    <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg bg-[#1F2933] flex items-center justify-center">
                       {res.imageUrl ? (
                         <img
                           src={res.imageUrl}
@@ -689,7 +689,7 @@ export function HobbyTrackerSection({
                       <p className="truncate text-[10px] text-zinc-400">
                         {res.subtitle || res.source}
                       </p>
-                      <span className="text-[9px] font-medium text-[#d4af37]">
+                      <span className="text-[9px] font-medium text-[#57A4F2]">
                         {res.source} · Tap to select
                       </span>
                     </div>
@@ -702,7 +702,7 @@ export function HobbyTrackerSection({
           {/* Entry Form */}
           <form onSubmit={handleCreate} className="space-y-3.5">
             {imageUrl && (
-              <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#09090b] p-2.5">
+              <div className="flex items-center gap-3 rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] p-2.5">
                 <img
                   src={imageUrl}
                   alt={title || "Selected preview"}
@@ -710,7 +710,7 @@ export function HobbyTrackerSection({
                   className="h-14 w-12 rounded-lg object-cover"
                 />
                 <div className="min-w-0 flex-1 text-xs">
-                  <p className="font-semibold text-[#d4af37]">
+                  <p className="font-semibold text-[#57A4F2]">
                     Image Attached
                   </p>
                   <p className="truncate text-[11px] text-zinc-400">
@@ -731,7 +731,7 @@ export function HobbyTrackerSection({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Movie name or travel place"
-                  className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                  className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
                 />
               </div>
               <div>
@@ -741,7 +741,7 @@ export function HobbyTrackerSection({
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as HobbyStatus)}
-                  className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                  className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
                 >
                   <option value="COMPLETED">
                     {category === "TRAVEL"
@@ -765,25 +765,25 @@ export function HobbyTrackerSection({
                   type="date"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+                  className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#37ABFF]"
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-zinc-400">
                   Rating (1–5)
                 </label>
-                <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-[#09090b] px-3 py-2">
+                <div className="flex items-center gap-1 rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-2">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <button
                       key={n}
                       type="button"
                       onClick={() => setRating(n === rating ? 0 : n)}
-                      className="text-zinc-500 hover:text-[#d4af37]"
+                      className="text-zinc-500 hover:text-[#57A4F2]"
                     >
                       <Star
                         className={`h-4 w-4 ${
                           n <= rating
-                            ? "fill-[#d4af37] text-[#d4af37]"
+                            ? "fill-[#57A4F2] text-[#57A4F2]"
                             : "text-zinc-600"
                         }`}
                       />
@@ -802,7 +802,7 @@ export function HobbyTrackerSection({
                   value={spentAmount}
                   onChange={(e) => setSpentAmount(e.target.value)}
                   placeholder="0"
-                  className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3 py-2 text-xs text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                  className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-2 text-xs text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
                 />
               </div>
             </div>
@@ -817,7 +817,7 @@ export function HobbyTrackerSection({
                   value={subtitle}
                   onChange={(e) => setSubtitle(e.target.value)}
                   placeholder="2014 · Sci-Fi / Kerala, India"
-                  className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+                  className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#37ABFF]"
                 />
               </div>
               <div>
@@ -829,7 +829,7 @@ export function HobbyTrackerSection({
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
                   placeholder="https://..."
-                  className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+                  className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#37ABFF]"
                 />
               </div>
             </div>
@@ -843,7 +843,7 @@ export function HobbyTrackerSection({
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Memorable moments, theater, travel tips..."
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
             </div>
 
@@ -854,14 +854,14 @@ export function HobbyTrackerSection({
                   setModalOpen(false);
                   setEditingHobby(null);
                 }}
-                className="rounded-xl border border-white/10 px-4 py-2 text-xs font-medium text-zinc-300"
+                className="rounded-xl border border-[#3E4C59]/65 px-4 py-2 text-xs font-medium text-zinc-300"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-xl bg-[#d4af37] px-5 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
+                className="rounded-xl bg-[#0E33F3] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#2F51FF] disabled:opacity-60"
               >
                 {saving
                   ? "Saving..."

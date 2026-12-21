@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#09090b",
+  themeColor: "#242D35",
   width: "device-width",
   initialScale: 1,
 };
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
-      <body className="min-h-full bg-[#09090b] text-zinc-100 font-sans selection:bg-[#d4af37]/30 selection:text-[#f5dfa0]">
+      <body className="min-h-full bg-[#242D35] text-[#F5F6F7] font-sans selection:bg-[#0E33F3]/40 selection:text-[#A0CCF8]">
         {children}
       </body>
     </html>

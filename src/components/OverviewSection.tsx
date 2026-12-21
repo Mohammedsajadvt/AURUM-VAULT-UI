@@ -108,17 +108,17 @@ export function OverviewSection({
     {
       label: "EMIs",
       amount: summary.totalMonthlyEmi,
-      opacity: "bg-[#d4af37]",
+      opacity: "bg-[#0E33F3] ",
     },
     {
       label: "Bills",
       amount: summary.totalMonthlyBills,
-      opacity: "bg-[#d4af37]/75",
+      opacity: "bg-[#0E33F3]/75",
     },
     {
       label: "Home Allowance",
       amount: summary.totalHomeAllowance,
-      opacity: "bg-[#d4af37]/50",
+      opacity: "bg-[#0E33F3]/50",
     },
     {
       label: "Personal Expenses",
@@ -128,7 +128,7 @@ export function OverviewSection({
     {
       label: "Projected Savings",
       amount: Math.max(0, summary.projectedMonthlySavings),
-      opacity: "bg-zinc-100/20 border border-[#d4af37]/40",
+      opacity: "bg-zinc-100/20 border border-[#37ABFF]/40",
     },
   ];
 
@@ -218,9 +218,9 @@ export function OverviewSection({
   return (
     <div className="space-y-6">
       {isEmpty && (
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#d4af37]/30 bg-gradient-to-r from-[#d4af37]/12 via-[#111114] to-[#111114] p-5 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#37ABFF]/30 bg-gradient-to-r from-[#2F51FF]/12 via-[#0F1B26] to-[#0F1B26] p-5 sm:flex-row sm:items-center">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#d4af37]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#57A4F2]">
               <Sparkles className="h-3.5 w-3.5" />
               Welcome to Your Vault
             </div>
@@ -235,7 +235,7 @@ export function OverviewSection({
             <button
               type="button"
               onClick={onEditProfile}
-              className="rounded-xl bg-[#d4af37] px-4 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+              className="rounded-xl bg-[#0E33F3] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#2F51FF]"
             >
               Set Salary & Balance
             </button>
@@ -245,17 +245,17 @@ export function OverviewSection({
 
       {/* Hero Bento Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {/* Current Bank Balance */}
-        <div className="group relative overflow-hidden rounded-2xl border border-[#d4af37]/30 bg-gradient-to-br from-[#18181c] via-[#111114] to-[#09090b] p-5">
+        {/* Current Bank Balance (Featured Figma Blue Gradient Card) */}
+        <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#2F51FF] to-[#0E33F3] p-5 shadow-[0_10px_28px_rgba(29,65,249,0.4)]">
           <div className="flex items-start justify-between">
-            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[#d4af37]">
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-white/90">
               <Landmark className="h-4 w-4" />
               Current Bank Balance
             </div>
             <button
               type="button"
               onClick={onEditProfile}
-              className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-400 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+              className="rounded-lg border border-white/25 bg-white/15 p-1.5 text-white transition hover:bg-white/25"
               title="Edit Bank Balance"
             >
               <Pencil className="h-3.5 w-3.5" />
@@ -264,11 +264,11 @@ export function OverviewSection({
           <p className="mt-3 text-2xl font-bold tracking-tight text-white tabular-nums sm:text-3xl">
             {formatMoney(summary.currentBankBalance, sym)}
           </p>
-          <p className="mt-2 text-xs text-zinc-400 tabular-nums">
+          <p className="mt-2 text-xs text-white/80 tabular-nums">
             {!summary.salaryCreditedThisMonth && summary.currentSalary > 0 ? (
               <>
                 After salary:{" "}
-                <span className="text-[#d4af37] font-medium">
+                <span className="text-white font-semibold">
                   {formatMoney(
                     summary.currentBankBalance + summary.currentSalary,
                     sym,
@@ -285,16 +285,16 @@ export function OverviewSection({
         </div>
 
         {/* Current Salary */}
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 transition hover:border-[#d4af37]/25">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 transition hover:border-[#37ABFF]/25">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-zinc-400">
-              <Wallet className="h-4 w-4 text-[#d4af37]" />
+              <Wallet className="h-4 w-4 text-[#57A4F2]" />
               Current Salary
             </div>
             <button
               type="button"
               onClick={onEditProfile}
-              className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-400 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+              className="rounded-lg border border-[#3E4C59]/65 bg-white/5 p-1.5 text-zinc-400 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
               title="Edit Salary"
             >
               <Pencil className="h-3.5 w-3.5" />
@@ -329,7 +329,7 @@ export function OverviewSection({
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                   summary.salaryCreditedThisMonth
                     ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
-                    : "border border-[#d4af37]/40 bg-[#d4af37]/15 text-[#d4af37] hover:bg-[#d4af37] hover:text-[#09090b]"
+                    : "border border-[#37ABFF]/40 bg-[#0E33F3]/15 text-[#57A4F2] hover:bg-[#0E33F3] hover:text-white"
                 }`}
                 title={
                   summary.salaryCreditedThisMonth
@@ -347,13 +347,13 @@ export function OverviewSection({
         </div>
 
         {/* Fixed + Variable Outflow */}
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 transition hover:border-[#d4af37]/25">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 transition hover:border-[#37ABFF]/25">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-zinc-400">
-              <CreditCard className="h-4 w-4 text-[#d4af37]" />
+              <CreditCard className="h-4 w-4 text-[#57A4F2]" />
               Monthly Outflow
             </div>
-            <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300 tabular-nums">
+            <span className="rounded-full border border-[#3E4C59]/65 bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300 tabular-nums">
               EMI + Bills + Home + Exp
             </span>
           </div>
@@ -362,7 +362,7 @@ export function OverviewSection({
           </p>
           <p className="mt-2 text-xs text-zinc-400 tabular-nums">
             Pending dues:{" "}
-            <span className="text-[#d4af37]">
+            <span className="text-[#57A4F2]">
               {formatMoney(
                 summary.pendingMonthlyEmi +
                   summary.pendingMonthlyBills +
@@ -374,13 +374,13 @@ export function OverviewSection({
         </div>
 
         {/* Projected Monthly Savings */}
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 transition hover:border-[#d4af37]/25">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 transition hover:border-[#37ABFF]/25">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-zinc-400">
-              <TrendingUp className="h-4 w-4 text-[#d4af37]" />
+              <TrendingUp className="h-4 w-4 text-[#57A4F2]" />
               Projected Savings
             </div>
-            <span className="rounded-full border border-[#d4af37]/30 bg-[#d4af37]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#d4af37] tabular-nums">
+            <span className="rounded-full border border-[#37ABFF]/30 bg-[#0E33F3]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#57A4F2] tabular-nums">
               {summary.savingsRatePercent}% rate
             </span>
           </div>
@@ -401,11 +401,11 @@ export function OverviewSection({
         <button
           type="button"
           onClick={() => onNavigate("commitments")}
-          className="rounded-xl border border-white/8 bg-[#111114] p-3.5 text-left transition hover:border-[#d4af37]/40"
+          className="rounded-xl border border-[#3E4C59]/55 bg-[#0F1B26] p-3.5 text-left transition hover:border-[#37ABFF]/40"
         >
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Current EMIs</span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-[#d4af37]" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-[#57A4F2]" />
           </div>
           <p className="mt-1.5 text-lg font-semibold text-zinc-100 tabular-nums">
             {formatMoney(summary.totalMonthlyEmi, sym)}
@@ -415,11 +415,11 @@ export function OverviewSection({
         <button
           type="button"
           onClick={() => onNavigate("commitments")}
-          className="rounded-xl border border-white/8 bg-[#111114] p-3.5 text-left transition hover:border-[#d4af37]/40"
+          className="rounded-xl border border-[#3E4C59]/55 bg-[#0F1B26] p-3.5 text-left transition hover:border-[#37ABFF]/40"
         >
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Current Bills</span>
-            <Receipt className="h-3.5 w-3.5 text-[#d4af37]" />
+            <Receipt className="h-3.5 w-3.5 text-[#57A4F2]" />
           </div>
           <p className="mt-1.5 text-lg font-semibold text-zinc-100 tabular-nums">
             {formatMoney(summary.totalMonthlyBills, sym)}
@@ -429,11 +429,11 @@ export function OverviewSection({
         <button
           type="button"
           onClick={() => onNavigate("debt_home")}
-          className="rounded-xl border border-white/8 bg-[#111114] p-3.5 text-left transition hover:border-[#d4af37]/40"
+          className="rounded-xl border border-[#3E4C59]/55 bg-[#0F1B26] p-3.5 text-left transition hover:border-[#37ABFF]/40"
         >
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Debt Owed</span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-[#d4af37]" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-[#57A4F2]" />
           </div>
           <p className="mt-1.5 text-lg font-semibold text-zinc-100 tabular-nums">
             {formatMoney(summary.totalDebtOwed, sym)}
@@ -443,11 +443,11 @@ export function OverviewSection({
         <button
           type="button"
           onClick={() => onNavigate("debt_home")}
-          className="rounded-xl border border-white/8 bg-[#111114] p-3.5 text-left transition hover:border-[#d4af37]/40"
+          className="rounded-xl border border-[#3E4C59]/55 bg-[#0F1B26] p-3.5 text-left transition hover:border-[#37ABFF]/40"
         >
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Home Allowance</span>
-            <Home className="h-3.5 w-3.5 text-[#d4af37]" />
+            <Home className="h-3.5 w-3.5 text-[#57A4F2]" />
           </div>
           <p className="mt-1.5 text-lg font-semibold text-zinc-100 tabular-nums">
             {formatMoney(summary.totalHomeAllowance, sym)}
@@ -457,11 +457,11 @@ export function OverviewSection({
         <button
           type="button"
           onClick={() => onNavigate("expenses")}
-          className="rounded-xl border border-white/8 bg-[#111114] p-3.5 text-left transition hover:border-[#d4af37]/40"
+          className="rounded-xl border border-[#3E4C59]/55 bg-[#0F1B26] p-3.5 text-left transition hover:border-[#37ABFF]/40"
         >
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>My Expenses</span>
-            <Fuel className="h-3.5 w-3.5 text-[#d4af37]" />
+            <Fuel className="h-3.5 w-3.5 text-[#57A4F2]" />
           </div>
           <p className="mt-1.5 text-lg font-semibold text-zinc-100 tabular-nums">
             {formatMoney(summary.totalMonthExpenses, sym)}
@@ -471,7 +471,7 @@ export function OverviewSection({
         <button
           type="button"
           onClick={() => onNavigate("earnings")}
-          className="rounded-xl border border-emerald-500/20 bg-[#111114] p-3.5 text-left transition hover:border-emerald-400/50"
+          className="rounded-xl border border-emerald-500/20 bg-[#0F1B26] p-3.5 text-left transition hover:border-emerald-400/50"
         >
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Earnings</span>
@@ -484,7 +484,7 @@ export function OverviewSection({
       </div>
 
       {/* Salary Allocation Bar */}
-      <div className="rounded-2xl border border-white/10 bg-[#111114] p-5">
+      <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-zinc-100">
@@ -498,7 +498,7 @@ export function OverviewSection({
             <button
               type="button"
               onClick={onOpenInvoiceModal}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-[#d4af37]/50 hover:text-[#d4af37]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#3E4C59] bg-white/5 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-[#37ABFF]/50 hover:text-[#57A4F2]"
             >
               <FileDown className="h-3.5 w-3.5" />
               Download Invoice
@@ -514,7 +514,7 @@ export function OverviewSection({
             <button
               type="button"
               onClick={onQuickAddExpense}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] px-3.5 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E33F3] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#2F51FF]"
             >
               <Plus className="h-3.5 w-3.5" />
               Log Expense
@@ -557,7 +557,7 @@ export function OverviewSection({
       {/* Two-Column Analytics & Action Panel */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Expenses Breakdown */}
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 lg:col-span-6">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 lg:col-span-6">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-zinc-100">
@@ -570,7 +570,7 @@ export function OverviewSection({
             <button
               type="button"
               onClick={() => onNavigate("expenses")}
-              className="text-xs font-medium text-[#d4af37] hover:underline"
+              className="text-xs font-medium text-[#57A4F2] hover:underline"
             >
               Manage
             </button>
@@ -594,7 +594,7 @@ export function OverviewSection({
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-900">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#d4af37]/60 to-[#d4af37] transition-all duration-500"
+                      className="h-full rounded-full bg-gradient-to-r from-[#2F51FF]/60 to-[#0E33F3] transition-all duration-500"
                       style={{ width: `${widthPct}%` }}
                     />
                   </div>
@@ -606,7 +606,7 @@ export function OverviewSection({
 
         {/* Pending Monthly Dues & Goals */}
         <div className="space-y-6 lg:col-span-6">
-          <div className="rounded-2xl border border-white/10 bg-[#111114] p-5">
+          <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5">
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-zinc-100">
@@ -616,14 +616,14 @@ export function OverviewSection({
                   Mark EMIs, bills, or home allowance as completed
                 </p>
               </div>
-              <span className="rounded-full border border-[#d4af37]/30 bg-[#d4af37]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#d4af37]">
+              <span className="rounded-full border border-[#37ABFF]/30 bg-[#0E33F3]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#57A4F2]">
                 {pendingItems.length} left
               </span>
             </div>
 
             {pendingItems.length === 0 ? (
-              <div className="flex items-center gap-3 rounded-xl border border-white/5 bg-[#09090b] p-4 text-xs text-zinc-400">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#d4af37]" />
+              <div className="flex items-center gap-3 rounded-xl border border-white/5 bg-[#1F2933] p-4 text-xs text-zinc-400">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#57A4F2]" />
                 All EMIs, bills, and home allowances for this month are settled!
               </div>
             ) : (
@@ -631,11 +631,11 @@ export function OverviewSection({
                 {pendingItems.map((item) => (
                   <div
                     key={`${item.type}-${item.id}`}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] px-3.5 py-2.5"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="rounded bg-[#d4af37]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#d4af37]">
+                        <span className="rounded bg-[#0E33F3]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#57A4F2]">
                           {item.type}
                         </span>
                         <p className="truncate text-sm font-medium text-zinc-100">
@@ -654,7 +654,7 @@ export function OverviewSection({
                       <button
                         type="button"
                         onClick={item.onToggle}
-                        className="rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/10 px-2.5 py-1 text-[11px] font-semibold text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#09090b]"
+                        className="rounded-lg border border-[#37ABFF]/40 bg-[#0E33F3]/10 px-2.5 py-1 text-[11px] font-semibold text-[#57A4F2] transition hover:bg-[#0E33F3] hover:text-white"
                       >
                         {item.actionLabel}
                       </button>
@@ -666,10 +666,10 @@ export function OverviewSection({
           </div>
 
           {/* Savings Goals Snapshot */}
-          <div className="rounded-2xl border border-white/10 bg-[#111114] p-5">
+          <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <PiggyBank className="h-4 w-4 text-[#d4af37]" />
+                <PiggyBank className="h-4 w-4 text-[#57A4F2]" />
                 <h3 className="text-sm font-semibold text-zinc-100">
                   Savings Goals Vault
                 </h3>
@@ -677,7 +677,7 @@ export function OverviewSection({
               <button
                 type="button"
                 onClick={() => onNavigate("goals")}
-                className="text-xs font-medium text-[#d4af37] hover:underline"
+                className="text-xs font-medium text-[#57A4F2] hover:underline"
               >
                 Manage Goals
               </button>
@@ -703,7 +703,7 @@ export function OverviewSection({
                           {g.title}
                         </span>
                         <span className="text-zinc-400 tabular-nums">
-                          <span className="font-semibold text-[#d4af37]">
+                          <span className="font-semibold text-[#57A4F2]">
                             {formatMoney(g.savedAmount, sym)}
                           </span>{" "}
                           / {formatMoney(g.targetAmount, sym)} ({pct}%)
@@ -711,7 +711,7 @@ export function OverviewSection({
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-900">
                         <div
-                          className="h-full rounded-full bg-[#d4af37] transition-all duration-500"
+                          className="h-full rounded-full bg-[#0E33F3] transition-all duration-500"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -726,10 +726,10 @@ export function OverviewSection({
 
       {/* Personal Finance Intelligence Pulse */}
       {intelligence && (
-        <div className="rounded-2xl border border-[#d4af37]/25 bg-gradient-to-br from-[#161412] via-[#111114] to-[#0c0c0f] p-5">
+        <div className="rounded-2xl border border-[#37ABFF]/25 bg-gradient-to-br from-[#1F2933] via-[#0F1B26] to-[#0F1B26] p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#d4af37]">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#57A4F2]">
                 <Sparkles className="h-3.5 w-3.5" />
                 Personal Finance Intelligence
               </div>
@@ -740,7 +740,7 @@ export function OverviewSection({
             <button
               type="button"
               onClick={() => onNavigate("assistant")}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] px-3.5 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E33F3] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#2F51FF]"
             >
               <Bot className="h-3.5 w-3.5" />
               Ask Aurum AI
@@ -751,11 +751,11 @@ export function OverviewSection({
             <button
               type="button"
               onClick={() => onNavigate("net_worth")}
-              className="rounded-xl border border-white/8 bg-[#09090b] p-3.5 text-left transition hover:border-[#d4af37]/40"
+              className="rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-3.5 text-left transition hover:border-[#37ABFF]/40"
             >
               <div className="flex items-center justify-between text-[11px] text-zinc-400">
                 <span>Net Worth</span>
-                <Landmark className="h-3.5 w-3.5 text-[#d4af37]" />
+                <Landmark className="h-3.5 w-3.5 text-[#57A4F2]" />
               </div>
               <p className="mt-1.5 text-lg font-bold text-white tabular-nums">
                 {formatMoney(intelligence.netWorth.netWorth, sym)}
@@ -769,11 +769,11 @@ export function OverviewSection({
             <button
               type="button"
               onClick={() => onNavigate("analytics")}
-              className="rounded-xl border border-white/8 bg-[#09090b] p-3.5 text-left transition hover:border-[#d4af37]/40"
+              className="rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-3.5 text-left transition hover:border-[#37ABFF]/40"
             >
               <div className="flex items-center justify-between text-[11px] text-zinc-400">
                 <span>Spending Analytics</span>
-                <BarChart3 className="h-3.5 w-3.5 text-[#d4af37]" />
+                <BarChart3 className="h-3.5 w-3.5 text-[#57A4F2]" />
               </div>
               <p className="mt-1.5 text-lg font-bold text-white tabular-nums">
                 {intelligence.analytics.momChangePercent >= 0 ? "+" : ""}
@@ -789,11 +789,11 @@ export function OverviewSection({
             <button
               type="button"
               onClick={() => onNavigate("forecast")}
-              className="rounded-xl border border-white/8 bg-[#09090b] p-3.5 text-left transition hover:border-[#d4af37]/40"
+              className="rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-3.5 text-left transition hover:border-[#37ABFF]/40"
             >
               <div className="flex items-center justify-between text-[11px] text-zinc-400">
                 <span>Next Month Balance</span>
-                <Compass className="h-3.5 w-3.5 text-[#d4af37]" />
+                <Compass className="h-3.5 w-3.5 text-[#57A4F2]" />
               </div>
               <p className="mt-1.5 text-lg font-bold text-white tabular-nums">
                 {formatMoney(intelligence.forecasting.nextMonthBalance, sym)}
@@ -808,11 +808,11 @@ export function OverviewSection({
             <button
               type="button"
               onClick={() => onNavigate("goals")}
-              className="rounded-xl border border-white/8 bg-[#09090b] p-3.5 text-left transition hover:border-[#d4af37]/40"
+              className="rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-3.5 text-left transition hover:border-[#37ABFF]/40"
             >
               <div className="flex items-center justify-between text-[11px] text-zinc-400">
                 <span>Emergency Runway</span>
-                <PiggyBank className="h-3.5 w-3.5 text-[#d4af37]" />
+                <PiggyBank className="h-3.5 w-3.5 text-[#57A4F2]" />
               </div>
               <p className="mt-1.5 text-lg font-bold text-white tabular-nums">
                 {intelligence.savingsPlanner.liquidCoverageMonths} months
@@ -832,7 +832,7 @@ export function OverviewSection({
         subtitle="Changes only apply when you click Submit."
       >
         <form onSubmit={handleSalaryCreditSubmit} className="space-y-4">
-          <div className="rounded-xl border border-white/10 bg-[#09090b] p-3.5 text-xs space-y-1.5">
+          <div className="rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] p-3.5 text-xs space-y-1.5">
             <div className="flex items-center justify-between text-zinc-400">
               <span>Monthly Salary</span>
               <span className="font-semibold text-zinc-100 tabular-nums">
@@ -843,7 +843,7 @@ export function OverviewSection({
               <span>Current Status</span>
               <span
                 className={`font-semibold ${
-                  isCurrentlyCredited ? "text-emerald-300" : "text-[#d4af37]"
+                  isCurrentlyCredited ? "text-emerald-300" : "text-[#57A4F2]"
                 }`}
               >
                 {isCurrentlyCredited
@@ -860,7 +860,7 @@ export function OverviewSection({
               className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${
                 targetCredited
                   ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
-                  : "border-white/10 bg-[#09090b] text-zinc-400 hover:border-white/20"
+                  : "border-[#3E4C59]/65 bg-[#1F2933] text-zinc-400 hover:border-[#57A4F2]/45"
               }`}
             >
               Credited
@@ -871,7 +871,7 @@ export function OverviewSection({
               className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${
                 !targetCredited
                   ? "border-rose-500/50 bg-rose-500/15 text-rose-300"
-                  : "border-white/10 bg-[#09090b] text-zinc-400 hover:border-white/20"
+                  : "border-[#3E4C59]/65 bg-[#1F2933] text-zinc-400 hover:border-[#57A4F2]/45"
               }`}
             >
               Not Credited
@@ -879,12 +879,12 @@ export function OverviewSection({
           </div>
 
           {targetCredited !== isCurrentlyCredited && (
-            <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-300">
+            <label className="flex items-center gap-2.5 rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-xs text-zinc-300">
               <input
                 type="checkbox"
                 checked={adjustBalanceOnCredit}
                 onChange={(e) => setAdjustBalanceOnCredit(e.target.checked)}
-                className="h-4 w-4 accent-[#d4af37]"
+                className="h-4 w-4 accent-[#0E33F3]"
               />
               <span>
                 {targetCredited
@@ -898,14 +898,14 @@ export function OverviewSection({
             <button
               type="button"
               onClick={() => setSalaryCreditModalOpen(false)}
-              className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:bg-white/5"
+              className="rounded-xl border border-[#3E4C59]/65 px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:bg-white/5"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingSalaryCredit}
-              className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
+              className="rounded-xl bg-[#0E33F3] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#2F51FF] disabled:opacity-60"
             >
               {savingSalaryCredit ? "Updating..." : "Submit"}
             </button>

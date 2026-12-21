@@ -271,9 +271,9 @@ Future<String?> pickAurumMonth(BuildContext context, String initialMonth) async 
               return ChoiceChip(
                 label: Text(months[idx]),
                 selected: selected,
-                selectedColor: AurumColors.gold,
+                selectedColor: AurumColors.brandBlue,
                 labelStyle: TextStyle(
-                  color: selected ? AurumColors.obsidian : AurumColors.textPrimary,
+                  color: selected ? Colors.white : AurumColors.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
                 onSelected: (_) {

@@ -502,11 +502,11 @@ export function DebtHomeSection({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#111114] px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] px-5 py-3.5">
         <div className="flex flex-wrap gap-4 text-xs text-zinc-400">
           <span>
             Debt You Owe:{" "}
-            <strong className="text-[#d4af37] tabular-nums">
+            <strong className="text-[#57A4F2] tabular-nums">
               {formatMoney(totalOwed, currencySymbol)}
             </strong>
           </span>
@@ -518,7 +518,7 @@ export function DebtHomeSection({
           </span>
           <span>
             Home Allowance:{" "}
-            <strong className="text-[#d4af37] tabular-nums">
+            <strong className="text-[#57A4F2] tabular-nums">
               {formatMoney(totalAllowance, currencySymbol)}
             </strong>
           </span>
@@ -530,7 +530,7 @@ export function DebtHomeSection({
             className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
               whatsappStatus?.status === "CONNECTED"
                 ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
-                : "border-[#d4af37]/40 bg-[#d4af37]/10 text-[#d4af37] hover:bg-[#d4af37]/20"
+                : "border-[#37ABFF]/40 bg-[#0E33F3]/10 text-[#57A4F2] hover:bg-[#0E33F3]/20"
             }`}
           >
             {whatsappStatus?.status === "CONNECTED" ? (
@@ -556,7 +556,7 @@ export function DebtHomeSection({
               type="checkbox"
               checked={adjustBalance}
               onChange={(e) => setAdjustBalance(e.target.checked)}
-              className="h-4 w-4 accent-[#d4af37]"
+              className="h-4 w-4 accent-[#0E33F3]"
             />
             Sync payments with Bank Balance
           </label>
@@ -568,7 +568,7 @@ export function DebtHomeSection({
           className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs ${
             whatsappBanner.tone === "success"
               ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
-              : "border-[#d4af37]/40 bg-[#d4af37]/10 text-[#f5dfa0]"
+              : "border-[#37ABFF]/40 bg-[#0E33F3]/10 text-[#A0CCF8]"
           }`}
         >
           <span>{whatsappBanner.text}</span>
@@ -584,10 +584,10 @@ export function DebtHomeSection({
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Current Home Allowance (Family Side Help) */}
-        <section className="rounded-2xl border border-white/10 bg-[#111114] p-5">
+        <section className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#d4af37]/30 bg-[#d4af37]/10 text-[#d4af37]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#37ABFF]/30 bg-[#0E33F3]/10 text-[#57A4F2]">
                 <Home className="h-4 w-4" />
               </div>
               <div>
@@ -602,7 +602,7 @@ export function DebtHomeSection({
             <button
               type="button"
               onClick={openAddAllowanceModal}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] px-3.5 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E33F3] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#2F51FF]"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Support
@@ -610,7 +610,7 @@ export function DebtHomeSection({
           </div>
 
           {homeAllowances.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-white/10 bg-[#09090b] p-6 text-center text-xs text-zinc-400">
+            <div className="rounded-xl border border-dashed border-[#3E4C59]/65 bg-[#1F2933] p-6 text-center text-xs text-zinc-400">
               No home allowance scheduled for this month.
             </div>
           ) : (
@@ -618,14 +618,14 @@ export function DebtHomeSection({
               {homeAllowances.map((item) => (
                 <div
                   key={item._id}
-                  className="flex flex-col justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] p-4 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-4 sm:flex-row sm:items-center"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="truncate text-sm font-semibold text-zinc-100">
                         {item.recipient}
                       </h3>
-                      <span className="rounded bg-[#d4af37]/12 px-1.5 py-0.5 text-[10px] font-medium text-[#d4af37]">
+                      <span className="rounded bg-[#0E33F3]/12 px-1.5 py-0.5 text-[10px] font-medium text-[#57A4F2]">
                         {formatFrequencyBadge(item)}
                       </span>
                     </div>
@@ -647,8 +647,8 @@ export function DebtHomeSection({
                         }
                         className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                           item.sentThisMonth
-                            ? "border border-white/10 bg-white/5 text-zinc-300"
-                            : "border border-[#d4af37]/40 bg-[#d4af37]/15 text-[#d4af37] hover:bg-[#d4af37] hover:text-[#09090b]"
+                            ? "border border-[#3E4C59]/65 bg-white/5 text-zinc-300"
+                            : "border border-[#37ABFF]/40 bg-[#0E33F3]/15 text-[#57A4F2] hover:bg-[#0E33F3] hover:text-white"
                         }`}
                       >
                         <Check className="h-3 w-3" />
@@ -665,7 +665,7 @@ export function DebtHomeSection({
                             vaultName,
                           )
                         }
-                        className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                        className="rounded-lg border border-[#3E4C59]/65 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                         title="Download Receipt Invoice"
                       >
                         <FileDown className="h-3.5 w-3.5" />
@@ -673,7 +673,7 @@ export function DebtHomeSection({
                       <button
                         type="button"
                         onClick={() => openEditAllowanceModal(item)}
-                        className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                        className="rounded-lg border border-[#3E4C59]/65 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                         title="Edit allowance"
                         aria-label="Edit allowance"
                       >
@@ -696,10 +696,10 @@ export function DebtHomeSection({
         </section>
 
         {/* Current Debt Tracking */}
-        <section className="rounded-2xl border border-white/10 bg-[#111114] p-5">
+        <section className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#d4af37]/30 bg-[#d4af37]/10 text-[#d4af37]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#37ABFF]/30 bg-[#0E33F3]/10 text-[#57A4F2]">
                 <Scale className="h-4 w-4" />
               </div>
               <div>
@@ -714,7 +714,7 @@ export function DebtHomeSection({
             <button
               type="button"
               onClick={openAddDebtModal}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] px-3.5 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E33F3] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#2F51FF]"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Debt
@@ -722,7 +722,7 @@ export function DebtHomeSection({
           </div>
 
           {debts.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-white/10 bg-[#09090b] p-6 text-center text-xs text-zinc-400">
+            <div className="rounded-xl border border-dashed border-[#3E4C59]/65 bg-[#1F2933] p-6 text-center text-xs text-zinc-400">
               Debt-free! No active debts or receivables tracked.
             </div>
           ) : (
@@ -738,7 +738,7 @@ export function DebtHomeSection({
                 return (
                   <div
                     key={debt._id}
-                    className="rounded-xl border border-white/8 bg-[#09090b] p-4"
+                    className="rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -749,14 +749,14 @@ export function DebtHomeSection({
                           <span
                             className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                               debt.direction === "OWED"
-                                ? "bg-[#d4af37]/15 text-[#d4af37]"
+                                ? "bg-[#0E33F3]/15 text-[#57A4F2]"
                                 : "bg-white/10 text-zinc-200"
                             }`}
                           >
                             {debt.direction === "OWED" ? "I OWE" : "OWED TO ME"}
                           </span>
                           {debt.status === "SETTLED" && (
-                            <span className="rounded bg-[#d4af37] px-1.5 py-0.5 text-[10px] font-bold text-[#09090b]">
+                            <span className="rounded bg-[#0E33F3] px-1.5 py-0.5 text-[10px] font-bold text-white">
                               COMPLETED
                             </span>
                           )}
@@ -778,7 +778,7 @@ export function DebtHomeSection({
                             <button
                               type="button"
                               onClick={() => openEditDebtModal(debt)}
-                              className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                              className="inline-flex items-center gap-1 rounded-full border border-[#3E4C59]/65 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                             >
                               <MessageCircle className="h-3 w-3" />
                               + Add WhatsApp
@@ -804,7 +804,7 @@ export function DebtHomeSection({
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="text-sm font-bold text-[#d4af37] tabular-nums">
+                        <p className="text-sm font-bold text-[#57A4F2] tabular-nums">
                           {debt.status === "SETTLED"
                             ? "Settled"
                             : `${formatMoney(remaining, currencySymbol)} left`}
@@ -817,7 +817,7 @@ export function DebtHomeSection({
 
                     <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-zinc-900">
                       <div
-                        className="h-full rounded-full bg-[#d4af37] transition-all"
+                        className="h-full rounded-full bg-[#0E33F3] transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -837,7 +837,7 @@ export function DebtHomeSection({
                               vaultName,
                             )
                           }
-                          className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#3E4C59]/65 bg-white/5 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                           title="Download Debt Invoice"
                         >
                           <FileDown className="h-3 w-3" />
@@ -858,7 +858,7 @@ export function DebtHomeSection({
                           <button
                             type="button"
                             onClick={() => openRepayModal(debt, remaining)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/15 px-2.5 py-1 text-xs font-medium text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#09090b]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#37ABFF]/40 bg-[#0E33F3]/15 px-2.5 py-1 text-xs font-medium text-[#57A4F2] transition hover:bg-[#0E33F3] hover:text-white"
                           >
                             <HandCoins className="h-3 w-3" />
                             Log Payment
@@ -867,7 +867,7 @@ export function DebtHomeSection({
                         <button
                           type="button"
                           onClick={() => openEditDebtModal(debt)}
-                          className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                          className="rounded-lg border border-[#3E4C59]/65 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                           title="Edit debt"
                           aria-label="Edit debt"
                         >
@@ -885,7 +885,7 @@ export function DebtHomeSection({
                     </div>
 
                     {debt.paymentHistory && debt.paymentHistory.length > 0 && (
-                      <div className="mt-3 space-y-1.5 border-t border-white/8 pt-2.5">
+                      <div className="mt-3 space-y-1.5 border-t border-[#3E4C59]/55 pt-2.5">
                         <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                           Payment Receipts ({debt.paymentHistory.length})
                         </p>
@@ -895,10 +895,10 @@ export function DebtHomeSection({
                           .map((p, idx) => (
                             <div
                               key={`${p.receiptRef}-${idx}`}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/6 bg-[#111114] px-2.5 py-1.5 text-[11px]"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/6 bg-[#0F1B26] px-2.5 py-1.5 text-[11px]"
                             >
                               <div className="flex flex-wrap items-center gap-2 text-zinc-300">
-                                <span className="font-semibold text-[#d4af37] tabular-nums">
+                                <span className="font-semibold text-[#57A4F2] tabular-nums">
                                   {formatMoney(p.amount, currencySymbol)}
                                 </span>
                                 <span className="text-zinc-500">{p.date}</span>
@@ -918,7 +918,7 @@ export function DebtHomeSection({
                                 onClick={() =>
                                   setActiveReceipt({ debt, payment: p })
                                 }
-                                className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-zinc-200 transition hover:border-[#d4af37]/50 hover:text-[#d4af37]"
+                                className="inline-flex items-center gap-1 rounded-md border border-[#3E4C59]/65 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-zinc-200 transition hover:border-[#37ABFF]/50 hover:text-[#57A4F2]"
                               >
                                 <Receipt className="h-3 w-3" />
                                 View Bill
@@ -958,8 +958,8 @@ export function DebtHomeSection({
                 onClick={() => setDirection(dir)}
                 className={`rounded-xl border py-2.5 text-xs font-semibold transition ${
                   direction === dir
-                    ? "border-[#d4af37] bg-[#d4af37]/15 text-[#d4af37]"
-                    : "border-white/10 bg-[#09090b] text-zinc-400"
+                    ? "border-[#37ABFF] bg-[#0E33F3]/15 text-[#57A4F2]"
+                    : "border-[#3E4C59]/65 bg-[#1F2933] text-zinc-400"
                 }`}
               >
                 {dir === "OWED" ? "I Owe Someone" : "Someone Owes Me"}
@@ -979,7 +979,7 @@ export function DebtHomeSection({
                 value={personOrEntity}
                 onChange={(e) => setPersonOrEntity(e.target.value)}
                 placeholder="Credit Card / Friend Name"
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -995,7 +995,7 @@ export function DebtHomeSection({
                 placeholder="10000"
                 value={totalAmount}
                 onChange={(e) => setTotalAmount(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             </div>
           </div>
@@ -1013,7 +1013,7 @@ export function DebtHomeSection({
                 placeholder="0"
                 value={paidAmount}
                 onChange={(e) => setPaidAmount(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -1025,7 +1025,7 @@ export function DebtHomeSection({
                 autoComplete="off"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
             </div>
           </div>
@@ -1041,7 +1041,7 @@ export function DebtHomeSection({
                 value={debtWhatsappNumber}
                 onChange={(e) => setDebtWhatsappNumber(e.target.value)}
                 placeholder="+91 98765 43210"
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
               <p className="mt-1 text-[10px] text-zinc-500">
                 Include country code (e.g. +91 for India) to auto-send receipts
@@ -1057,7 +1057,7 @@ export function DebtHomeSection({
                 value={debtNote}
                 onChange={(e) => setDebtNote(e.target.value)}
                 placeholder="Repayment plan or context"
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
             </div>
           </div>
@@ -1068,7 +1068,7 @@ export function DebtHomeSection({
                 type="checkbox"
                 checked={autoSendWhatsapp}
                 onChange={(e) => setAutoSendWhatsapp(e.target.checked)}
-                className="h-4 w-4 accent-[#d4af37]"
+                className="h-4 w-4 accent-[#0E33F3]"
               />
               Auto-send WhatsApp receipt whenever a payment is logged
             </label>
@@ -1081,13 +1081,13 @@ export function DebtHomeSection({
                 setDebtModalOpen(false);
                 setEditingDebt(null);
               }}
-              className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300"
+              className="rounded-xl border border-[#3E4C59]/65 px-4 py-2.5 text-sm font-medium text-zinc-300"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] hover:bg-[#e5c158]"
+              className="rounded-xl bg-[#0E33F3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2F51FF]"
             >
               {editingDebt ? "Update Debt" : "Save Debt"}
             </button>
@@ -1104,10 +1104,10 @@ export function DebtHomeSection({
       >
         <form onSubmit={submitRepay} autoComplete="off" className="space-y-4">
           {/* Attach & Analyze UPI / Bank Screenshot */}
-          <div className="rounded-xl border border-dashed border-[#d4af37]/35 bg-[#09090b] p-3.5">
+          <div className="rounded-xl border border-dashed border-[#37ABFF]/35 bg-[#1F2933] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#d4af37]" />
+                <Sparkles className="h-4 w-4 text-[#57A4F2]" />
                 <div>
                   <p className="text-xs font-semibold text-zinc-100">
                     Attach UPI / Bank Screenshot
@@ -1117,7 +1117,7 @@ export function DebtHomeSection({
                   </p>
                 </div>
               </div>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/15 px-3 py-1.5 text-xs font-semibold text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#09090b]">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#37ABFF]/40 bg-[#0E33F3]/15 px-3 py-1.5 text-xs font-semibold text-[#57A4F2] transition hover:bg-[#0E33F3] hover:text-white">
                 {analyzingReceipt ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1145,7 +1145,7 @@ export function DebtHomeSection({
                 <img
                   src={repayProofDataUrl}
                   alt="Payment screenshot preview"
-                  className="h-20 w-20 rounded-lg border border-white/10 object-cover"
+                  className="h-20 w-20 rounded-lg border border-[#3E4C59]/65 object-cover"
                 />
                 <div className="min-w-0 flex-1 space-y-1">
                   {receiptAnalyzeNote && (
@@ -1182,7 +1182,7 @@ export function DebtHomeSection({
                 autoComplete="off"
                 value={repayAmount}
                 onChange={(e) => setRepayAmount(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -1197,7 +1197,7 @@ export function DebtHomeSection({
                   setRepayTransactionId(e.target.value.toUpperCase())
                 }
                 placeholder="UTR / UPI Ref No"
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 font-mono text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 font-mono text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
             </div>
           </div>
@@ -1210,7 +1210,7 @@ export function DebtHomeSection({
               <select
                 value={repayPaymentMethod}
                 onChange={(e) => setRepayPaymentMethod(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               >
                 <option value="UPI">UPI</option>
                 <option value="BANK">Bank Transfer</option>
@@ -1228,7 +1228,7 @@ export function DebtHomeSection({
                 value={repayPaymentApp}
                 onChange={(e) => setRepayPaymentApp(e.target.value)}
                 placeholder="GPay / PhonePe / HDFC"
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -1239,19 +1239,19 @@ export function DebtHomeSection({
                 type="date"
                 value={repayPaymentDate}
                 onChange={(e) => setRepayPaymentDate(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
             </div>
           </div>
 
           {repayTarget?.whatsappNumber ? (
-            <div className="space-y-2 rounded-xl border border-white/10 bg-[#09090b] p-3">
+            <div className="space-y-2 rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] p-3">
               <label className="flex items-center gap-2 text-xs text-zinc-200">
                 <input
                   type="checkbox"
                   checked={repaySendWhatsapp}
                   onChange={(e) => setRepaySendWhatsapp(e.target.checked)}
-                  className="h-4 w-4 accent-[#d4af37]"
+                  className="h-4 w-4 accent-[#0E33F3]"
                 />
                 <span>
                   Auto-send receipt to{" "}
@@ -1260,12 +1260,12 @@ export function DebtHomeSection({
                 </span>
               </label>
               {repaySendWhatsapp && whatsappStatus?.status !== "CONNECTED" && (
-                <div className="flex items-center justify-between gap-2 rounded-lg border border-[#d4af37]/30 bg-[#d4af37]/10 px-2.5 py-2 text-[11px] text-[#f5dfa0]">
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-[#37ABFF]/30 bg-[#0E33F3]/10 px-2.5 py-2 text-[11px] text-[#A0CCF8]">
                   <span>Your WhatsApp is not linked yet.</span>
                   <button
                     type="button"
                     onClick={() => setWhatsappModalOpen(true)}
-                    className="font-semibold text-[#d4af37] underline"
+                    className="font-semibold text-[#57A4F2] underline"
                   >
                     Scan QR Now
                   </button>
@@ -1273,7 +1273,7 @@ export function DebtHomeSection({
               )}
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#09090b] px-3 py-2.5 text-[11px] text-zinc-400">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-2.5 text-[11px] text-zinc-400">
               <span>No WhatsApp number saved for {repayTarget?.personOrEntity}.</span>
               {repayTarget && (
                 <button
@@ -1283,7 +1283,7 @@ export function DebtHomeSection({
                     setRepayTarget(null);
                     openEditDebtModal(target);
                   }}
-                  className="font-semibold text-[#d4af37] hover:underline"
+                  className="font-semibold text-[#57A4F2] hover:underline"
                 >
                   Add Number
                 </button>
@@ -1294,13 +1294,13 @@ export function DebtHomeSection({
             <button
               type="button"
               onClick={() => setRepayTarget(null)}
-              className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300"
+              className="rounded-xl border border-[#3E4C59]/65 px-4 py-2.5 text-sm font-medium text-zinc-300"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] hover:bg-[#e5c158]"
+              className="rounded-xl bg-[#0E33F3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2F51FF]"
             >
               Confirm Payment
             </button>
@@ -1338,7 +1338,7 @@ export function DebtHomeSection({
               value={recipient}
               onChange={(e) => setRecipient(e.target.value)}
               placeholder="Mom / Parents Monthly Support / Home Groceries"
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
             />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1355,7 +1355,7 @@ export function DebtHomeSection({
                 placeholder="6000"
                 value={allowanceAmount}
                 onChange={(e) => setAllowanceAmount(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -1367,7 +1367,7 @@ export function DebtHomeSection({
                 onChange={(e) =>
                   setFrequency(e.target.value as AllowanceFrequency)
                 }
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               >
                 <option value="MONTHLY">Recurring Monthly (Every Month)</option>
                 <option value="BI_MONTHLY">
@@ -1392,7 +1392,7 @@ export function DebtHomeSection({
                 required
                 value={effectiveStartMonth}
                 onChange={(e) => setStartMonth(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
             </div>
 
@@ -1409,15 +1409,15 @@ export function DebtHomeSection({
                   autoComplete="off"
                   value={customInterval}
                   onChange={(e) => setCustomInterval(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                  className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
                 />
               </div>
             )}
           </div>
 
           {schedulePreview.length > 0 && (
-            <div className="rounded-xl border border-[#d4af37]/25 bg-[#d4af37]/10 px-3.5 py-2.5 text-xs text-[#f5dfa0]">
-              <span className="font-semibold text-[#d4af37]">
+            <div className="rounded-xl border border-[#37ABFF]/25 bg-[#0E33F3]/10 px-3.5 py-2.5 text-xs text-[#A0CCF8]">
+              <span className="font-semibold text-[#57A4F2]">
                 Active Schedule:{" "}
               </span>
               {schedulePreview.join(" · ")}
@@ -1435,7 +1435,7 @@ export function DebtHomeSection({
               value={allowanceNote}
               onChange={(e) => setAllowanceNote(e.target.value)}
               placeholder="Family support details"
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
             />
           </div>
           <div className="flex justify-end gap-2.5 pt-2">
@@ -1445,13 +1445,13 @@ export function DebtHomeSection({
                 setAllowanceModalOpen(false);
                 setEditingAllowance(null);
               }}
-              className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300"
+              className="rounded-xl border border-[#3E4C59]/65 px-4 py-2.5 text-sm font-medium text-zinc-300"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] hover:bg-[#e5c158]"
+              className="rounded-xl bg-[#0E33F3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2F51FF]"
             >
               {editingAllowance ? "Update Support" : "Save Support"}
             </button>

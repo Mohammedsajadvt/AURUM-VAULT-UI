@@ -235,8 +235,7 @@ class _AssistantSectionState extends State<AssistantSection> {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: isUser
-                                ? AurumColors.gold
-                                : AurumColors.obsidian,
+                                ? AurumColors.brandBlue : AurumColors.obsidian,
                             borderRadius: BorderRadius.circular(14),
                             border: isUser
                                 ? null
@@ -310,8 +309,8 @@ class _AssistantSectionState extends State<AssistantSection> {
                     onPressed:
                         _loading ? null : () => _ask(_inputCtrl.text),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AurumColors.gold,
-                      foregroundColor: AurumColors.obsidian,
+                      backgroundColor: AurumColors.brandBlue,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 14),
                     ),

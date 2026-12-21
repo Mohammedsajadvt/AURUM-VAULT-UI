@@ -242,8 +242,8 @@ class _CommitmentsSectionState extends State<CommitmentsSection> {
                       if (ctx.mounted) setModalState(() => saving = false);
                     },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AurumColors.gold,
-                foregroundColor: AurumColors.obsidian,
+                backgroundColor: AurumColors.brandBlue,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
               child: Text(
@@ -365,8 +365,8 @@ class _CommitmentsSectionState extends State<CommitmentsSection> {
                       if (ctx.mounted) setModalState(() => saving = false);
                     },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AurumColors.gold,
-                foregroundColor: AurumColors.obsidian,
+                backgroundColor: AurumColors.brandBlue,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
               child: Text(
@@ -581,12 +581,11 @@ class _CommitmentsSectionState extends State<CommitmentsSection> {
                   ChoiceChip(
                     label: const Text('List View', style: TextStyle(fontSize: 12)),
                     selected: !_showCalendar,
-                    selectedColor: AurumColors.gold,
+                    selectedColor: AurumColors.brandBlue,
                     backgroundColor: AurumColors.obsidian,
                     labelStyle: TextStyle(
                       color: !_showCalendar
-                          ? AurumColors.obsidian
-                          : AurumColors.textPrimary,
+                          ? Colors.white : AurumColors.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                     onSelected: (_) => setState(() => _showCalendar = false),
@@ -596,12 +595,11 @@ class _CommitmentsSectionState extends State<CommitmentsSection> {
                     label: const Text('Calendar View',
                         style: TextStyle(fontSize: 12)),
                     selected: _showCalendar,
-                    selectedColor: AurumColors.gold,
+                    selectedColor: AurumColors.brandBlue,
                     backgroundColor: AurumColors.obsidian,
                     labelStyle: TextStyle(
                       color: _showCalendar
-                          ? AurumColors.obsidian
-                          : AurumColors.textPrimary,
+                          ? Colors.white : AurumColors.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                     onSelected: (_) => setState(() => _showCalendar = true),
@@ -651,8 +649,8 @@ class _CommitmentsSectionState extends State<CommitmentsSection> {
                         style: TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w700)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AurumColors.gold,
-                      foregroundColor: AurumColors.obsidian,
+                      backgroundColor: AurumColors.brandBlue,
+                      foregroundColor: Colors.white,
                     ),
                   ),
                 ],
@@ -895,8 +893,8 @@ class _CommitmentsSectionState extends State<CommitmentsSection> {
                             style: TextStyle(
                                 fontSize: 12, fontWeight: FontWeight.w700)),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AurumColors.gold,
-                          foregroundColor: AurumColors.obsidian,
+                          backgroundColor: AurumColors.brandBlue,
+                          foregroundColor: Colors.white,
                         ),
                       ),
                     ],

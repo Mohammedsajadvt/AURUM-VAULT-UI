@@ -42,7 +42,7 @@ export function Modal({
         className={
           isExpense
             ? "w-full max-w-lg rounded-t-[24px] border border-[#3E4C59]/60 bg-[#242D35] p-5 shadow-2xl shadow-black/80 sm:rounded-[24px] sm:p-6 max-h-[92vh] overflow-y-auto"
-            : "w-full max-w-lg rounded-t-2xl border border-white/10 bg-[#111114] p-5 shadow-2xl shadow-black/80 sm:rounded-2xl sm:p-6 max-h-[90vh] overflow-y-auto"
+            : "w-full max-w-lg rounded-t-[24px] border border-[#3E4C59]/60 bg-[#0F1B26] p-5 shadow-2xl shadow-black/80 sm:rounded-[24px] sm:p-6 max-h-[90vh] overflow-y-auto"
         }
         onClick={(e) => e.stopPropagation()}
       >
@@ -68,18 +68,18 @@ export function Modal({
         ) : (
           <div className="mb-5 flex items-start justify-between gap-4">
             <div>
-              <h3 className="text-lg font-semibold tracking-tight text-zinc-100">
+              <h3 className="text-lg font-semibold tracking-tight text-[#F5F6F7]">
                 {title}
               </h3>
               {subtitle && (
-                <p className="mt-0.5 text-xs text-zinc-400">{subtitle}</p>
+                <p className="mt-0.5 text-xs text-[#B0B8BF]">{subtitle}</p>
               )}
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close modal"
-              className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-400 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+              className="rounded-lg border border-[#3E4C59] bg-[#1F2933] p-1.5 text-[#B0B8BF] transition hover:border-[#37ABFF] hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>

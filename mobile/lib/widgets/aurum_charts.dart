@@ -362,13 +362,13 @@ class DonutBreakdownChart extends StatelessWidget {
   });
 
   static const List<Color> palette = [
-    Color(0xFFD4AF37),
-    Color(0xFFF5DFA0),
-    Color(0xFFA1A1AA),
+    Color(0xFF0E33F3),
+    Color(0xFF57A4F2),
+    Color(0xFFA0CCF8),
+    Color(0xFF37ABFF),
     Color(0xFF10B981),
-    Color(0xFF38BDF8),
-    Color(0xFFF59E0B),
-    Color(0xFFFB7185),
+    Color(0xFF6C7CFF),
+    Color(0xFFEF4E4E),
   ];
 
   @override

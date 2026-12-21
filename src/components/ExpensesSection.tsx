@@ -1798,10 +1798,10 @@ export function ExpensesSection({
               placeholder={
                 "Paid ₹500 to Barath Petrol via UPI on 10-12-2026\nDebited Rs. 47.00 via UPI to Mini Tea on 10/12/2026"
               }
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-100 outline-none focus:border-[#37ABFF]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-xs text-zinc-100 outline-none focus:border-[#37ABFF]"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-[#09090b] px-3 py-2 text-xs text-zinc-300 hover:border-[#37ABFF] hover:text-white">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-2 text-xs text-zinc-300 hover:border-[#37ABFF] hover:text-white">
                 <FileUp className="h-3.5 w-3.5" />
                 <span>Upload Bank CSV</span>
                 <input
@@ -1846,7 +1846,7 @@ export function ExpensesSection({
                 {importDrafts.map((draft) => (
                   <div
                     key={draft.id}
-                    className="grid grid-cols-12 items-center gap-2 rounded-xl border border-white/8 bg-[#09090b] p-2.5 text-xs"
+                    className="grid grid-cols-12 items-center gap-2 rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-2.5 text-xs"
                   >
                     <input
                       type="checkbox"
@@ -1874,7 +1874,7 @@ export function ExpensesSection({
                           ),
                         )
                       }
-                      className="col-span-4 rounded-lg border border-white/10 bg-[#111114] px-2 py-1 text-zinc-100 outline-none focus:border-[#37ABFF]"
+                      className="col-span-4 rounded-lg border border-[#3E4C59]/65 bg-[#0F1B26] px-2 py-1 text-zinc-100 outline-none focus:border-[#37ABFF]"
                     />
                     <select
                       value={draft.category}
@@ -1887,7 +1887,7 @@ export function ExpensesSection({
                           ),
                         )
                       }
-                      className="col-span-4 rounded-lg border border-white/10 bg-[#111114] px-2 py-1 text-zinc-100 outline-none focus:border-[#37ABFF]"
+                      className="col-span-4 rounded-lg border border-[#3E4C59]/65 bg-[#0F1B26] px-2 py-1 text-zinc-100 outline-none focus:border-[#37ABFF]"
                     >
                       {expenseCategories.map((c) => (
                         <option key={c._id} value={c.name}>
@@ -1909,7 +1909,7 @@ export function ExpensesSection({
                           ),
                         )
                       }
-                      className="col-span-3 rounded-lg border border-white/10 bg-[#111114] px-2 py-1 text-right text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
+                      className="col-span-3 rounded-lg border border-[#3E4C59]/65 bg-[#0F1B26] px-2 py-1 text-right text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
                     />
                   </div>
                 ))}
@@ -1921,7 +1921,7 @@ export function ExpensesSection({
             <button
               type="button"
               onClick={() => setImportModalOpen(false)}
-              className="rounded-xl border border-white/10 px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-white/5"
+              className="rounded-xl border border-[#3E4C59]/65 px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-white/5"
             >
               Cancel
             </button>

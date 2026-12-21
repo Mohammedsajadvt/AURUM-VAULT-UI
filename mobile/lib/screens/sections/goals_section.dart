@@ -178,8 +178,8 @@ class GoalsSection extends StatelessWidget {
                       if (ctx.mounted) setState(() => saving = false);
                     },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AurumColors.gold,
-                foregroundColor: AurumColors.obsidian,
+                backgroundColor: AurumColors.brandBlue,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
@@ -245,8 +245,8 @@ class GoalsSection extends StatelessWidget {
                       if (ctx.mounted) setState(() => saving = false);
                     },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AurumColors.gold,
-                foregroundColor: AurumColors.obsidian,
+                backgroundColor: AurumColors.brandBlue,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
@@ -309,8 +309,8 @@ class GoalsSection extends StatelessWidget {
                     style:
                         TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AurumColors.gold,
-                  foregroundColor: AurumColors.obsidian,
+                  backgroundColor: AurumColors.brandBlue,
+                  foregroundColor: Colors.white,
                 ),
               ),
             ],
@@ -469,8 +469,8 @@ class GoalsSection extends StatelessWidget {
                           const SizedBox(width: 6),
                           const AurumBadge(
                             label: 'COMPLETED',
-                            color: AurumColors.obsidian,
-                            bgColor: AurumColors.gold,
+                            color: Colors.white,
+                            bgColor: AurumColors.brandBlue,
                           ),
                         ],
                         const Spacer(),

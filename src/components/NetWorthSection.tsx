@@ -111,9 +111,9 @@ export function NetWorthSection({
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#d4af37]/30 bg-gradient-to-br from-[#161412] via-[#111114] to-[#0c0c0f] p-6 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#37ABFF]/30 bg-gradient-to-br from-[#1F2933] via-[#0F1B26] to-[#0F1B26] p-6 sm:flex-row sm:items-center">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#d4af37]">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#57A4F2]">
             <Landmark className="h-3.5 w-3.5" />
             Net Worth Intelligence
           </div>
@@ -148,7 +148,7 @@ export function NetWorthSection({
         <button
           type="button"
           onClick={openAddModal}
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#d4af37] px-4 py-2.5 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0E33F3] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2F51FF]"
         >
           <Plus className="h-4 w-4" />
           Add Asset / Holding
@@ -157,10 +157,10 @@ export function NetWorthSection({
 
       {/* 4 Breakdown Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Total Assets</span>
-            <TrendingUp className="h-4 w-4 text-[#d4af37]" />
+            <TrendingUp className="h-4 w-4 text-[#57A4F2]" />
           </div>
           <p className="mt-2 text-2xl font-bold text-white tabular-nums">
             {formatMoney(netWorth.totalAssets, currencySymbol)}
@@ -170,10 +170,10 @@ export function NetWorthSection({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Bank & Cash</span>
-            <Wallet className="h-4 w-4 text-[#d4af37]" />
+            <Wallet className="h-4 w-4 text-[#57A4F2]" />
           </div>
           <p className="mt-2 text-2xl font-bold text-white tabular-nums">
             {formatMoney(
@@ -186,7 +186,7 @@ export function NetWorthSection({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Outstanding Loans (EMIs)</span>
             <Building2 className="h-4 w-4 text-zinc-400" />
@@ -199,7 +199,7 @@ export function NetWorthSection({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Total Liabilities</span>
             <ShieldAlert className="h-4 w-4 text-rose-400" />
@@ -215,7 +215,7 @@ export function NetWorthSection({
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 lg:col-span-7">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 lg:col-span-7">
           <div className="mb-3">
             <h3 className="text-sm font-semibold text-white">
               Net Worth History
@@ -234,7 +234,7 @@ export function NetWorthSection({
           />
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 lg:col-span-5">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 lg:col-span-5">
           <div className="mb-3">
             <h3 className="text-sm font-semibold text-white">
               Asset Composition
@@ -253,10 +253,10 @@ export function NetWorthSection({
       </div>
 
       {/* Tracked Assets Ledger */}
-      <div className="rounded-2xl border border-white/10 bg-[#111114] p-5">
+      <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <Coins className="h-4 w-4 text-[#d4af37]" />
+            <Coins className="h-4 w-4 text-[#57A4F2]" />
             <div>
               <h3 className="text-sm font-semibold text-white">
                 Tracked Assets & Holdings
@@ -266,13 +266,13 @@ export function NetWorthSection({
               </p>
             </div>
           </div>
-          <span className="text-xs font-semibold text-[#d4af37] tabular-nums">
+          <span className="text-xs font-semibold text-[#57A4F2] tabular-nums">
             {formatMoney(netWorth.assetsTotal, currencySymbol)}
           </span>
         </div>
 
         {assets.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-zinc-400">
+          <div className="rounded-xl border border-dashed border-[#3E4C59]/65 p-6 text-center text-xs text-zinc-400">
             No extra assets added yet. Your bank balance and receivables are already counted above — add investments, gold, or cash holdings here.
           </div>
         ) : (
@@ -280,10 +280,10 @@ export function NetWorthSection({
             {assets.map((asset) => (
               <div
                 key={asset._id}
-                className="flex items-start justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] p-4"
+                className="flex items-start justify-between gap-3 rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-4"
               >
                 <div className="min-w-0">
-                  <span className="inline-block rounded-full border border-[#d4af37]/30 bg-[#d4af37]/10 px-2 py-0.5 text-[10px] font-semibold text-[#d4af37]">
+                  <span className="inline-block rounded-full border border-[#37ABFF]/30 bg-[#0E33F3]/10 px-2 py-0.5 text-[10px] font-semibold text-[#57A4F2]">
                     {ASSET_CATEGORY_LABELS[asset.category] ?? asset.category}
                   </span>
                   <h4 className="mt-2 truncate text-sm font-semibold text-white">
@@ -302,7 +302,7 @@ export function NetWorthSection({
                   <button
                     type="button"
                     onClick={() => openEditModal(asset)}
-                    className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                    className="rounded-lg border border-[#3E4C59]/65 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                     title="Edit asset"
                     aria-label="Edit asset"
                   >
@@ -342,7 +342,7 @@ export function NetWorthSection({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Nifty 50 Index Fund, Sovereign Gold, Emergency Cash"
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
             />
           </div>
 
@@ -354,7 +354,7 @@ export function NetWorthSection({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as AssetCategory)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               >
                 {Object.entries(ASSET_CATEGORY_LABELS).map(([key, label]) => (
                   <option key={key} value={key}>
@@ -374,7 +374,7 @@ export function NetWorthSection({
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 placeholder="50000"
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
             </div>
           </div>
@@ -388,14 +388,14 @@ export function NetWorthSection({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Account, broker, or locker detail"
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
             />
           </div>
 
           <button
             type="submit"
             disabled={saving}
-            className="w-full rounded-xl bg-[#d4af37] py-2.5 text-sm font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
+            className="w-full rounded-xl bg-[#0E33F3] py-2.5 text-sm font-semibold text-white transition hover:bg-[#2F51FF] disabled:opacity-60"
           >
             {saving
               ? "Saving Asset..."

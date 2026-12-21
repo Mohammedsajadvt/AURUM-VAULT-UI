@@ -106,8 +106,8 @@ Future<void> showInvoiceModal({
           label: const Text('Download / Print PDF Invoice',
               style: TextStyle(fontWeight: FontWeight.w700)),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AurumColors.gold,
-            foregroundColor: AurumColors.obsidian,
+            backgroundColor: AurumColors.brandBlue,
+            foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),

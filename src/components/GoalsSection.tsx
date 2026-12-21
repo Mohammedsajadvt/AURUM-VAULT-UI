@@ -133,9 +133,9 @@ export function GoalsSection({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-[#111114] p-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#d4af37]/30 bg-[#d4af37]/10 text-[#d4af37]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#37ABFF]/30 bg-[#0E33F3]/10 text-[#57A4F2]">
             <PiggyBank className="h-5 w-5" />
           </div>
           <div>
@@ -144,7 +144,7 @@ export function GoalsSection({
             </h2>
             <p className="text-xs text-zinc-400 tabular-nums">
               Total saved:{" "}
-              <span className="font-semibold text-[#d4af37]">
+              <span className="font-semibold text-[#57A4F2]">
                 {formatMoney(totalSaved, currencySymbol)}
               </span>{" "}
               of {formatMoney(totalTarget, currencySymbol)}
@@ -154,7 +154,7 @@ export function GoalsSection({
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d4af37] px-4 py-2.5 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0E33F3] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2F51FF]"
         >
           <Plus className="h-4 w-4" />
           New Savings Goal
@@ -164,15 +164,15 @@ export function GoalsSection({
       {/* Emergency Fund Tracker & Smart Recommendations */}
       {savingsPlanner && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="rounded-2xl border border-[#d4af37]/30 bg-[#111114] p-5 lg:col-span-5 space-y-3">
+          <div className="rounded-2xl border border-[#37ABFF]/30 bg-[#0F1B26] p-5 lg:col-span-5 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-[#d4af37]" />
+                <ShieldCheck className="h-4 w-4 text-[#57A4F2]" />
                 <h3 className="text-sm font-semibold text-white">
                   Emergency Fund Tracker
                 </h3>
               </div>
-              <span className="rounded-full bg-[#d4af37]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#d4af37] tabular-nums">
+              <span className="rounded-full bg-[#0E33F3]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#57A4F2] tabular-nums">
                 {savingsPlanner.liquidCoverageMonths} /{" "}
                 {savingsPlanner.recommendedEmergencyMonths} months
               </span>
@@ -189,7 +189,7 @@ export function GoalsSection({
             </p>
             <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-900">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#d4af37]/70 to-[#e5c158] transition-all"
+                className="h-full rounded-full bg-gradient-to-r from-[#2F51FF]/70 to-[#57A4F2] transition-all"
                 style={{
                   width: `${Math.min(
                     100,
@@ -209,17 +209,17 @@ export function GoalsSection({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 lg:col-span-7 space-y-3">
+          <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 lg:col-span-7 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Lightbulb className="h-4 w-4 text-[#d4af37]" />
+                <Lightbulb className="h-4 w-4 text-[#57A4F2]" />
                 <h3 className="text-sm font-semibold text-white">
                   Smart Savings Recommendations
                 </h3>
               </div>
               <span className="text-xs text-zinc-400 tabular-nums">
                 Monthly surplus:{" "}
-                <strong className="text-[#d4af37]">
+                <strong className="text-[#57A4F2]">
                   {formatMoney(savingsPlanner.monthlySurplus, currencySymbol)}
                 </strong>
               </span>
@@ -228,7 +228,7 @@ export function GoalsSection({
               {savingsPlanner.recommendations.slice(0, 4).map((rec, i) => (
                 <div
                   key={i}
-                  className="rounded-xl border border-white/8 bg-[#09090b] p-3 text-xs"
+                  className="rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-3 text-xs"
                 >
                   <p className="font-semibold text-zinc-100">{rec.title}</p>
                   <p className="mt-1 text-[11px] text-zinc-400">{rec.detail}</p>
@@ -240,8 +240,8 @@ export function GoalsSection({
       )}
 
       {goals.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/10 bg-[#111114] p-10 text-center">
-          <Target className="mx-auto h-8 w-8 text-[#d4af37]" />
+        <div className="rounded-2xl border border-dashed border-[#3E4C59]/65 bg-[#0F1B26] p-10 text-center">
+          <Target className="mx-auto h-8 w-8 text-[#57A4F2]" />
           <p className="mt-3 text-sm font-medium text-zinc-200">
             No savings goals yet
           </p>
@@ -264,18 +264,18 @@ export function GoalsSection({
             return (
               <div
                 key={goal._id}
-                className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#111114] p-5 transition hover:border-[#d4af37]/30"
+                className="flex flex-col justify-between rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 transition hover:border-[#37ABFF]/30"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#d4af37]/30 bg-[#d4af37]/10 px-2 py-0.5 text-[10px] font-semibold text-[#d4af37]">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#37ABFF]/30 bg-[#0E33F3]/10 px-2 py-0.5 text-[10px] font-semibold text-[#57A4F2]">
                           <Sparkles className="h-2.5 w-2.5" />
                           {goal.priority} PRIORITY
                         </span>
                         {isCompleted && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#d4af37] bg-[#d4af37] px-2 py-0.5 text-[10px] font-bold text-[#09090b]">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#37ABFF] bg-[#0E33F3] px-2 py-0.5 text-[10px] font-bold text-white">
                             <CheckCircle2 className="h-2.5 w-2.5" />
                             COMPLETED
                           </span>
@@ -289,7 +289,7 @@ export function GoalsSection({
                       <button
                         type="button"
                         onClick={() => openEditModal(goal)}
-                        className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                        className="rounded-lg border border-[#3E4C59]/65 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                         title="Edit goal"
                         aria-label="Edit goal"
                       >
@@ -311,7 +311,7 @@ export function GoalsSection({
                   )}
 
                   <div className="mt-4 flex items-baseline justify-between">
-                    <span className="text-xl font-bold text-[#d4af37] tabular-nums">
+                    <span className="text-xl font-bold text-[#57A4F2] tabular-nums">
                       {formatMoney(goal.savedAmount, currencySymbol)}
                     </span>
                     <span className="text-xs text-zinc-400 tabular-nums">
@@ -321,19 +321,19 @@ export function GoalsSection({
 
                   <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-zinc-900">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#d4af37]/70 to-[#e5c158] transition-all duration-500"
+                      className="h-full rounded-full bg-gradient-to-r from-[#2F51FF]/70 to-[#57A4F2] transition-all duration-500"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
 
                   {plan && !isCompleted && (
-                    <div className="mt-3 rounded-xl border border-white/8 bg-[#09090b] p-2.5 text-[11px] text-zinc-300 space-y-1 tabular-nums">
+                    <div className="mt-3 rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-2.5 text-[11px] text-zinc-300 space-y-1 tabular-nums">
                       <div className="flex items-center justify-between">
                         <span className="inline-flex items-center gap-1 text-zinc-400">
-                          <CalendarClock className="h-3 w-3 text-[#d4af37]" />
+                          <CalendarClock className="h-3 w-3 text-[#57A4F2]" />
                           Est. Completion
                         </span>
-                        <span className="font-semibold text-[#f5dfa0]">
+                        <span className="font-semibold text-[#A0CCF8]">
                           {plan.predictedCompletionMonth
                             ? `${plan.predictedCompletionMonth} (${plan.predictedMonthsAtCurrentPace} mo)`
                             : "Needs positive surplus"}
@@ -351,7 +351,7 @@ export function GoalsSection({
                       {plan.recommendedMonthlyAllocation > 0 && (
                         <div className="flex items-center justify-between">
                           <span className="text-zinc-400">Suggested pace</span>
-                          <span className="font-medium text-[#d4af37]">
+                          <span className="font-medium text-[#57A4F2]">
                             {formatMoney(plan.recommendedMonthlyAllocation, currencySymbol)}
                             /mo
                           </span>
@@ -361,7 +361,7 @@ export function GoalsSection({
                   )}
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/8 pt-3.5">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#3E4C59]/55 pt-3.5">
                   <div className="text-[11px] text-zinc-400 tabular-nums">
                     {pct}% ·{" "}
                     {isCompleted
@@ -380,7 +380,7 @@ export function GoalsSection({
                           vaultName,
                         )
                       }
-                      className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#3E4C59]/65 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                       title="Download Target Invoice"
                     >
                       <FileDown className="h-3.5 w-3.5" />
@@ -392,7 +392,7 @@ export function GoalsSection({
                         setContributeTarget(goal);
                         setContributeAmount("");
                       }}
-                      className="rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/15 px-3 py-1.5 text-xs font-semibold text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#09090b]"
+                      className="rounded-lg border border-[#37ABFF]/40 bg-[#0E33F3]/15 px-3 py-1.5 text-xs font-semibold text-[#57A4F2] transition hover:bg-[#0E33F3] hover:text-white"
                     >
                       + Add Money
                     </button>
@@ -430,7 +430,7 @@ export function GoalsSection({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Emergency Fund / Bike / Family Trip"
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
             />
           </div>
 
@@ -448,7 +448,7 @@ export function GoalsSection({
                 placeholder="100000"
                 value={targetAmount}
                 onChange={(e) => setTargetAmount(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -463,7 +463,7 @@ export function GoalsSection({
                 placeholder="0"
                 value={savedAmount}
                 onChange={(e) => setSavedAmount(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             </div>
           </div>
@@ -477,7 +477,7 @@ export function GoalsSection({
                 type="date"
                 value={targetDate}
                 onChange={(e) => setTargetDate(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -489,7 +489,7 @@ export function GoalsSection({
                 onChange={(e) =>
                   setPriority(e.target.value as "HIGH" | "MEDIUM" | "LOW")
                 }
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               >
                 <option value="HIGH">High</option>
                 <option value="MEDIUM">Medium</option>
@@ -508,16 +508,16 @@ export function GoalsSection({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Optional target notes"
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
             />
           </div>
 
-          <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-300">
+          <label className="flex items-center gap-2.5 rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-xs text-zinc-300">
             <input
               type="checkbox"
               checked={isEmergencyFund}
               onChange={(e) => setIsEmergencyFund(e.target.checked)}
-              className="h-4 w-4 accent-[#d4af37]"
+              className="h-4 w-4 accent-[#0E33F3]"
             />
             Count this goal toward my Emergency Fund Runway
           </label>
@@ -529,13 +529,13 @@ export function GoalsSection({
                 setCreateOpen(false);
                 setEditingGoal(null);
               }}
-              className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300"
+              className="rounded-xl border border-[#3E4C59]/65 px-4 py-2.5 text-sm font-medium text-zinc-300"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] hover:bg-[#e5c158]"
+              className="rounded-xl bg-[#0E33F3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2F51FF]"
             >
               {editingGoal ? "Update Goal" : "Create Goal"}
             </button>
@@ -564,15 +564,15 @@ export function GoalsSection({
               placeholder="5000"
               value={contributeAmount}
               onChange={(e) => setContributeAmount(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
             />
           </div>
-          <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-300">
+          <label className="flex items-center gap-2.5 rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-xs text-zinc-300">
             <input
               type="checkbox"
               checked={deductBalance}
               onChange={(e) => setDeductBalance(e.target.checked)}
-              className="h-4 w-4 accent-[#d4af37]"
+              className="h-4 w-4 accent-[#0E33F3]"
             />
             Transfer from Current Bank Balance
           </label>
@@ -580,13 +580,13 @@ export function GoalsSection({
             <button
               type="button"
               onClick={() => setContributeTarget(null)}
-              className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300"
+              className="rounded-xl border border-[#3E4C59]/65 px-4 py-2.5 text-sm font-medium text-zinc-300"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] hover:bg-[#e5c158]"
+              className="rounded-xl bg-[#0E33F3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2F51FF]"
             >
               Deposit to Goal
             </button>

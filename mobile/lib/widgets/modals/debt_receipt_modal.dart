@@ -339,8 +339,8 @@ Future<void> showDebtReceiptModal({
             ElevatedButton(
               onPressed: () => Navigator.of(ctx).pop(),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AurumColors.gold,
-                foregroundColor: AurumColors.obsidian,
+                backgroundColor: AurumColors.brandBlue,
+                foregroundColor: Colors.white,
               ),
               child: const Text('Done',
                   style: TextStyle(fontWeight: FontWeight.w700)),

@@ -144,13 +144,12 @@ class _ForecastSectionState extends State<ForecastSection> {
                         child: ChoiceChip(
                           label: Text('${h}M'),
                           selected: active,
-                          selectedColor: AurumColors.gold,
+                          selectedColor: AurumColors.brandBlue,
                           labelStyle: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: active
-                                ? AurumColors.obsidian
-                                : AurumColors.textPrimary,
+                                ? Colors.white : AurumColors.textPrimary,
                           ),
                           onSelected: (_) => setState(() => _horizon = h),
                         ),

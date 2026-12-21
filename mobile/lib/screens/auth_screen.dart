@@ -213,7 +213,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: AurumColors.borderGold),
                             gradient: const LinearGradient(
-                              colors: [Color(0x40D4AF37), Color(0x0DD4AF37)],
+                              colors: [Color(0x402F51FF), Color(0x140E33F3)],
                             ),
                           ),
                           child: const Icon(Icons.savings_rounded,
@@ -527,8 +527,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     ElevatedButton(
                       onPressed: _loading ? null : _submit,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AurumColors.gold,
-                        foregroundColor: AurumColors.obsidian,
+                        backgroundColor: AurumColors.brandBlue,
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12)),
@@ -626,7 +626,7 @@ class _TabPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: active ? AurumColors.gold : Colors.transparent,
+          color: active ? AurumColors.brandBlue : Colors.transparent,
           borderRadius: BorderRadius.circular(9),
         ),
         alignment: Alignment.center,
@@ -635,7 +635,7 @@ class _TabPill extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: active ? AurumColors.obsidian : AurumColors.textSecondary,
+            color: active ? Colors.white : AurumColors.textSecondary,
           ),
         ),
       ),

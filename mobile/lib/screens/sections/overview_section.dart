@@ -188,8 +188,8 @@ class OverviewSection extends StatelessWidget {
                               if (ctx.mounted) Navigator.of(ctx).pop();
                             },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AurumColors.gold,
-                        foregroundColor: AurumColors.obsidian,
+                        backgroundColor: AurumColors.brandBlue,
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
                       child: Text(
@@ -309,7 +309,7 @@ class OverviewSection extends StatelessWidget {
           AurumCard(
             borderColor: AurumColors.borderGold,
             gradient: const LinearGradient(
-              colors: [Color(0x22D4AF37), AurumColors.surface],
+              colors: [Color(0x260E33F3), AurumColors.surface],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -344,8 +344,8 @@ class OverviewSection extends StatelessWidget {
                 ElevatedButton(
                   onPressed: onEditProfile,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AurumColors.gold,
-                    foregroundColor: AurumColors.obsidian,
+                    backgroundColor: AurumColors.brandBlue,
+                    foregroundColor: Colors.white,
                   ),
                   child: const Text('Set Salary & Balance',
                       style: TextStyle(fontWeight: FontWeight.w700)),
@@ -356,18 +356,10 @@ class OverviewSection extends StatelessWidget {
           const SizedBox(height: 14),
         ],
 
-        // Hero Bank Balance Card
+        // Hero Bank Balance Card (Featured Figma Blue Gradient)
         AurumCard(
-          borderColor: AurumColors.borderGold,
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AurumColors.elevated,
-              AurumColors.surface,
-              AurumColors.obsidian,
-            ],
-          ),
+          borderColor: AurumColors.focusBlue.withValues(alpha: 0.45),
+          gradient: AurumColors.brandGradient,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -377,14 +369,14 @@ class OverviewSection extends StatelessWidget {
                   const Row(
                     children: [
                       Icon(Icons.account_balance_rounded,
-                          size: 16, color: AurumColors.gold),
+                          size: 16, color: Colors.white),
                       SizedBox(width: 6),
                       Text(
                         'CURRENT BANK BALANCE',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: AurumColors.gold,
+                          color: Colors.white,
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -396,12 +388,13 @@ class OverviewSection extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.06),
+                        color: Colors.white.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AurumColors.borderSubtle),
+                        border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.3)),
                       ),
                       child: const Icon(Icons.edit_outlined,
-                          size: 14, color: AurumColors.textSecondary),
+                          size: 14, color: Colors.white),
                     ),
                   ),
                 ],
@@ -412,7 +405,7 @@ class OverviewSection extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
-                  color: AurumColors.textPrimary,
+                  color: Colors.white,
                   fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
@@ -422,7 +415,7 @@ class OverviewSection extends StatelessWidget {
                     ? 'After salary: ${formatMoney(summary.currentBankBalance + summary.currentSalary, sym)}${summary.preSalaryEmiDue > 0 ? ' · Pre-salary EMI: ${formatMoney(summary.preSalaryEmiDue, sym)}' : ''}'
                     : 'Liquid cash available across accounts',
                 style: const TextStyle(
-                    fontSize: 12, color: AurumColors.textSecondary),
+                    fontSize: 12, color: Color(0xFFD6E6FF)),
               ),
             ],
           ),
@@ -774,8 +767,8 @@ class OverviewSection extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w700)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AurumColors.gold,
-                      foregroundColor: AurumColors.obsidian,
+                      backgroundColor: AurumColors.brandBlue,
+                      foregroundColor: Colors.white,
                     ),
                   ),
                 ],
@@ -1091,8 +1084,8 @@ class OverviewSection extends StatelessWidget {
                           style: TextStyle(
                               fontSize: 11, fontWeight: FontWeight.w700)),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AurumColors.gold,
-                        foregroundColor: AurumColors.obsidian,
+                        backgroundColor: AurumColors.brandBlue,
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 6),
                       ),

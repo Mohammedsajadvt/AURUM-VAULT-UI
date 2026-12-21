@@ -12,8 +12,8 @@ import '../services/api_service.dart';
 class InvoiceService {
   InvoiceService._();
 
-  static final PdfColor _gold = PdfColor.fromHex('#D4AF37');
-  static final PdfColor _dark = PdfColor.fromHex('#09090B');
+  static final PdfColor _gold = PdfColor.fromHex('#0E33F3');
+  static final PdfColor _dark = PdfColor.fromHex('#0F1B26');
   static final PdfColor _muted = PdfColor.fromHex('#52525B');
   static final PdfColor _border = PdfColor.fromHex('#E4E4E7');
   static final PdfColor _bgSoft = PdfColor.fromHex('#FAFAFA');

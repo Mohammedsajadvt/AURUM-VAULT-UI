@@ -241,8 +241,8 @@ class _WhatsAppLinkContentState extends State<_WhatsAppLinkContent> {
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AurumColors.gold,
-                    foregroundColor: AurumColors.obsidian,
+                    backgroundColor: AurumColors.brandBlue,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   child: const Text('Done',
@@ -370,7 +370,7 @@ class _WhatsAppLinkContentState extends State<_WhatsAppLinkContent> {
                     height: 15,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: AurumColors.obsidian,
+                      color: Colors.white,
                     ),
                   )
                 : const Icon(Icons.qr_code_rounded, size: 17),
@@ -381,8 +381,8 @@ class _WhatsAppLinkContentState extends State<_WhatsAppLinkContent> {
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AurumColors.gold,
-              foregroundColor: AurumColors.obsidian,
+              backgroundColor: AurumColors.brandBlue,
+              foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),
           ),

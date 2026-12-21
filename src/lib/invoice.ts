@@ -91,7 +91,7 @@ function wrapInvoiceHtml(title: string, bodyContent: string): string {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      border-bottom: 2px solid #d4af37;
+      border-bottom: 2px solid #0E33F3;
       padding-bottom: 16px;
       margin-bottom: 20px;
     }
@@ -117,9 +117,9 @@ function wrapInvoiceHtml(title: string, bodyContent: string): string {
       border-radius: 999px;
       font-size: 10px;
       font-weight: 700;
-      background: #fef3c7;
-      color: #92400e;
-      border: 1px solid #d4af37;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #0E33F3;
     }
     .grid {
       display: grid;
@@ -151,7 +151,7 @@ function wrapInvoiceHtml(title: string, bodyContent: string): string {
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: #09090b;
-      border-left: 3px solid #d4af37;
+      border-left: 3px solid #0E33F3;
       padding-left: 8px;
       margin: 18px 0 8px;
     }
@@ -441,7 +441,7 @@ export function downloadDebtPaymentReceiptPdf(
         <div class="kpi-label">Total Principal</div>
         <div class="kpi-value">${esc(formatMoney(debt.totalAmount, sym))}</div>
       </div>
-      <div class="kpi" style="border-color:#d4af37;background:#fffbeb;">
+      <div class="kpi" style="border-color:#0E33F3;background:#eff6ff;">
         <div class="kpi-label">Paid Now</div>
         <div class="kpi-value">${esc(formatMoney(payment.amount, sym))}</div>
       </div>

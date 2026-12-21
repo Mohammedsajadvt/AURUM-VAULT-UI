@@ -155,7 +155,7 @@ class EarningsSection extends StatefulWidget {
                     selectedColor: AurumColors.emerald,
                     backgroundColor: AurumColors.obsidian,
                     labelStyle: TextStyle(
-                      color: active ? AurumColors.obsidian : AurumColors.textPrimary,
+                      color: active ? Colors.white : AurumColors.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                     onSelected: (_) => setState(() => selectedCat = cat),
@@ -400,8 +400,8 @@ class EarningsSection extends StatefulWidget {
                         if (ctx.mounted) setState(() => saving = false);
                       },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AurumColors.gold,
-                  foregroundColor: AurumColors.obsidian,
+                  backgroundColor: AurumColors.brandBlue,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
@@ -600,8 +600,8 @@ class _EarningsSectionState extends State<EarningsSection> {
                         style: TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w700)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AurumColors.gold,
-                      foregroundColor: AurumColors.obsidian,
+                      backgroundColor: AurumColors.brandBlue,
+                      foregroundColor: Colors.white,
                     ),
                   ),
                 ],
@@ -695,13 +695,12 @@ class _EarningsSectionState extends State<EarningsSection> {
                 child: ChoiceChip(
                   label: Text(cat == 'ALL' ? 'All' : cat),
                   selected: selected,
-                  selectedColor: AurumColors.gold,
+                  selectedColor: AurumColors.brandBlue,
                   backgroundColor: AurumColors.surface,
                   labelStyle: TextStyle(
                     fontSize: 12,
                     color: selected
-                        ? AurumColors.obsidian
-                        : AurumColors.textPrimary,
+                        ? Colors.white : AurumColors.textPrimary,
                   ),
                   onSelected: (_) => setState(() => _filterCat = cat),
                 ),

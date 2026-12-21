@@ -102,13 +102,13 @@ export function WhatsAppLinkModal({
     >
       <div className="space-y-4">
         {error && (
-          <div className="rounded-xl border border-[#d4af37]/40 bg-[#d4af37]/10 px-3.5 py-2.5 text-xs text-[#f5dfa0]">
+          <div className="rounded-xl border border-[#37ABFF]/40 bg-[#0E33F3]/10 px-3.5 py-2.5 text-xs text-[#A0CCF8]">
             {error}
           </div>
         )}
 
         {status?.lastError && currentStatus !== "CONNECTED" && (
-          <div className="rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-300">
+          <div className="rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-xs text-zinc-300">
             {status.lastError}
           </div>
         )}
@@ -140,7 +140,7 @@ export function WhatsAppLinkModal({
                 type="button"
                 disabled={loading}
                 onClick={handleDisconnect}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-zinc-200 transition hover:border-red-400/50 hover:text-red-300 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#3E4C59] bg-white/5 px-4 py-2.5 text-xs font-semibold text-zinc-200 transition hover:border-red-400/50 hover:text-red-300 disabled:opacity-50"
               >
                 <Unplug className="h-3.5 w-3.5" />
                 {loading ? "Disconnecting..." : "Disconnect WhatsApp"}
@@ -148,7 +148,7 @@ export function WhatsAppLinkModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-xs font-semibold text-[#09090b] hover:bg-[#e5c158]"
+                className="rounded-xl bg-[#0E33F3] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#2F51FF]"
               >
                 Done
               </button>
@@ -156,7 +156,7 @@ export function WhatsAppLinkModal({
           </div>
         ) : currentStatus === "QR_READY" && status?.qrDataUrl ? (
           <div className="space-y-4">
-            <div className="flex flex-col items-center rounded-2xl border border-[#d4af37]/30 bg-[#09090b] p-5 text-center">
+            <div className="flex flex-col items-center rounded-2xl border border-[#37ABFF]/30 bg-[#1F2933] p-5 text-center">
               <div className="rounded-2xl bg-white p-3 shadow-lg">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -166,7 +166,7 @@ export function WhatsAppLinkModal({
                 />
               </div>
               <div className="mt-4 space-y-1 text-xs text-zinc-300">
-                <p className="font-semibold text-[#d4af37]">
+                <p className="font-semibold text-[#57A4F2]">
                   Scan with your WhatsApp mobile app
                 </p>
                 <p className="text-zinc-400">
@@ -178,7 +178,7 @@ export function WhatsAppLinkModal({
 
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#d4af37]" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#57A4F2]" />
                 Waiting for scan...
               </span>
               <div className="flex gap-2">
@@ -186,7 +186,7 @@ export function WhatsAppLinkModal({
                   type="button"
                   disabled={loading}
                   onClick={handleConnect}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-zinc-200 hover:border-[#d4af37]/40 hover:text-[#d4af37] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#3E4C59] bg-white/5 px-3.5 py-2 text-xs font-medium text-zinc-200 hover:border-[#37ABFF]/40 hover:text-[#57A4F2] disabled:opacity-50"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   Refresh QR
@@ -194,7 +194,7 @@ export function WhatsAppLinkModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-xl border border-white/10 px-4 py-2 text-xs font-medium text-zinc-300"
+                  className="rounded-xl border border-[#3E4C59]/65 px-4 py-2 text-xs font-medium text-zinc-300"
                 >
                   Close
                 </button>
@@ -203,9 +203,9 @@ export function WhatsAppLinkModal({
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-white/10 bg-[#09090b] p-4 text-xs text-zinc-300 space-y-2">
+            <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#1F2933] p-4 text-xs text-zinc-300 space-y-2">
               <div className="flex items-center gap-2 font-semibold text-zinc-100">
-                <Smartphone className="h-4 w-4 text-[#d4af37]" />
+                <Smartphone className="h-4 w-4 text-[#57A4F2]" />
                 <span>How per-user WhatsApp linking works</span>
               </div>
               <ul className="list-disc space-y-1 pl-5 text-zinc-400">
@@ -227,7 +227,7 @@ export function WhatsAppLinkModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-medium text-zinc-300"
+                className="rounded-xl border border-[#3E4C59]/65 px-4 py-2.5 text-xs font-medium text-zinc-300"
               >
                 Cancel
               </button>
@@ -235,7 +235,7 @@ export function WhatsAppLinkModal({
                 type="button"
                 disabled={loading || currentStatus === "CONNECTING"}
                 onClick={handleConnect}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#d4af37] px-5 py-2.5 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0E33F3] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2F51FF] disabled:opacity-60"
               >
                 {loading || currentStatus === "CONNECTING" ? (
                   <>

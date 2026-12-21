@@ -61,11 +61,11 @@ export function DebtReceiptModal({
     >
       <div className="space-y-4">
         {/* Professional Bill Card */}
-        <div className="overflow-hidden rounded-2xl border border-[#d4af37]/35 bg-[#09090b]">
+        <div className="overflow-hidden rounded-2xl border border-[#37ABFF]/35 bg-[#1F2933]">
           {/* Bill Header */}
-          <div className="flex items-start justify-between gap-3 border-b border-white/10 bg-gradient-to-r from-[#d4af37]/15 via-[#111114] to-[#111114] px-4 py-3.5">
+          <div className="flex items-start justify-between gap-3 border-b border-[#3E4C59]/65 bg-gradient-to-r from-[#2F51FF]/15 via-[#0F1B26] to-[#0F1B26] px-4 py-3.5">
             <div>
-              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#d4af37]">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#57A4F2]">
                 <Receipt className="h-3.5 w-3.5" />
                 <span>Aurum Vault · Payment Bill</span>
               </div>
@@ -77,7 +77,7 @@ export function DebtReceiptModal({
               className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                 payment.remainingAfter <= 0
                   ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                  : "bg-[#d4af37]/20 text-[#d4af37] border border-[#d4af37]/40"
+                  : "bg-[#0E33F3]/20 text-[#57A4F2] border border-[#37ABFF]/40"
               }`}
             >
               {payment.remainingAfter <= 0 ? "Settled in Full" : "Installment Paid"}
@@ -85,17 +85,17 @@ export function DebtReceiptModal({
           </div>
 
           {/* Highlight Amount + Transaction ID */}
-          <div className="grid grid-cols-1 gap-3 border-b border-white/10 px-4 py-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 border-b border-[#3E4C59]/65 px-4 py-4 sm:grid-cols-2">
             <div>
               <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-400">
                 Amount Paid Now
               </p>
-              <p className="mt-1 text-2xl font-bold text-[#d4af37] tabular-nums">
+              <p className="mt-1 text-2xl font-bold text-[#57A4F2] tabular-nums">
                 {formatMoney(payment.amount, currencySymbol)}
               </p>
               <p className="mt-0.5 text-[11px] text-zinc-400">{modeDisplay}</p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#111114] p-3">
+            <div className="rounded-xl border border-[#3E4C59]/65 bg-[#0F1B26] p-3">
               <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-400">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
                 <span>Transaction ID / UTR</span>
@@ -119,7 +119,7 @@ export function DebtReceiptModal({
                 {debt.whatsappNumber ? ` (${debt.whatsappNumber})` : ""}
               </span>
             </div>
-            <div className="my-2 border-t border-dashed border-white/10" />
+            <div className="my-2 border-t border-dashed border-[#3E4C59]/65" />
             <div className="flex justify-between gap-2 text-zinc-400 tabular-nums">
               <span>Total Debt Principal</span>
               <span className="text-zinc-200">
@@ -140,7 +140,7 @@ export function DebtReceiptModal({
             </div>
             <div className="flex justify-between gap-2 pt-1 text-sm font-semibold tabular-nums">
               <span className="text-zinc-200">Remaining Balance</span>
-              <span className="text-[#d4af37]">
+              <span className="text-[#57A4F2]">
                 {formatMoney(payment.remainingAfter, currencySymbol)}
               </span>
             </div>
@@ -148,7 +148,7 @@ export function DebtReceiptModal({
 
           {/* Attached Screenshot Proof */}
           {payment.proofImageDataUrl && (
-            <div className="border-t border-white/10 bg-[#111114] px-4 py-3">
+            <div className="border-t border-[#3E4C59]/65 bg-[#0F1B26] px-4 py-3">
               <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-zinc-400">
                 Attached UPI / Bank Proof
               </p>
@@ -156,13 +156,13 @@ export function DebtReceiptModal({
               <img
                 src={payment.proofImageDataUrl}
                 alt="Attached payment proof"
-                className="max-h-48 w-auto rounded-xl border border-white/10 object-contain"
+                className="max-h-48 w-auto rounded-xl border border-[#3E4C59]/65 object-contain"
               />
             </div>
           )}
 
           {/* WhatsApp Status Strip */}
-          <div className="border-t border-white/10 bg-[#111114] px-4 py-2.5 text-[11px]">
+          <div className="border-t border-[#3E4C59]/65 bg-[#0F1B26] px-4 py-2.5 text-[11px]">
             {whatsappStatus === "SENT" ? (
               <span className="inline-flex items-center gap-1.5 text-emerald-300">
                 <CheckCircle2 className="h-3.5 w-3.5" />
@@ -202,7 +202,7 @@ export function DebtReceiptModal({
                 vaultName,
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-zinc-100 transition hover:border-[#d4af37]/50 hover:text-[#d4af37]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#3E4C59] bg-white/5 px-3.5 py-2 text-xs font-semibold text-zinc-100 transition hover:border-[#37ABFF]/50 hover:text-[#57A4F2]"
           >
             <Printer className="h-3.5 w-3.5" />
             <FileDown className="h-3.5 w-3.5" />
@@ -211,7 +211,7 @@ export function DebtReceiptModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl bg-[#d4af37] px-4 py-2 text-xs font-semibold text-[#09090b] hover:bg-[#e5c158]"
+            className="rounded-xl bg-[#0E33F3] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2F51FF]"
           >
             Done
           </button>

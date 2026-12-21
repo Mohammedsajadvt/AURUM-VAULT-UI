@@ -185,13 +185,12 @@ class _DebtHomeSectionState extends State<DebtHomeSection> {
                   child: ChoiceChip(
                     label: const Center(child: Text('I Owe Someone')),
                     selected: direction == 'OWED',
-                    selectedColor: AurumColors.gold,
+                    selectedColor: AurumColors.brandBlue,
                     labelStyle: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: direction == 'OWED'
-                          ? AurumColors.obsidian
-                          : AurumColors.textPrimary,
+                          ? Colors.white : AurumColors.textPrimary,
                     ),
                     onSelected: (_) => setModalState(() => direction = 'OWED'),
                   ),
@@ -201,13 +200,12 @@ class _DebtHomeSectionState extends State<DebtHomeSection> {
                   child: ChoiceChip(
                     label: const Center(child: Text('Someone Owes Me')),
                     selected: direction == 'LENT',
-                    selectedColor: AurumColors.gold,
+                    selectedColor: AurumColors.brandBlue,
                     labelStyle: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: direction == 'LENT'
-                          ? AurumColors.obsidian
-                          : AurumColors.textPrimary,
+                          ? Colors.white : AurumColors.textPrimary,
                     ),
                     onSelected: (_) => setModalState(() => direction = 'LENT'),
                   ),
@@ -323,8 +321,8 @@ class _DebtHomeSectionState extends State<DebtHomeSection> {
                       if (ctx.mounted) setModalState(() => saving = false);
                     },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AurumColors.gold,
-                foregroundColor: AurumColors.obsidian,
+                backgroundColor: AurumColors.brandBlue,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
               child: Text(
@@ -776,8 +774,8 @@ class _DebtHomeSectionState extends State<DebtHomeSection> {
                         }
                       },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AurumColors.gold,
-                  foregroundColor: AurumColors.obsidian,
+                  backgroundColor: AurumColors.brandBlue,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 child: Text(saving ? 'Recording...' : 'Confirm Payment',
@@ -937,8 +935,8 @@ class _DebtHomeSectionState extends State<DebtHomeSection> {
                         if (ctx.mounted) setModalState(() => saving = false);
                       },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AurumColors.gold,
-                  foregroundColor: AurumColors.obsidian,
+                  backgroundColor: AurumColors.brandBlue,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 child: Text(
@@ -1106,8 +1104,8 @@ class _DebtHomeSectionState extends State<DebtHomeSection> {
                         style: TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w700)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AurumColors.gold,
-                      foregroundColor: AurumColors.obsidian,
+                      backgroundColor: AurumColors.brandBlue,
+                      foregroundColor: Colors.white,
                     ),
                   ),
                 ],
@@ -1245,8 +1243,8 @@ class _DebtHomeSectionState extends State<DebtHomeSection> {
                         style: TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w700)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AurumColors.gold,
-                      foregroundColor: AurumColors.obsidian,
+                      backgroundColor: AurumColors.brandBlue,
+                      foregroundColor: Colors.white,
                     ),
                   ),
                 ],
@@ -1301,8 +1299,8 @@ class _DebtHomeSectionState extends State<DebtHomeSection> {
                                   if (debt.status == 'SETTLED')
                                     const AurumBadge(
                                       label: 'COMPLETED',
-                                      color: AurumColors.obsidian,
-                                      bgColor: AurumColors.gold,
+                                      color: Colors.white,
+                                      bgColor: AurumColors.brandBlue,
                                     ),
                                 ],
                               ),

@@ -144,15 +144,15 @@ class _HobbyTrackerSectionState extends State<HobbyTrackerSection> {
                 return ChoiceChip(
                   avatar: Icon(entry.value['icon'] as IconData,
                       size: 14,
-                      color: active ? AurumColors.obsidian : AurumColors.gold),
+                      color: active ? Colors.white : AurumColors.gold),
                   label: Text(entry.value['label'] as String,
                       style: const TextStyle(fontSize: 11)),
                   selected: active,
-                  selectedColor: AurumColors.gold,
+                  selectedColor: AurumColors.brandBlue,
                   backgroundColor: AurumColors.obsidian,
                   labelStyle: TextStyle(
                     color:
-                        active ? AurumColors.obsidian : AurumColors.textPrimary,
+                        active ? Colors.white : AurumColors.textPrimary,
                   ),
                   onSelected: (_) => setModalState(() {
                     category = entry.key;
@@ -238,8 +238,8 @@ class _HobbyTrackerSectionState extends State<HobbyTrackerSection> {
                                 }
                               },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AurumColors.gold,
-                          foregroundColor: AurumColors.obsidian,
+                          backgroundColor: AurumColors.brandBlue,
+                          foregroundColor: Colors.white,
                         ),
                         child: Text(searching ? '...' : 'Search',
                             style: const TextStyle(
@@ -453,8 +453,8 @@ class _HobbyTrackerSectionState extends State<HobbyTrackerSection> {
                       }
                     },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AurumColors.gold,
-                foregroundColor: AurumColors.obsidian,
+                backgroundColor: AurumColors.brandBlue,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
               child: Text(
@@ -534,8 +534,8 @@ class _HobbyTrackerSectionState extends State<HobbyTrackerSection> {
                     style:
                         TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AurumColors.gold,
-                  foregroundColor: AurumColors.obsidian,
+                  backgroundColor: AurumColors.brandBlue,
+                  foregroundColor: Colors.white,
                 ),
               ),
             ],
@@ -577,13 +577,12 @@ class _HobbyTrackerSectionState extends State<HobbyTrackerSection> {
                 child: ChoiceChip(
                   label: Text(label),
                   selected: active,
-                  selectedColor: AurumColors.gold,
+                  selectedColor: AurumColors.brandBlue,
                   backgroundColor: AurumColors.surface,
                   labelStyle: TextStyle(
                     fontSize: 11,
                     color: active
-                        ? AurumColors.obsidian
-                        : AurumColors.textPrimary,
+                        ? Colors.white : AurumColors.textPrimary,
                   ),
                   onSelected: (_) => setState(() => _filterCat = c),
                 ),

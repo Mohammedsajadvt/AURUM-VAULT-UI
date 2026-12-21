@@ -1,18 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --bg-obsidian: #09090b;
-  --bg-surface: #111114;
-  --bg-elevated: #18181c;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --accent-gold: #d4af37;
-  --accent-gold-bright: #e5c158;
-  --accent-gold-muted: rgba(212, 175, 55, 0.14);
+  --bg-obsidian: #242D35;
+  --bg-surface: #0F1B26;
+  --bg-elevated: #1F2933;
+  --border-subtle: rgba(62, 76, 89, 0.55);
+  --accent-brand: #0E33F3;
+  --accent-brand-bright: #2F51FF;
+  --accent-sky: #57A4F2;
+  --accent-focus: #37ABFF;
+  --accent-muted: rgba(14, 51, 243, 0.18);
 }
 
 @theme inline {
   --color-background: var(--bg-obsidian);
-  --color-foreground: #fafafa;
+  --color-foreground: #F5F6F7;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -20,7 +22,7 @@
 html,
 body {
   background-color: var(--bg-obsidian);
-  color: #fafafa;
+  color: #F5F6F7;
   color-scheme: dark;
 }
 
@@ -28,14 +30,14 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Keep browser saved-password autofill consistent with dark obsidian theme */
+/* Keep browser saved-password autofill consistent with Figma dark theme */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #09090b inset !important;
-  -webkit-text-fill-color: #f4f4f5 !important;
-  caret-color: #f4f4f5;
+  -webkit-box-shadow: 0 0 0 1000px #0F1B26 inset !important;
+  -webkit-text-fill-color: #F5F6F7 !important;
+  caret-color: #F5F6F7;
   transition: background-color 5000s ease-in-out 0s;
 }
 
@@ -46,14 +48,14 @@ input:-webkit-autofill:active {
 }
 
 ::-webkit-scrollbar-track {
-  background: #09090b;
+  background: #0F1B26;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: #3E4C59;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #d4af37;
+  background: #0E33F3;
 }

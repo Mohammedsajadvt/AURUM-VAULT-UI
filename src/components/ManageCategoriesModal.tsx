@@ -102,9 +102,9 @@ export function ManageCategoriesModal({
         <form
           onSubmit={handleCreate}
           autoComplete="off"
-          className="space-y-3 rounded-2xl border border-white/10 bg-[#09090b] p-4"
+          className="space-y-3 rounded-2xl border border-[#3E4C59]/65 bg-[#1F2933] p-4"
         >
-          <p className="text-xs font-semibold text-[#d4af37]">
+          <p className="text-xs font-semibold text-[#57A4F2]">
             Add New Category
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -117,7 +117,7 @@ export function ManageCategoriesModal({
               placeholder={
                 type === "EXPENSE" ? "e.g. Gym, Snacks, Parking" : "e.g. Gas, Water"
               }
-              className="w-full rounded-xl border border-white/10 bg-[#111114] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#0F1B26] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
             />
             {type === "EXPENSE" && (
               <input
@@ -128,7 +128,7 @@ export function ManageCategoriesModal({
                 value={quickAmount}
                 onChange={(e) => setQuickAmount(e.target.value)}
                 placeholder={`Quick log ${currencySymbol} (optional)`}
-                className="w-full rounded-xl border border-white/10 bg-[#111114] px-3 py-2 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#0F1B26] px-3 py-2 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             )}
           </div>
@@ -145,8 +145,8 @@ export function ManageCategoriesModal({
                   title={opt.label}
                   className={`flex items-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] transition ${
                     active
-                      ? "border-[#d4af37] bg-[#d4af37]/15 text-[#d4af37]"
-                      : "border-white/10 bg-[#111114] text-zinc-400 hover:text-zinc-200"
+                      ? "border-[#37ABFF] bg-[#0E33F3]/15 text-[#57A4F2]"
+                      : "border-[#3E4C59]/65 bg-[#0F1B26] text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -158,7 +158,7 @@ export function ManageCategoriesModal({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#d4af37] py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0E33F3] py-2 text-xs font-semibold text-white transition hover:bg-[#2F51FF] disabled:opacity-60"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Category
@@ -174,7 +174,7 @@ export function ManageCategoriesModal({
               return (
                 <div
                   key={cat._id}
-                  className="space-y-2.5 rounded-xl border border-[#d4af37]/40 bg-[#09090b] p-3"
+                  className="space-y-2.5 rounded-xl border border-[#37ABFF]/40 bg-[#1F2933] p-3"
                 >
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <input
@@ -182,7 +182,7 @@ export function ManageCategoriesModal({
                       autoComplete="off"
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
-                      className="rounded-lg border border-white/10 bg-[#111114] px-3 py-1.5 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+                      className="rounded-lg border border-[#3E4C59]/65 bg-[#0F1B26] px-3 py-1.5 text-xs text-zinc-100 outline-none focus:border-[#37ABFF]"
                     />
                     {type === "EXPENSE" && (
                       <input
@@ -193,7 +193,7 @@ export function ManageCategoriesModal({
                         placeholder="Quick log amount"
                         value={editQuick}
                         onChange={(e) => setEditQuick(e.target.value)}
-                        className="rounded-lg border border-white/10 bg-[#111114] px-3 py-1.5 text-xs text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                        className="rounded-lg border border-[#3E4C59]/65 bg-[#0F1B26] px-3 py-1.5 text-xs text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
                       />
                     )}
                   </div>
@@ -209,8 +209,8 @@ export function ManageCategoriesModal({
                             title={opt.label}
                             className={`rounded-md border p-1 ${
                               editIcon === opt.key
-                                ? "border-[#d4af37] bg-[#d4af37]/15 text-[#d4af37]"
-                                : "border-white/10 text-zinc-400"
+                                ? "border-[#37ABFF] bg-[#0E33F3]/15 text-[#57A4F2]"
+                                : "border-[#3E4C59]/65 text-zinc-400"
                             }`}
                           >
                             <OptIcon className="h-3 w-3" />
@@ -222,14 +222,14 @@ export function ManageCategoriesModal({
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
-                        className="rounded-lg border border-white/10 px-2.5 py-1 text-[11px] text-zinc-300"
+                        className="rounded-lg border border-[#3E4C59]/65 px-2.5 py-1 text-[11px] text-zinc-300"
                       >
                         Cancel
                       </button>
                       <button
                         type="button"
                         onClick={() => void saveEdit(cat._id)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#d4af37] px-2.5 py-1 text-[11px] font-semibold text-[#09090b]"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#0E33F3] px-2.5 py-1 text-[11px] font-semibold text-white"
                       >
                         <Check className="h-3 w-3" />
                         Save
@@ -243,10 +243,10 @@ export function ManageCategoriesModal({
             return (
               <div
                 key={cat._id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] px-3.5 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] px-3.5 py-2.5"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#d4af37]/25 bg-[#d4af37]/10 text-[#d4af37]">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#37ABFF]/25 bg-[#0E33F3]/10 text-[#57A4F2]">
                     <Icon className="h-3.5 w-3.5" />
                   </div>
                   <div className="min-w-0">
@@ -254,7 +254,7 @@ export function ManageCategoriesModal({
                       {cat.name}
                     </p>
                     {type === "EXPENSE" && cat.quickAmount > 0 && (
-                      <p className="text-[11px] text-[#d4af37] tabular-nums">
+                      <p className="text-[11px] text-[#57A4F2] tabular-nums">
                         1-Tap Quick Log: {currencySymbol}
                         {cat.quickAmount}
                       </p>
@@ -265,7 +265,7 @@ export function ManageCategoriesModal({
                   <button
                     type="button"
                     onClick={() => startEdit(cat)}
-                    className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-[#d4af37]"
+                    className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-[#57A4F2]"
                     aria-label={`Edit ${cat.name}`}
                   >
                     <Pencil className="h-3.5 w-3.5" />

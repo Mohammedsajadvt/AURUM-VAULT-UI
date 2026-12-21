@@ -81,7 +81,7 @@ export function ProfileModal({
               autoComplete="off"
               value={ownerName}
               onChange={(e) => setOwnerName(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               placeholder="Personal Vault"
             />
           </div>
@@ -96,7 +96,7 @@ export function ProfileModal({
                 setCurrency(e.target.value);
                 if (picked) setCurrencySymbol(picked.symbol);
               }}
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
             >
               {CURRENCIES.map((c) => (
                 <option key={c.code} value={c.code}>
@@ -121,7 +121,7 @@ export function ProfileModal({
               placeholder="0"
               value={currentSalary}
               onChange={(e) => setCurrentSalary(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
             />
           </div>
           <div>
@@ -136,7 +136,7 @@ export function ProfileModal({
               placeholder="0"
               value={currentBankBalance}
               onChange={(e) => setCurrentBankBalance(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
             />
           </div>
         </div>
@@ -154,7 +154,7 @@ export function ProfileModal({
               placeholder="0"
               value={monthlySavingsTarget}
               onChange={(e) => setMonthlySavingsTarget(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
             />
           </div>
           <div>
@@ -170,17 +170,17 @@ export function ProfileModal({
               autoComplete="off"
               value={salaryDay}
               onChange={(e) => setSalaryDay(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
             />
           </div>
         </div>
 
-        <label className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-3 text-xs text-zinc-300">
+        <label className="flex items-start gap-2.5 rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-3 text-xs text-zinc-300">
           <input
             type="checkbox"
             checked={salaryIsFlexible}
             onChange={(e) => setSalaryIsFlexible(e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-[#d4af37]"
+            className="mt-0.5 h-4 w-4 accent-[#0E33F3]"
           />
           <div>
             <span className="font-medium text-zinc-100">
@@ -196,14 +196,14 @@ export function ProfileModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:bg-white/5"
+            className="rounded-xl border border-[#3E4C59]/65 px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:bg-white/5"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
+            className="rounded-xl bg-[#0E33F3] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#2F51FF] disabled:opacity-60"
           >
             {saving ? "Saving..." : "Save Snapshot"}
           </button>

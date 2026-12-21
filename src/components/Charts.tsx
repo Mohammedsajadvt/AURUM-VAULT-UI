@@ -13,7 +13,7 @@ export function TrendAreaChart({
   points,
   currencySymbol,
   height = 180,
-  strokeColor = "#d4af37",
+  strokeColor = "#57A4F2",
   emptyText = "Not enough data yet",
 }: {
   points: ChartPoint[];
@@ -26,7 +26,7 @@ export function TrendAreaChart({
 
   if (points.length === 0) {
     return (
-      <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-white/10 text-xs text-zinc-500">
+      <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-[#3E4C59]/65 text-xs text-zinc-500">
         {emptyText}
       </div>
     );
@@ -68,7 +68,7 @@ export function TrendAreaChart({
           {active.label}
           {active.sublabel ? ` · ${active.sublabel}` : ""}
         </span>
-        <span className="font-semibold text-[#d4af37] tabular-nums">
+        <span className="font-semibold text-[#57A4F2] tabular-nums">
           {formatMoney(active.value, currencySymbol)}
         </span>
       </div>
@@ -118,8 +118,8 @@ export function TrendAreaChart({
                   cx={c.x}
                   cy={c.y}
                   r={isHovered ? 5.5 : 3.5}
-                  fill={isHovered ? "#f5dfa0" : strokeColor}
-                  stroke="#09090b"
+                  fill={isHovered ? "#A0CCF8" : strokeColor}
+                  stroke="#0F1B26"
                   strokeWidth="1.5"
                 />
                 <circle
@@ -160,7 +160,7 @@ export function BarComparisonChart({
 
   if (bars.length === 0) {
     return (
-      <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-white/10 text-xs text-zinc-500">
+      <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-[#3E4C59]/65 text-xs text-zinc-500">
         {emptyText}
       </div>
     );
@@ -175,11 +175,11 @@ export function BarComparisonChart({
         <span className="text-zinc-400">
           {active ? `${active.label}${active.note ? ` · ${active.note}` : ""}` : "Hover a bar for details"}
         </span>
-        <span className="font-semibold text-[#d4af37] tabular-nums">
+        <span className="font-semibold text-[#57A4F2] tabular-nums">
           {active ? formatMoney(active.value, currencySymbol) : ""}
         </span>
       </div>
-      <div className="flex h-40 items-end gap-1.5 sm:gap-2 rounded-xl border border-white/5 bg-[#09090b]/70 px-3 pb-3 pt-5">
+      <div className="flex h-40 items-end gap-1.5 sm:gap-2 rounded-xl border border-[#3E4C59]/45 bg-[#1F2933]/75 px-3 pb-3 pt-5">
         {bars.map((bar, idx) => {
           const pct = Math.max(4, Math.round((bar.value / maxVal) * 100));
           const isActive = hoveredIdx === idx;
@@ -194,9 +194,9 @@ export function BarComparisonChart({
                 <div
                   className={`w-full max-w-[34px] rounded-t-md transition-all ${
                     isActive
-                      ? "bg-[#f5dfa0]"
+                      ? "bg-[#A0CCF8]"
                       : bar.value > 0
-                        ? "bg-gradient-to-t from-[#d4af37]/50 to-[#d4af37]"
+                        ? "bg-gradient-to-t from-[#0E33F3] to-[#57A4F2]"
                         : "bg-white/10"
                   }`}
                   style={{ height: `${bar.value > 0 ? pct : 3}%` }}
@@ -214,12 +214,12 @@ export function BarComparisonChart({
 }
 
 const SLICE_COLORS = [
-  "#d4af37",
-  "#f5dfa0",
-  "#a16207",
-  "#71717a",
-  "#38bdf8",
-  "#34d399",
+  "#0E33F3",
+  "#57A4F2",
+  "#A0CCF8",
+  "#37ABFF",
+  "#6C7CFF",
+  "#34D399",
 ];
 
 export function DonutBreakdownChart({
@@ -238,7 +238,7 @@ export function DonutBreakdownChart({
 
   if (total <= 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-white/10 text-xs text-zinc-500">
+      <div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-[#3E4C59]/65 text-xs text-zinc-500">
         Add entries to view distribution
       </div>
     );

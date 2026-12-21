@@ -37,7 +37,7 @@ function FormattedResponse({ text }: { text: string }) {
           <p key={i}>
             {parts.map((part, j) =>
               part.startsWith("**") && part.endsWith("**") ? (
-                <strong key={j} className="font-semibold text-[#f5dfa0]">
+                <strong key={j} className="font-semibold text-[#A0CCF8]">
                   {part.slice(2, -2)}
                 </strong>
               ) : (
@@ -109,9 +109,9 @@ export function AssistantSection({
   return (
     <div className="space-y-6">
       {/* Top Intelligence Pulse */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#d4af37]/30 bg-gradient-to-br from-[#161412] via-[#111114] to-[#0c0c0f] p-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#37ABFF]/30 bg-gradient-to-br from-[#1F2933] via-[#0F1B26] to-[#0F1B26] p-5 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#d4af37]/40 bg-[#d4af37]/15 text-[#d4af37]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#37ABFF]/40 bg-[#0E33F3]/15 text-[#57A4F2]">
             <Bot className="h-5 w-5" />
           </div>
           <div>
@@ -124,15 +124,15 @@ export function AssistantSection({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <span className="rounded-full border border-white/10 bg-[#09090b] px-3 py-1 text-[11px] text-zinc-300">
+          <span className="rounded-full border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-1 text-[11px] text-zinc-300">
             Emergency Runway:{" "}
-            <strong className="text-[#d4af37]">
+            <strong className="text-[#57A4F2]">
               {intelligence.savingsPlanner.liquidCoverageMonths} mo
             </strong>
           </span>
-          <span className="rounded-full border border-white/10 bg-[#09090b] px-3 py-1 text-[11px] text-zinc-300">
+          <span className="rounded-full border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-1 text-[11px] text-zinc-300">
             MoM Spend:{" "}
-            <strong className="text-[#d4af37]">
+            <strong className="text-[#57A4F2]">
               {intelligence.analytics.momChangePercent >= 0 ? "+" : ""}
               {intelligence.analytics.momChangePercent}%
             </strong>
@@ -148,16 +148,16 @@ export function AssistantSection({
             type="button"
             disabled={loading}
             onClick={() => void askQuestion(prompt)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#111114] px-3 py-2 text-xs text-zinc-300 transition hover:border-[#d4af37]/50 hover:text-[#f5dfa0] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#3E4C59]/65 bg-[#0F1B26] px-3 py-2 text-xs text-zinc-300 transition hover:border-[#37ABFF]/50 hover:text-[#A0CCF8] disabled:opacity-50"
           >
-            <Sparkles className="h-3 w-3 text-[#d4af37]" />
+            <Sparkles className="h-3 w-3 text-[#57A4F2]" />
             {prompt}
           </button>
         ))}
       </div>
 
       {/* Chat Thread */}
-      <div className="rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-5 space-y-4">
+      <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4 sm:p-5 space-y-4">
         <div className="max-h-[420px] space-y-4 overflow-y-auto pr-1">
           {messages.map((msg) => (
             <div
@@ -167,7 +167,7 @@ export function AssistantSection({
               }`}
             >
               {msg.role === "assistant" && (
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#d4af37]/35 bg-[#d4af37]/15 text-[#d4af37]">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#37ABFF]/35 bg-[#0E33F3]/15 text-[#57A4F2]">
                   <Bot className="h-4 w-4" />
                 </div>
               )}
@@ -175,8 +175,8 @@ export function AssistantSection({
               <div
                 className={`max-w-2xl rounded-2xl px-4 py-3 ${
                   msg.role === "user"
-                    ? "bg-[#d4af37] text-[#09090b] text-xs font-medium"
-                    : "border border-white/8 bg-[#09090b] text-zinc-200"
+                    ? "bg-[#0E33F3] text-white text-xs font-medium"
+                    : "border border-[#3E4C59]/55 bg-[#1F2933] text-zinc-200"
                 }`}
               >
                 {msg.role === "user" ? (
@@ -185,11 +185,11 @@ export function AssistantSection({
                   <>
                     <FormattedResponse text={msg.content} />
                     {msg.highlights && msg.highlights.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-1.5 border-t border-white/8 pt-2.5">
+                      <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#3E4C59]/55 pt-2.5">
                         {msg.highlights.map((h) => (
                           <span
                             key={h}
-                            className="rounded-md bg-[#d4af37]/10 px-2 py-0.5 text-[10px] font-medium text-[#d4af37]"
+                            className="rounded-md bg-[#0E33F3]/10 px-2 py-0.5 text-[10px] font-medium text-[#57A4F2]"
                           >
                             {h}
                           </span>
@@ -201,7 +201,7 @@ export function AssistantSection({
               </div>
 
               {msg.role === "user" && (
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-zinc-200">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#3E4C59] bg-white/5 text-zinc-200">
                   <User className="h-4 w-4" />
                 </div>
               )}
@@ -210,10 +210,10 @@ export function AssistantSection({
 
           {loading && (
             <div className="flex items-center gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#d4af37]/35 bg-[#d4af37]/15 text-[#d4af37]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#37ABFF]/35 bg-[#0E33F3]/15 text-[#57A4F2]">
                 <Bot className="h-4 w-4" />
               </div>
-              <div className="rounded-2xl border border-white/8 bg-[#09090b] px-4 py-3 text-xs text-zinc-400">
+              <div className="rounded-2xl border border-[#3E4C59]/55 bg-[#1F2933] px-4 py-3 text-xs text-zinc-400">
                 Analyzing your financial data...
               </div>
             </div>
@@ -225,19 +225,19 @@ export function AssistantSection({
             e.preventDefault();
             void askQuestion(input);
           }}
-          className="flex gap-2 border-t border-white/8 pt-4"
+          className="flex gap-2 border-t border-[#3E4C59]/55 pt-4"
         >
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask about spending, savings improvements, EMIs, or next month's forecast..."
-            className="flex-1 rounded-xl border border-white/10 bg-[#09090b] px-4 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+            className="flex-1 rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-4 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
           />
           <button
             type="submit"
             disabled={loading || !input.trim()}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#d4af37] px-4 py-2.5 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#0E33F3] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2F51FF] disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" />
             Ask

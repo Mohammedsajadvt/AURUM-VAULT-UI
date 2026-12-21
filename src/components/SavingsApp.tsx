@@ -394,8 +394,8 @@ export function SavingsApp() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#09090b] flex items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#d4af37] border-t-transparent" />
+      <div className="min-h-screen bg-[#242D35] flex items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#37ABFF] border-t-transparent" />
       </div>
     );
   }
@@ -405,12 +405,12 @@ export function SavingsApp() {
   }
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-100 pb-24 lg:pb-0 lg:pl-64">
+    <div className="min-h-screen bg-[#242D35] text-zinc-100 pb-24 lg:pb-0 lg:pl-64">
       {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col justify-between gap-4 overflow-y-auto border-r border-white/8 bg-[#0c0c0f] p-5 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col justify-between gap-4 overflow-y-auto border-r border-[#3E4C59]/55 bg-[#0F1B26] p-5 lg:flex">
         <div className="space-y-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#d4af37]/40 bg-gradient-to-br from-[#d4af37]/25 to-[#d4af37]/5 text-[#d4af37]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#37ABFF]/40 bg-gradient-to-br from-[#2F51FF]/25 to-[#0E33F3]/5 text-[#57A4F2]">
               <PiggyBank className="h-5 w-5" />
             </div>
             <div className="min-w-0">
@@ -438,7 +438,7 @@ export function SavingsApp() {
                     onClick={() => setActiveTab(item.id)}
                     className={`flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition ${
                       active
-                        ? "border border-[#d4af37]/30 bg-[#d4af37]/12 text-[#d4af37]"
+                        ? "border border-[#37ABFF]/30 bg-[#0E33F3]/12 text-[#57A4F2]"
                         : "border border-transparent text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
                     }`}
                   >
@@ -452,7 +452,7 @@ export function SavingsApp() {
             </div>
 
             <div className="space-y-1">
-              <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-[#d4af37]/80">
+              <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-[#57A4F2]/80">
                 Intelligence OS
               </p>
               {NAV_ITEMS.filter((i) => i.group === "INTEL").map((item) => {
@@ -465,7 +465,7 @@ export function SavingsApp() {
                     onClick={() => setActiveTab(item.id)}
                     className={`flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition ${
                       active
-                        ? "border border-[#d4af37]/30 bg-[#d4af37]/12 text-[#d4af37]"
+                        ? "border border-[#37ABFF]/30 bg-[#0E33F3]/12 text-[#57A4F2]"
                         : "border border-transparent text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
                     }`}
                   >
@@ -480,13 +480,13 @@ export function SavingsApp() {
           </nav>
 
           {data && (
-            <div className="rounded-2xl border border-white/8 bg-[#111114] p-4 space-y-2.5">
+            <div className="rounded-2xl border border-[#3E4C59]/55 bg-[#0F1B26] p-4 space-y-2.5">
               <div className="flex items-center justify-between text-[11px] text-zinc-400">
                 <span>Bank Balance</span>
                 <button
                   type="button"
                   onClick={() => setProfileModalOpen(true)}
-                  className="text-[#d4af37] hover:underline"
+                  className="text-[#57A4F2] hover:underline"
                 >
                   Edit
                 </button>
@@ -497,7 +497,7 @@ export function SavingsApp() {
                   data.profile.currencySymbol,
                 )}
               </p>
-              <div className="border-t border-white/8 pt-2 text-[11px] text-zinc-400 flex justify-between tabular-nums">
+              <div className="border-t border-[#3E4C59]/55 pt-2 text-[11px] text-zinc-400 flex justify-between tabular-nums">
                 <span>Salary</span>
                 <span className="text-zinc-200 font-medium">
                   {formatMoney(
@@ -515,7 +515,7 @@ export function SavingsApp() {
             type="button"
             onClick={() => setInvoiceModalOpen(true)}
             disabled={!data}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#d4af37]/30 bg-[#d4af37]/10 px-3 py-2 text-xs font-semibold text-[#d4af37] transition hover:bg-[#d4af37]/20 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#37ABFF]/30 bg-[#0E33F3]/10 px-3 py-2 text-xs font-semibold text-[#57A4F2] transition hover:bg-[#0E33F3]/20 disabled:opacity-50"
           >
             <FileDown className="h-3.5 w-3.5" />
             Download Full Invoice
@@ -525,22 +525,22 @@ export function SavingsApp() {
             onClick={() =>
               runAction("Starting new month...", () => api.startNewMonth())
             }
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#3E4C59]/65 bg-white/5 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset Monthly Dues
           </button>
 
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-white/8 bg-[#111114] px-3 py-2 text-[11px] text-zinc-400">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#3E4C59]/55 bg-[#0F1B26] px-3 py-2 text-[11px] text-zinc-400">
             <div className="flex min-w-0 items-center gap-2">
-              <User className="h-3.5 w-3.5 shrink-0 text-[#d4af37]" />
+              <User className="h-3.5 w-3.5 shrink-0 text-[#57A4F2]" />
               <span className="truncate">{authUser.email}</span>
             </div>
             <button
               type="button"
               onClick={handleSignOut}
               title="Sign Out"
-              className="shrink-0 rounded-md p-1 text-zinc-400 transition hover:bg-white/10 hover:text-[#d4af37]"
+              className="shrink-0 rounded-md p-1 text-zinc-400 transition hover:bg-white/10 hover:text-[#57A4F2]"
             >
               <LogOut className="h-3.5 w-3.5" />
             </button>
@@ -549,10 +549,10 @@ export function SavingsApp() {
       </aside>
 
       {/* Top Sticky Header (Mobile & Desktop) */}
-      <header className="sticky top-0 z-20 border-b border-white/8 bg-[#09090b]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-[#3E4C59]/55 bg-[#0F1B26]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5 lg:hidden">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/15 text-[#d4af37]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#37ABFF]/40 bg-[#0E33F3]/15 text-[#57A4F2]">
               <PiggyBank className="h-4 w-4" />
             </div>
             <span className="text-sm font-bold tracking-tight text-white">
@@ -561,7 +561,7 @@ export function SavingsApp() {
           </div>
 
           {/* Month Switcher */}
-          <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-[#111114] p-1">
+          <div className="flex items-center gap-1 rounded-xl border border-[#3E4C59]/65 bg-[#0F1B26] p-1">
             <button
               type="button"
               onClick={() => setActiveMonth((m) => shiftMonth(m, -1))}
@@ -585,7 +585,7 @@ export function SavingsApp() {
 
           <div className="flex items-center gap-2">
             {busyMessage && (
-              <span className="hidden text-xs text-[#d4af37] sm:inline">
+              <span className="hidden text-xs text-[#57A4F2] sm:inline">
                 {busyMessage}
               </span>
             )}
@@ -593,19 +593,19 @@ export function SavingsApp() {
               type="button"
               onClick={() => setInvoiceModalOpen(true)}
               disabled={!data}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#111114] px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-[#d4af37]/40 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#3E4C59]/65 bg-[#0F1B26] px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-[#37ABFF]/40 disabled:opacity-50"
               title="Download Full Invoice / Statement"
             >
-              <FileDown className="h-3.5 w-3.5 text-[#d4af37]" />
+              <FileDown className="h-3.5 w-3.5 text-[#57A4F2]" />
               <span className="hidden sm:inline">Invoice</span>
             </button>
             <button
               type="button"
               onClick={() => setProfileModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#111114] px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-[#d4af37]/40"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#3E4C59]/65 bg-[#0F1B26] px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-[#37ABFF]/40"
               title="Salary & Bank Settings"
             >
-              <Settings className="h-3.5 w-3.5 text-[#d4af37]" />
+              <Settings className="h-3.5 w-3.5 text-[#57A4F2]" />
               <span className="hidden sm:inline">Salary & Balance</span>
             </button>
             <button
@@ -626,7 +626,7 @@ export function SavingsApp() {
                 setActiveTab("expenses");
                 setExpenseModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] px-3 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E33F3] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#2F51FF]"
             >
               <Plus className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Quick Expense</span>
@@ -635,7 +635,7 @@ export function SavingsApp() {
               type="button"
               onClick={handleSignOut}
               title="Sign Out"
-              className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-[#111114] p-2 text-zinc-400 transition hover:border-[#d4af37]/40 hover:text-[#d4af37] lg:hidden"
+              className="inline-flex items-center justify-center rounded-xl border border-[#3E4C59]/65 bg-[#0F1B26] p-2 text-zinc-400 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2] lg:hidden"
             >
               <LogOut className="h-3.5 w-3.5" />
             </button>
@@ -646,9 +646,9 @@ export function SavingsApp() {
       {/* Main Content */}
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {error && (
-          <div className="mb-6 flex flex-col justify-between gap-3 rounded-2xl border border-[#d4af37]/40 bg-[#d4af37]/10 p-4 text-xs text-zinc-200 sm:flex-row sm:items-center">
+          <div className="mb-6 flex flex-col justify-between gap-3 rounded-2xl border border-[#37ABFF]/40 bg-[#0E33F3]/10 p-4 text-xs text-zinc-200 sm:flex-row sm:items-center">
             <div>
-              <p className="font-semibold text-[#d4af37]">
+              <p className="font-semibold text-[#57A4F2]">
                 Action / Connection Notice
               </p>
               <p className="mt-0.5 text-zinc-300">{error}</p>
@@ -656,7 +656,7 @@ export function SavingsApp() {
             <button
               type="button"
               onClick={() => void loadAll()}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#d4af37] px-3.5 py-2 font-semibold text-[#09090b]"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#0E33F3] px-3.5 py-2 font-semibold text-white"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Retry
@@ -669,7 +669,7 @@ export function SavingsApp() {
             {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
-                className="h-32 animate-pulse rounded-2xl border border-white/8 bg-[#111114]"
+                className="h-32 animate-pulse rounded-2xl border border-[#3E4C59]/55 bg-[#0F1B26]"
               />
             ))}
           </div>
@@ -952,7 +952,7 @@ export function SavingsApp() {
               activeTab,
             ) &&
               !intelligence && (
-                <div className="rounded-2xl border border-white/10 bg-[#111114] p-8 text-center space-y-3">
+                <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-8 text-center space-y-3">
                   <p className="text-sm font-semibold text-zinc-200">
                     Intelligence Engine Unavailable
                   </p>
@@ -962,7 +962,7 @@ export function SavingsApp() {
                   <button
                     type="button"
                     onClick={() => void loadAll()}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] px-4 py-2 text-xs font-semibold text-[#09090b]"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E33F3] px-4 py-2 text-xs font-semibold text-white"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     Retry Intelligence Sync
@@ -1032,7 +1032,7 @@ export function SavingsApp() {
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#0c0c0f]/95 backdrop-blur-lg lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[#3E4C59]/65 bg-[#0F1B26]/95 backdrop-blur-lg lg:hidden">
         <div className="flex overflow-x-auto no-scrollbar">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -1043,7 +1043,7 @@ export function SavingsApp() {
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 className={`flex min-w-[72px] flex-1 flex-col items-center justify-center gap-1 px-2 py-2.5 text-[10px] font-medium transition ${
-                  active ? "text-[#d4af37]" : "text-zinc-400"
+                  active ? "text-[#57A4F2]" : "text-zinc-400"
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />

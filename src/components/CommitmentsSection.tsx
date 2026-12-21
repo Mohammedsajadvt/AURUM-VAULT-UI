@@ -280,11 +280,11 @@ export function CommitmentsSection({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#111114] px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400">
           <span>
             Combined Monthly Fixed Commitments:{" "}
-            <strong className="text-sm text-[#d4af37] tabular-nums">
+            <strong className="text-sm text-[#57A4F2] tabular-nums">
               {formatMoney(totalEmi + totalBills, currencySymbol)}
             </strong>
           </span>
@@ -301,13 +301,13 @@ export function CommitmentsSection({
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-xl border border-white/10 bg-[#09090b] p-1 text-xs">
+          <div className="inline-flex rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] p-1 text-xs">
             <button
               type="button"
               onClick={() => setViewMode("LIST")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
                 viewMode === "LIST"
-                  ? "bg-[#d4af37] text-[#09090b]"
+                  ? "bg-[#0E33F3] text-white"
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
@@ -319,7 +319,7 @@ export function CommitmentsSection({
               onClick={() => setViewMode("CALENDAR")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
                 viewMode === "CALENDAR"
-                  ? "bg-[#d4af37] text-[#09090b]"
+                  ? "bg-[#0E33F3] text-white"
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
@@ -332,7 +332,7 @@ export function CommitmentsSection({
               type="checkbox"
               checked={adjustBalance}
               onChange={(e) => setAdjustBalance(e.target.checked)}
-              className="h-4 w-4 accent-[#d4af37]"
+              className="h-4 w-4 accent-[#0E33F3]"
             />
             Adjust Bank Balance when marking Paid
           </label>
@@ -340,7 +340,7 @@ export function CommitmentsSection({
       </div>
 
       {viewMode === "CALENDAR" && (
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 space-y-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-zinc-100">
@@ -356,7 +356,7 @@ export function CommitmentsSection({
                 Salary / Paid
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#d4af37]" />
+                <span className="h-2 w-2 rounded-full bg-[#0E33F3] " />
                 Due EMI / Bill
               </span>
             </div>
@@ -374,7 +374,7 @@ export function CommitmentsSection({
             {Array.from({ length: calendarMeta.firstWeekday }).map((_, i) => (
               <div
                 key={`empty-${i}`}
-                className="min-h-[84px] rounded-xl border border-white/5 bg-[#09090b]/40"
+                className="min-h-[84px] rounded-xl border border-white/5 bg-[#1F2933]/40"
               />
             ))}
             {Array.from({ length: calendarMeta.daysInMonth }).map((_, idx) => {
@@ -396,8 +396,8 @@ export function CommitmentsSection({
                   key={day}
                   className={`min-h-[84px] rounded-xl border p-1.5 text-[10px] space-y-1 ${
                     isSalaryDay || dayEmis.length > 0 || dayBills.length > 0
-                      ? "border-white/15 bg-[#09090b]"
-                      : "border-white/6 bg-[#09090b]/60"
+                      ? "border-[#3E4C59] bg-[#1F2933]"
+                      : "border-white/6 bg-[#1F2933]/60"
                   }`}
                 >
                   <div className="flex items-center justify-between text-zinc-400 font-semibold">
@@ -413,7 +413,7 @@ export function CommitmentsSection({
                       className={`truncate rounded px-1.5 py-0.5 font-medium tabular-nums ${
                         salaryCreditedThisMonth
                           ? "bg-emerald-500/15 text-emerald-300"
-                          : "bg-[#d4af37]/15 text-[#d4af37]"
+                          : "bg-[#0E33F3]/15 text-[#57A4F2]"
                       }`}
                       title={`Salary: ${formatMoney(currentSalary, currencySymbol)}`}
                     >
@@ -429,7 +429,7 @@ export function CommitmentsSection({
                       className={`block w-full truncate rounded px-1.5 py-0.5 text-left font-medium tabular-nums transition ${
                         e.paidCurrentMonth
                           ? "bg-emerald-500/15 text-emerald-300 line-through opacity-75"
-                          : "bg-[#d4af37]/15 text-[#d4af37] hover:bg-[#d4af37]/30"
+                          : "bg-[#0E33F3]/15 text-[#57A4F2] hover:bg-[#0E33F3]/30"
                       }`}
                     >
                       EMI {e.title}
@@ -457,7 +457,7 @@ export function CommitmentsSection({
           </div>
 
           {flexibleBills.length > 0 && (
-            <div className="rounded-xl border border-white/8 bg-[#09090b] p-3 text-xs">
+            <div className="rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-3 text-xs">
               <p className="mb-2 font-semibold text-zinc-300">
                 Flexible Bills (No Fixed Due Day)
               </p>
@@ -470,7 +470,7 @@ export function CommitmentsSection({
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] tabular-nums transition ${
                       b.paidCurrentMonth
                         ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
-                        : "border-white/10 bg-[#111114] text-zinc-200 hover:border-[#d4af37]/40"
+                        : "border-[#3E4C59]/65 bg-[#0F1B26] text-zinc-200 hover:border-[#37ABFF]/40"
                     }`}
                   >
                     <span>{b.title}</span>
@@ -488,10 +488,10 @@ export function CommitmentsSection({
       {viewMode === "LIST" && (
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Current EMIs */}
-        <section className="rounded-2xl border border-white/10 bg-[#111114] p-5">
+        <section className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#d4af37]/30 bg-[#d4af37]/10 text-[#d4af37]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#37ABFF]/30 bg-[#0E33F3]/10 text-[#57A4F2]">
                 <CreditCard className="h-4 w-4" />
               </div>
               <div>
@@ -506,7 +506,7 @@ export function CommitmentsSection({
             <button
               type="button"
               onClick={openAddEmiModal}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] px-3.5 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E33F3] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#2F51FF]"
             >
               <Plus className="h-3.5 w-3.5" />
               Add EMI
@@ -514,7 +514,7 @@ export function CommitmentsSection({
           </div>
 
           {emis.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-white/10 bg-[#09090b] p-6 text-center text-xs text-zinc-400">
+            <div className="rounded-xl border border-dashed border-[#3E4C59]/65 bg-[#1F2933] p-6 text-center text-xs text-zinc-400">
               No active EMIs recorded.
             </div>
           ) : (
@@ -534,7 +534,7 @@ export function CommitmentsSection({
                 return (
                   <div
                     key={emi._id}
-                    className="rounded-xl border border-white/8 bg-[#09090b] p-4"
+                    className="rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -543,7 +543,7 @@ export function CommitmentsSection({
                             {emi.title}
                           </h3>
                           {emi.paidCurrentMonth && (
-                            <span className="rounded-full border border-[#d4af37]/40 bg-[#d4af37]/15 px-2 py-0.5 text-[10px] font-semibold text-[#d4af37]">
+                            <span className="rounded-full border border-[#37ABFF]/40 bg-[#0E33F3]/15 px-2 py-0.5 text-[10px] font-semibold text-[#57A4F2]">
                               PAID
                             </span>
                           )}
@@ -570,7 +570,7 @@ export function CommitmentsSection({
 
                     <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-zinc-900">
                       <div
-                        className="h-full rounded-full bg-[#d4af37] transition-all"
+                        className="h-full rounded-full bg-[#0E33F3] transition-all"
                         style={{ width: `${progressPct}%` }}
                       />
                     </div>
@@ -593,7 +593,7 @@ export function CommitmentsSection({
                                 String(loanMeta.earlyRepaymentScenarios[1]?.extraMonthly ?? 2000),
                               );
                             }}
-                            className="inline-flex items-center gap-1 text-[#d4af37] hover:underline"
+                            className="inline-flex items-center gap-1 text-[#57A4F2] hover:underline"
                           >
                             <Calculator className="h-3 w-3" />
                             Foreclosure / Prepay
@@ -613,7 +613,7 @@ export function CommitmentsSection({
                     )}
 
                     {showHistory && (
-                      <div className="mt-2.5 rounded-lg border border-white/8 bg-[#111114] p-2.5 text-[11px]">
+                      <div className="mt-2.5 rounded-lg border border-[#3E4C59]/55 bg-[#0F1B26] p-2.5 text-[11px]">
                         {history.length === 0 ? (
                           <p className="text-zinc-500">
                             No recorded EMI payments yet — mark paid to log history.
@@ -655,7 +655,7 @@ export function CommitmentsSection({
                               vaultName,
                             )
                           }
-                          className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                          className="rounded-lg border border-[#3E4C59]/65 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                           title="Download EMI Invoice"
                         >
                           <FileDown className="h-3.5 w-3.5" />
@@ -665,8 +665,8 @@ export function CommitmentsSection({
                           onClick={() => onToggleEmi(emi._id, adjustBalance)}
                           className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                             emi.paidCurrentMonth
-                              ? "border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10"
-                              : "border border-[#d4af37]/40 bg-[#d4af37]/15 text-[#d4af37] hover:bg-[#d4af37] hover:text-[#09090b]"
+                              ? "border border-[#3E4C59]/65 bg-white/5 text-zinc-300 hover:bg-white/10"
+                              : "border border-[#37ABFF]/40 bg-[#0E33F3]/15 text-[#57A4F2] hover:bg-[#0E33F3] hover:text-white"
                           }`}
                         >
                           <Check className="h-3 w-3" />
@@ -675,7 +675,7 @@ export function CommitmentsSection({
                         <button
                           type="button"
                           onClick={() => openEditEmiModal(emi)}
-                          className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                          className="rounded-lg border border-[#3E4C59]/65 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                           title="Edit EMI"
                           aria-label="Edit EMI"
                         >
@@ -699,10 +699,10 @@ export function CommitmentsSection({
         </section>
 
         {/* Current Bills */}
-        <section className="rounded-2xl border border-white/10 bg-[#111114] p-5">
+        <section className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#d4af37]/30 bg-[#d4af37]/10 text-[#d4af37]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#37ABFF]/30 bg-[#0E33F3]/10 text-[#57A4F2]">
                 <Receipt className="h-4 w-4" />
               </div>
               <div>
@@ -718,7 +718,7 @@ export function CommitmentsSection({
               <button
                 type="button"
                 onClick={() => setManageBillCatsOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-[#d4af37]/50 hover:text-[#d4af37]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#3E4C59] bg-white/5 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-[#37ABFF]/50 hover:text-[#57A4F2]"
                 title="Manage Bill Categories"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -727,7 +727,7 @@ export function CommitmentsSection({
               <button
                 type="button"
                 onClick={openAddBillModal}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] px-3.5 py-2 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E33F3] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#2F51FF]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Bill
@@ -736,7 +736,7 @@ export function CommitmentsSection({
           </div>
 
           {bills.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-white/10 bg-[#09090b] p-6 text-center text-xs text-zinc-400">
+            <div className="rounded-xl border border-dashed border-[#3E4C59]/65 bg-[#1F2933] p-6 text-center text-xs text-zinc-400">
               No monthly bills added yet.
             </div>
           ) : (
@@ -744,7 +744,7 @@ export function CommitmentsSection({
               {bills.map((bill) => (
                 <div
                   key={bill._id}
-                  className="flex flex-col justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] p-4 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-4 sm:flex-row sm:items-center"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -755,7 +755,7 @@ export function CommitmentsSection({
                         {bill.category}
                       </span>
                       {bill.autopay && (
-                        <span className="rounded bg-[#d4af37]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#d4af37]">
+                        <span className="rounded bg-[#0E33F3]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#57A4F2]">
                           AUTOPAY
                         </span>
                       )}
@@ -781,7 +781,7 @@ export function CommitmentsSection({
                             vaultName,
                           )
                         }
-                        className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                        className="rounded-lg border border-[#3E4C59]/65 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                         title="Download Bill Receipt"
                       >
                         <FileDown className="h-3.5 w-3.5" />
@@ -791,8 +791,8 @@ export function CommitmentsSection({
                         onClick={() => onToggleBill(bill._id, adjustBalance)}
                         className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                           bill.paidCurrentMonth
-                            ? "border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10"
-                            : "border border-[#d4af37]/40 bg-[#d4af37]/15 text-[#d4af37] hover:bg-[#d4af37] hover:text-[#09090b]"
+                            ? "border border-[#3E4C59]/65 bg-white/5 text-zinc-300 hover:bg-white/10"
+                            : "border border-[#37ABFF]/40 bg-[#0E33F3]/15 text-[#57A4F2] hover:bg-[#0E33F3] hover:text-white"
                         }`}
                       >
                         <Check className="h-3 w-3" />
@@ -801,7 +801,7 @@ export function CommitmentsSection({
                       <button
                         type="button"
                         onClick={() => openEditBillModal(bill)}
-                        className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                        className="rounded-lg border border-[#3E4C59]/65 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                         title="Edit bill"
                         aria-label="Edit bill"
                       >
@@ -852,7 +852,7 @@ export function CommitmentsSection({
                 value={emiTitle}
                 onChange={(e) => setEmiTitle(e.target.value)}
                 placeholder="Bike EMI / Phone EMI"
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -865,7 +865,7 @@ export function CommitmentsSection({
                 value={lender}
                 onChange={(e) => setLender(e.target.value)}
                 placeholder="HDFC / Bajaj"
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
             </div>
           </div>
@@ -884,7 +884,7 @@ export function CommitmentsSection({
                 placeholder="5000"
                 value={emiAmount}
                 onChange={(e) => setEmiAmount(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -898,7 +898,7 @@ export function CommitmentsSection({
                 placeholder="12"
                 value={totalMonths}
                 onChange={(e) => setTotalMonths(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -912,7 +912,7 @@ export function CommitmentsSection({
                 placeholder="12"
                 value={remainingMonths}
                 onChange={(e) => setRemainingMonths(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             </div>
           </div>
@@ -930,7 +930,7 @@ export function CommitmentsSection({
                 placeholder="5"
                 value={emiDueDay}
                 onChange={(e) => setEmiDueDay(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -946,7 +946,7 @@ export function CommitmentsSection({
                 placeholder="10.5"
                 value={interestRateAnnual}
                 onChange={(e) => setInterestRateAnnual(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -961,7 +961,7 @@ export function CommitmentsSection({
                 placeholder="150000"
                 value={principalAmount}
                 onChange={(e) => setPrincipalAmount(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             </div>
           </div>
@@ -973,13 +973,13 @@ export function CommitmentsSection({
                 setEmiModalOpen(false);
                 setEditingEmi(null);
               }}
-              className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300"
+              className="rounded-xl border border-[#3E4C59]/65 px-4 py-2.5 text-sm font-medium text-zinc-300"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] hover:bg-[#e5c158]"
+              className="rounded-xl bg-[#0E33F3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2F51FF]"
             >
               {editingEmi ? "Update EMI" : "Save EMI"}
             </button>
@@ -1014,7 +1014,7 @@ export function CommitmentsSection({
                 value={billTitle}
                 onChange={(e) => setBillTitle(e.target.value)}
                 placeholder="Electricity / Wi-Fi / Rent"
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -1028,7 +1028,7 @@ export function CommitmentsSection({
                     setBillModalOpen(false);
                     setManageBillCatsOpen(true);
                   }}
-                  className="text-[11px] font-medium text-[#d4af37] hover:underline"
+                  className="text-[11px] font-medium text-[#57A4F2] hover:underline"
                 >
                   + Manage
                 </button>
@@ -1036,7 +1036,7 @@ export function CommitmentsSection({
               <select
                 value={activeBillCategory}
                 onChange={(e) => setBillCategory(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               >
                 {billCategories.map((cat) => (
                   <option key={cat._id} value={cat.name}>
@@ -1061,7 +1061,7 @@ export function CommitmentsSection({
                 placeholder="1000"
                 value={billAmount}
                 onChange={(e) => setBillAmount(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -1076,17 +1076,17 @@ export function CommitmentsSection({
                 placeholder="Flexible"
                 value={billDueDay}
                 onChange={(e) => setBillDueDay(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
             </div>
           </div>
 
-          <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-300">
+          <label className="flex items-center gap-2.5 rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-xs text-zinc-300">
             <input
               type="checkbox"
               checked={autopay}
               onChange={(e) => setAutopay(e.target.checked)}
-              className="h-4 w-4 accent-[#d4af37]"
+              className="h-4 w-4 accent-[#0E33F3]"
             />
             Autopay enabled
           </label>
@@ -1098,13 +1098,13 @@ export function CommitmentsSection({
                 setBillModalOpen(false);
                 setEditingBill(null);
               }}
-              className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300"
+              className="rounded-xl border border-[#3E4C59]/65 px-4 py-2.5 text-sm font-medium text-zinc-300"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] hover:bg-[#e5c158]"
+              className="rounded-xl bg-[#0E33F3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2F51FF]"
             >
               {editingBill ? "Update Bill" : "Save Bill"}
             </button>
@@ -1151,13 +1151,13 @@ export function CommitmentsSection({
           return (
             <div className="space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-white/8 bg-[#09090b] p-3">
+                <div className="rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-3">
                   <p className="text-zinc-400">Foreclosure Principal</p>
-                  <p className="mt-1 text-base font-bold text-[#d4af37] tabular-nums">
+                  <p className="mt-1 text-base font-bold text-[#57A4F2] tabular-nums">
                     {formatMoney(simulatorLoan.estimatedPrincipalLeft, currencySymbol)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-white/8 bg-[#09090b] p-3">
+                <div className="rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] p-3">
                   <p className="text-zinc-400">Est. Remaining Interest</p>
                   <p className="mt-1 text-base font-bold text-white tabular-nums">
                     {formatMoney(simulatorLoan.estimatedInterestLeft, currencySymbol)}
@@ -1175,9 +1175,9 @@ export function CommitmentsSection({
                   step="100"
                   value={extraMonthly}
                   onChange={(e) => setExtraMonthly(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                  className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
                 />
-                <div className="mt-2 rounded-xl border border-[#d4af37]/30 bg-[#d4af37]/10 p-3 text-[#f5dfa0] tabular-nums">
+                <div className="mt-2 rounded-xl border border-[#37ABFF]/30 bg-[#0E33F3]/10 p-3 text-[#A0CCF8] tabular-nums">
                   Paying{" "}
                   <strong>
                     {formatMoney(
@@ -1198,7 +1198,7 @@ export function CommitmentsSection({
                 {simulatorLoan.earlyRepaymentScenarios.map((sc) => (
                   <div
                     key={sc.label}
-                    className="flex items-center justify-between rounded-xl border border-white/8 bg-[#09090b] px-3 py-2 tabular-nums"
+                    className="flex items-center justify-between rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] px-3 py-2 tabular-nums"
                   >
                     <span className="text-zinc-200">{sc.label}</span>
                     <span className="text-zinc-400">

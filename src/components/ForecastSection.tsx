@@ -39,7 +39,7 @@ export function ForecastSection({
               className={`flex items-start gap-3 rounded-2xl border p-4 text-xs ${
                 warn.severity === "CRITICAL"
                   ? "border-rose-500/40 bg-rose-500/10 text-rose-100"
-                  : "border-[#d4af37]/40 bg-[#d4af37]/10 text-[#f5dfa0]"
+                  : "border-[#37ABFF]/40 bg-[#0E33F3]/10 text-[#A0CCF8]"
               }`}
             >
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -61,10 +61,10 @@ export function ForecastSection({
 
       {/* Forecast KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>End-of-Month Balance</span>
-            <Wallet className="h-4 w-4 text-[#d4af37]" />
+            <Wallet className="h-4 w-4 text-[#57A4F2]" />
           </div>
           <p className="mt-2 text-2xl font-bold text-white tabular-nums">
             {formatMoney(forecasting.endOfCurrentMonthBalance, currencySymbol)}
@@ -76,8 +76,8 @@ export function ForecastSection({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#d4af37]/30 bg-[#111114] p-4">
-          <div className="flex items-center justify-between text-xs text-[#d4af37]">
+        <div className="rounded-2xl border border-[#37ABFF]/30 bg-[#0F1B26] p-4">
+          <div className="flex items-center justify-between text-xs text-[#57A4F2]">
             <span>Next Month Balance</span>
             <Compass className="h-4 w-4" />
           </div>
@@ -89,10 +89,10 @@ export function ForecastSection({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Expected Monthly Savings</span>
-            <TrendingUp className="h-4 w-4 text-[#d4af37]" />
+            <TrendingUp className="h-4 w-4 text-[#57A4F2]" />
           </div>
           <p className="mt-2 text-2xl font-bold text-white tabular-nums">
             {formatMoney(forecasting.expectedMonthlySavings, currencySymbol)}
@@ -102,10 +102,10 @@ export function ForecastSection({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>{horizon}-Month Projected Balance</span>
-            <CalendarClock className="h-4 w-4 text-[#d4af37]" />
+            <CalendarClock className="h-4 w-4 text-[#57A4F2]" />
           </div>
           <p className="mt-2 text-2xl font-bold text-white tabular-nums">
             {formatMoney(horizonTarget?.projectedBalance ?? 0, currencySymbol)}
@@ -118,7 +118,7 @@ export function ForecastSection({
 
       {/* 3 / 6 / 12-Month Projections Chart + Upcoming Deductions */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 lg:col-span-7 space-y-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 lg:col-span-7 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-white">
@@ -128,7 +128,7 @@ export function ForecastSection({
                 Automatically reflects EMIs completing during the forecast window
               </p>
             </div>
-            <div className="flex rounded-xl border border-white/10 bg-[#09090b] p-1">
+            <div className="flex rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] p-1">
               {([3, 6, 12] as const).map((h) => (
                 <button
                   key={h}
@@ -136,7 +136,7 @@ export function ForecastSection({
                   onClick={() => setHorizon(h)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     horizon === h
-                      ? "bg-[#d4af37] text-[#09090b]"
+                      ? "bg-[#0E33F3] text-white"
                       : "text-zinc-400 hover:text-zinc-100"
                   }`}
                 >
@@ -155,9 +155,9 @@ export function ForecastSection({
             currencySymbol={currencySymbol}
           />
 
-          <div className="max-h-56 overflow-y-auto rounded-xl border border-white/8 bg-[#09090b]">
+          <div className="max-h-56 overflow-y-auto rounded-xl border border-[#3E4C59]/55 bg-[#1F2933]">
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 bg-[#111114] text-[10px] uppercase text-zinc-400">
+              <thead className="sticky top-0 bg-[#0F1B26] text-[10px] uppercase text-zinc-400">
                 <tr>
                   <th className="px-3 py-2">Month</th>
                   <th className="px-3 py-2 text-right">EMI Outflow</th>
@@ -171,7 +171,7 @@ export function ForecastSection({
                     <td className="px-3 py-2 text-zinc-200">
                       {p.month}
                       {p.notes && (
-                        <span className="ml-2 rounded-full bg-[#d4af37]/15 px-2 py-0.5 text-[10px] text-[#d4af37]">
+                        <span className="ml-2 rounded-full bg-[#0E33F3]/15 px-2 py-0.5 text-[10px] text-[#57A4F2]">
                           {p.notes}
                         </span>
                       )}
@@ -182,7 +182,7 @@ export function ForecastSection({
                     <td className="px-3 py-2 text-right text-zinc-300">
                       {formatMoney(p.projectedSavings, currencySymbol)}
                     </td>
-                    <td className="px-3 py-2 text-right font-semibold text-[#d4af37]">
+                    <td className="px-3 py-2 text-right font-semibold text-[#57A4F2]">
                       {formatMoney(p.projectedBalance, currencySymbol)}
                     </td>
                   </tr>
@@ -192,7 +192,7 @@ export function ForecastSection({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 lg:col-span-5">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 lg:col-span-5">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-white">
@@ -205,7 +205,7 @@ export function ForecastSection({
                   : "EMIs fixed-date; Bills & Home flexible"}
               </p>
             </div>
-            <span className="text-xs font-semibold text-[#d4af37] tabular-nums">
+            <span className="text-xs font-semibold text-[#57A4F2] tabular-nums">
               {formatMoney(forecasting.totalUpcomingDeductions, currencySymbol)}
             </span>
           </div>
@@ -219,11 +219,11 @@ export function ForecastSection({
               {forecasting.upcomingDeductions.map((item) => (
                 <div
                   key={`${item.type}-${item.id}`}
-                  className="flex items-center justify-between rounded-xl border border-white/8 bg-[#09090b] px-3.5 py-3 text-xs"
+                  className="flex items-center justify-between rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] px-3.5 py-3 text-xs"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-[#d4af37]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#d4af37]">
+                      <span className="rounded bg-[#0E33F3]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#57A4F2]">
                         {item.type}
                       </span>
                       <span className="font-medium text-zinc-100">

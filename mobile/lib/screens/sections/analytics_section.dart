@@ -79,13 +79,12 @@ class _AnalyticsSectionState extends State<AnalyticsSection> {
                     child: ChoiceChip(
                       label: Text(tab[0].toUpperCase() + tab.substring(1)),
                       selected: active,
-                      selectedColor: AurumColors.gold,
+                      selectedColor: AurumColors.brandBlue,
                       labelStyle: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: active
-                            ? AurumColors.obsidian
-                            : AurumColors.textPrimary,
+                            ? Colors.white : AurumColors.textPrimary,
                       ),
                       onSelected: (_) => setState(() => _period = tab),
                     ),

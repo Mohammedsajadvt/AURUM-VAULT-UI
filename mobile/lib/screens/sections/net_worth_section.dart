@@ -118,8 +118,8 @@ class NetWorthSection extends StatelessWidget {
                       if (ctx.mounted) setModalState(() => saving = false);
                     },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AurumColors.gold,
-                foregroundColor: AurumColors.obsidian,
+                backgroundColor: AurumColors.brandBlue,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
               child: Text(
@@ -211,8 +211,8 @@ class NetWorthSection extends StatelessWidget {
                     style:
                         TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AurumColors.gold,
-                  foregroundColor: AurumColors.obsidian,
+                  backgroundColor: AurumColors.brandBlue,
+                  foregroundColor: Colors.white,
                 ),
               ),
             ],

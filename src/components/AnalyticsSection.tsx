@@ -34,10 +34,10 @@ export function AnalyticsSection({
     <div className="space-y-6">
       {/* KPI Header */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>This Month Expenses</span>
-            <BarChart3 className="h-4 w-4 text-[#d4af37]" />
+            <BarChart3 className="h-4 w-4 text-[#57A4F2]" />
           </div>
           <p className="mt-2 text-2xl font-bold text-white tabular-nums">
             {formatMoney(analytics.totalThisMonth, currencySymbol)}
@@ -47,7 +47,7 @@ export function AnalyticsSection({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>vs Previous Month</span>
             {momUp ? (
@@ -69,10 +69,10 @@ export function AnalyticsSection({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Average Daily Spend</span>
-            <Flame className="h-4 w-4 text-[#d4af37]" />
+            <Flame className="h-4 w-4 text-[#57A4F2]" />
           </div>
           <p className="mt-2 text-2xl font-bold text-white tabular-nums">
             {formatMoney(analytics.avgDailySpend, currencySymbol)}
@@ -82,10 +82,10 @@ export function AnalyticsSection({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-4">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Spending Anomalies</span>
-            <AlertTriangle className="h-4 w-4 text-[#d4af37]" />
+            <AlertTriangle className="h-4 w-4 text-[#57A4F2]" />
           </div>
           <p className="mt-2 text-2xl font-bold text-white tabular-nums">
             {analytics.anomalies.length}
@@ -100,7 +100,7 @@ export function AnalyticsSection({
 
       {/* Daily / Weekly / Monthly Report Switcher */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 lg:col-span-7">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 lg:col-span-7">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-white">
@@ -110,7 +110,7 @@ export function AnalyticsSection({
                 Switch between daily, weekly, and 6-month trend views
               </p>
             </div>
-            <div className="flex rounded-xl border border-white/10 bg-[#09090b] p-1">
+            <div className="flex rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] p-1">
               {(["daily", "weekly", "monthly"] as const).map((tab) => (
                 <button
                   key={tab}
@@ -118,7 +118,7 @@ export function AnalyticsSection({
                   onClick={() => setPeriod(tab)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition ${
                     period === tab
-                      ? "bg-[#d4af37] text-[#09090b]"
+                      ? "bg-[#0E33F3] text-white"
                       : "text-zinc-400 hover:text-zinc-100"
                   }`}
                 >
@@ -164,7 +164,7 @@ export function AnalyticsSection({
         </div>
 
         {/* Category-wise Spending Chart + Top Categories */}
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 lg:col-span-5 space-y-5">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 lg:col-span-5 space-y-5">
           <div>
             <h3 className="text-sm font-semibold text-white">
               Category Distribution
@@ -185,8 +185,8 @@ export function AnalyticsSection({
           />
 
           {analytics.topCategories.length > 0 && (
-            <div className="border-t border-white/8 pt-4 space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#d4af37]">
+            <div className="border-t border-[#3E4C59]/55 pt-4 space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#57A4F2]">
                 Highest Spending Categories
               </p>
               {analytics.topCategories.map((cat, idx) => (
@@ -210,7 +210,7 @@ export function AnalyticsSection({
 
       {/* Category MoM Comparison + Anomalies */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 lg:col-span-7">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 lg:col-span-7">
           <div className="mb-4">
             <h3 className="text-sm font-semibold text-white">
               Month-over-Month Category Comparison
@@ -228,7 +228,7 @@ export function AnalyticsSection({
               {analytics.categoryComparison.map((cat) => (
                 <div
                   key={cat.category}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] px-4 py-3 text-xs"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] px-4 py-3 text-xs"
                 >
                   <div className="min-w-0">
                     <p className="font-semibold text-zinc-100">{cat.category}</p>
@@ -259,9 +259,9 @@ export function AnalyticsSection({
           )}
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 lg:col-span-5">
+        <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5 lg:col-span-5">
           <div className="mb-4 flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-[#d4af37]" />
+            <AlertTriangle className="h-4 w-4 text-[#57A4F2]" />
             <div>
               <h3 className="text-sm font-semibold text-white">
                 Expense Anomaly Detection
@@ -284,14 +284,14 @@ export function AnalyticsSection({
                   className={`rounded-xl border p-3.5 text-xs ${
                     anom.severity === "HIGH"
                       ? "border-rose-500/35 bg-rose-500/10"
-                      : "border-[#d4af37]/35 bg-[#d4af37]/10"
+                      : "border-[#37ABFF]/35 bg-[#0E33F3]/10"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-white">
                       {anom.title}
                     </span>
-                    <span className="font-bold text-[#f5dfa0] tabular-nums">
+                    <span className="font-bold text-[#A0CCF8] tabular-nums">
                       {formatMoney(anom.amount, currencySymbol)}
                     </span>
                   </div>

@@ -174,13 +174,13 @@ export function AuthView({ onSuccess }: AuthViewProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-100 flex items-center justify-center px-4 py-10">
-      <div className="grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-3xl border border-white/10 bg-[#111114] shadow-2xl shadow-black/80 lg:grid-cols-12">
+    <div className="min-h-screen bg-[#242D35] text-zinc-100 flex items-center justify-center px-4 py-10">
+      <div className="grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-3xl border border-[#3E4C59]/65 bg-[#0F1B26] shadow-2xl shadow-black/80 lg:grid-cols-12">
         {/* Brand & Value Panel */}
-        <div className="flex flex-col justify-between border-b border-white/8 bg-gradient-to-br from-[#18181c] via-[#111114] to-[#09090b] p-7 sm:p-9 lg:col-span-5 lg:border-b-0 lg:border-r">
+        <div className="flex flex-col justify-between border-b border-[#3E4C59]/55 bg-gradient-to-br from-[#1F2933] via-[#0F1B26] to-[#0F1B26] p-7 sm:p-9 lg:col-span-5 lg:border-b-0 lg:border-r">
           <div className="space-y-6">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#d4af37]/40 bg-gradient-to-br from-[#d4af37]/25 to-[#d4af37]/5 text-[#d4af37]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#37ABFF]/40 bg-gradient-to-br from-[#2F51FF]/25 to-[#0E33F3]/5 text-[#57A4F2]">
                 <PiggyBank className="h-5 w-5" />
               </div>
               <div>
@@ -206,14 +206,14 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                   key={text}
                   className="flex items-start gap-2.5 text-xs text-zinc-300"
                 >
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d4af37]" />
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#57A4F2]" />
                   <span>{text}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="mt-8 flex items-center gap-2 rounded-xl border border-[#d4af37]/25 bg-[#d4af37]/10 px-3.5 py-2.5 text-[11px] text-[#d4af37]">
+          <div className="mt-8 flex items-center gap-2 rounded-xl border border-[#37ABFF]/25 bg-[#0E33F3]/10 px-3.5 py-2.5 text-[11px] text-[#57A4F2]">
             <ShieldCheck className="h-4 w-4 shrink-0" />
             <span>Private & encrypted personal finance workspace</span>
           </div>
@@ -221,13 +221,13 @@ export function AuthView({ onSuccess }: AuthViewProps) {
 
         {/* Auth Form Panel */}
         <div className="p-7 sm:p-9 lg:col-span-7">
-          <div className="mb-6 flex rounded-xl border border-white/10 bg-[#09090b] p-1">
+          <div className="mb-6 flex rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] p-1">
             <button
               type="button"
               onClick={() => switchMode("signin")}
               className={`flex-1 rounded-lg py-2.5 text-xs font-semibold transition ${
                 mode === "signin" || mode === "forgot"
-                  ? "bg-[#d4af37] text-[#09090b]"
+                  ? "bg-[#0E33F3] text-white"
                   : "text-zinc-400 hover:text-zinc-100"
               }`}
             >
@@ -238,7 +238,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
               onClick={() => switchMode("signup")}
               className={`flex-1 rounded-lg py-2.5 text-xs font-semibold transition ${
                 mode === "signup"
-                  ? "bg-[#d4af37] text-[#09090b]"
+                  ? "bg-[#0E33F3] text-white"
                   : "text-zinc-400 hover:text-zinc-100"
               }`}
             >
@@ -268,7 +268,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
           </div>
 
           {error && (
-            <div className="mb-4 rounded-xl border border-[#d4af37]/40 bg-[#d4af37]/10 px-3.5 py-2.5 text-xs text-[#f5dfa0]">
+            <div className="mb-4 rounded-xl border border-[#37ABFF]/40 bg-[#0E33F3]/10 px-3.5 py-2.5 text-xs text-[#A0CCF8]">
               {error}
             </div>
           )}
@@ -309,7 +309,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Enter your name"
-                    className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-3.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                    className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] py-2.5 pl-10 pr-3.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
                   />
                 </div>
               </div>
@@ -331,7 +331,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                       setError(null);
                       setNotice(null);
                     }}
-                    className="text-xs font-medium text-[#d4af37] hover:underline"
+                    className="text-xs font-medium text-[#57A4F2] hover:underline"
                   >
                     Change email
                   </button>
@@ -354,7 +354,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-3.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37] read-only:opacity-75"
+                  className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] py-2.5 pl-10 pr-3.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF] read-only:opacity-75"
                 />
               </div>
             </div>
@@ -373,7 +373,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                       type="button"
                       disabled={resendingCode}
                       onClick={() => void handleResendCode()}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#d4af37] hover:underline disabled:opacity-50"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#57A4F2] hover:underline disabled:opacity-50"
                     >
                       <RefreshCw
                         className={`h-3 w-3 ${resendingCode ? "animate-spin" : ""}`}
@@ -433,7 +433,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                           e.preventDefault();
                           fillOtpFrom(index, pasted);
                         }}
-                        className="h-11 w-full rounded-xl border border-white/10 bg-[#09090b] text-center font-mono text-base font-semibold text-zinc-100 outline-none transition focus:border-[#d4af37]"
+                        className="h-11 w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] text-center font-mono text-base font-semibold text-zinc-100 outline-none transition focus:border-[#37ABFF]"
                       />
                     ))}
                   </div>
@@ -458,7 +458,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-10 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                      className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] py-2.5 pl-10 pr-10 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
                     />
                     <button
                       type="button"
@@ -494,7 +494,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-3.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                      className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] py-2.5 pl-10 pr-3.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
                     />
                   </div>
                 </div>
@@ -516,7 +516,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                     <button
                       type="button"
                       onClick={() => switchMode("forgot")}
-                      className="text-xs font-medium text-[#d4af37] hover:underline"
+                      className="text-xs font-medium text-[#57A4F2] hover:underline"
                     >
                       Forgot password?
                     </button>
@@ -542,7 +542,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-xl border border-white/10 bg-[#09090b] py-2.5 pl-10 pr-10 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                    className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] py-2.5 pl-10 pr-10 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
                   />
                   <button
                     type="button"
@@ -563,7 +563,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 w-full rounded-xl bg-[#d4af37] py-3 text-sm font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
+              className="mt-2 w-full rounded-xl bg-[#0E33F3] py-3 text-sm font-semibold text-white transition hover:bg-[#2F51FF] disabled:opacity-60"
             >
               {loading
                 ? mode === "signup"
@@ -590,7 +590,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
                   setNotice(null);
                   setForgotStep("verify");
                 }}
-                className="w-full rounded-xl border border-white/10 py-2.5 text-xs font-medium text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 py-2.5 text-xs font-medium text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
               >
                 Already have a code? Enter it
               </button>
@@ -600,7 +600,7 @@ export function AuthView({ onSuccess }: AuthViewProps) {
               <button
                 type="button"
                 onClick={() => switchMode("signin")}
-                className="w-full rounded-xl border border-white/10 py-2.5 text-xs font-medium text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 py-2.5 text-xs font-medium text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
               >
                 Back to Sign In
               </button>

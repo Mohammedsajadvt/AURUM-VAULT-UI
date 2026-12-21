@@ -367,7 +367,7 @@ export function EarningsSection({
   return (
     <div className="space-y-5">
       {/* Header + Quick Presets */}
-      <div className="rounded-2xl border border-white/10 bg-[#111114] p-5">
+      <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-5">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-lg font-semibold text-zinc-100">
@@ -387,7 +387,7 @@ export function EarningsSection({
             <button
               type="button"
               onClick={openAddModal}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d4af37] px-4 py-2.5 text-xs font-semibold text-[#09090b] transition hover:bg-[#e5c158]"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0E33F3] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2F51FF]"
             >
               <Plus className="h-4 w-4" />
               Add Earning
@@ -420,7 +420,7 @@ export function EarningsSection({
                       ? `Used ${p.count} ${p.count === 1 ? "time" : "times"}`
                       : undefined
                   }
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#09090b] px-3 py-1.5 text-xs text-zinc-200 transition hover:border-emerald-400/50 hover:text-emerald-300"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#3E4C59]/65 bg-[#1F2933] px-3 py-1.5 text-xs text-zinc-200 transition hover:border-emerald-400/50 hover:text-emerald-300"
                 >
                   <Icon className="h-3.5 w-3.5 text-emerald-400" />
                   <span>{p.title}</span>
@@ -438,7 +438,7 @@ export function EarningsSection({
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] px-4 py-2.5 text-xs tabular-nums">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] px-4 py-2.5 text-xs tabular-nums">
           <span className="text-zinc-300">
             Total Earned This Month:{" "}
             <strong className="text-emerald-300">
@@ -459,8 +459,8 @@ export function EarningsSection({
             onClick={() => setFilterCat("ALL")}
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
               filterCat === "ALL"
-                ? "bg-[#d4af37] text-[#09090b]"
-                : "border border-white/10 bg-[#111114] text-zinc-300 hover:border-[#d4af37]/40"
+                ? "bg-[#0E33F3] text-white"
+                : "border border-[#3E4C59]/65 bg-[#0F1B26] text-zinc-300 hover:border-[#37ABFF]/40"
             }`}
           >
             All
@@ -472,8 +472,8 @@ export function EarningsSection({
               onClick={() => setFilterCat(cat.name)}
               className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                 filterCat === cat.name
-                  ? "bg-[#d4af37] text-[#09090b]"
-                  : "border border-white/10 bg-[#111114] text-zinc-300 hover:border-[#d4af37]/40"
+                  ? "bg-[#0E33F3] text-white"
+                  : "border border-[#3E4C59]/65 bg-[#0F1B26] text-zinc-300 hover:border-[#37ABFF]/40"
               }`}
             >
               {cat.name}
@@ -489,13 +489,13 @@ export function EarningsSection({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search earnings..."
-            className="w-full rounded-xl border border-white/10 bg-[#111114] py-2 pl-9 pr-3 text-xs text-zinc-100 outline-none focus:border-[#d4af37]"
+            className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#0F1B26] py-2 pl-9 pr-3 text-xs text-zinc-100 outline-none focus:border-[#37ABFF]"
           />
         </div>
       </div>
 
       {/* Earnings List */}
-      <div className="rounded-2xl border border-white/10 bg-[#111114] p-4 sm:p-5">
+      <div className="rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between text-xs text-zinc-400">
           <span>
             Showing <strong className="text-zinc-200">{filtered.length}</strong>{" "}
@@ -510,7 +510,7 @@ export function EarningsSection({
         </div>
 
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-[#09090b] p-8 text-center text-xs text-zinc-400">
+          <div className="rounded-xl border border-dashed border-[#3E4C59]/65 bg-[#1F2933] p-8 text-center text-xs text-zinc-400">
             No earnings logged yet for this filter. Use 1-Tap Cashback or Add Earning above.
           </div>
         ) : (
@@ -520,7 +520,7 @@ export function EarningsSection({
               return (
                 <div
                   key={item._id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#09090b] px-4 py-3 transition hover:border-white/15"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] px-4 py-3 transition hover:border-[#3E4C59]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
@@ -548,7 +548,7 @@ export function EarningsSection({
                       onClick={() => openEditModal(item)}
                       aria-label="Edit earning"
                       title="Edit earning"
-                      className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#d4af37]/40 hover:text-[#d4af37]"
+                      className="rounded-lg border border-[#3E4C59]/65 bg-white/5 p-1.5 text-zinc-300 transition hover:border-[#37ABFF]/40 hover:text-[#57A4F2]"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -600,7 +600,7 @@ export function EarningsSection({
                     className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition ${
                       active
                         ? "border-emerald-400 bg-emerald-500/15 text-emerald-300"
-                        : "border-white/10 bg-[#09090b] text-zinc-300 hover:border-white/20"
+                        : "border-[#3E4C59]/65 bg-[#1F2933] text-zinc-300 hover:border-[#57A4F2]/45"
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -623,7 +623,7 @@ export function EarningsSection({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="GPay Scratch Card / Office Incentive"
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
               {!editingEarning && topUsedTitles.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -639,7 +639,7 @@ export function EarningsSection({
                       className={`rounded-full border px-2.5 py-0.5 text-[11px] transition ${
                         title.trim().toLowerCase() === item.title.toLowerCase()
                           ? "border-emerald-400/60 bg-emerald-500/15 text-emerald-300"
-                          : "border-white/10 bg-[#09090b] text-zinc-400 hover:border-emerald-400/40 hover:text-zinc-200"
+                          : "border-[#3E4C59]/65 bg-[#1F2933] text-zinc-400 hover:border-emerald-400/40 hover:text-zinc-200"
                       }`}
                     >
                       {item.title}
@@ -661,7 +661,7 @@ export function EarningsSection({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="50"
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 tabular-nums outline-none focus:border-[#37ABFF]"
               />
               {!editingEarning && suggestedAmounts.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -673,7 +673,7 @@ export function EarningsSection({
                       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] tabular-nums transition ${
                         Number(amount) === chip.amount
                           ? "border-emerald-400/60 bg-emerald-500/15 text-emerald-300"
-                          : "border-white/10 bg-[#09090b] text-zinc-300 hover:border-emerald-400/40 hover:text-emerald-300"
+                          : "border-[#3E4C59]/65 bg-[#1F2933] text-zinc-300 hover:border-emerald-400/40 hover:text-emerald-300"
                       }`}
                     >
                       <span>+{formatMoney(chip.amount, currencySymbol)}</span>
@@ -699,7 +699,7 @@ export function EarningsSection({
                 required
                 value={effectiveDate}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               />
             </div>
             <div>
@@ -711,7 +711,7 @@ export function EarningsSection({
                 onChange={(e) =>
                   setPaymentMethod(e.target.value as PaymentMethod)
                 }
-                className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
               >
                 <option value="UPI">UPI</option>
                 <option value="BANK">Bank Transfer</option>
@@ -731,7 +731,7 @@ export function EarningsSection({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="App name, offer, or incentive details..."
-              className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+              className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
             />
           </div>
 
@@ -744,12 +744,12 @@ export function EarningsSection({
             )
           ) : (
             <>
-              <label className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-xs text-zinc-300">
+              <label className="flex items-center gap-2.5 rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-xs text-zinc-300">
                 <input
                   type="checkbox"
                   checked={creditToBalance}
                   onChange={(e) => setCreditToBalance(e.target.checked)}
-                  className="h-4 w-4 accent-[#d4af37]"
+                  className="h-4 w-4 accent-[#0E33F3]"
                 />
                 Add this amount to Current Bank Balance automatically
               </label>
@@ -761,7 +761,7 @@ export function EarningsSection({
                   <select
                     value={routeGoalId}
                     onChange={(e) => setRouteGoalId(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#d4af37]"
+                    className="w-full rounded-xl border border-[#3E4C59]/65 bg-[#1F2933] px-3.5 py-2.5 text-sm text-zinc-100 outline-none focus:border-[#37ABFF]"
                   >
                     <option value="">None — Keep in Bank Balance</option>
                     {activeGoals.map((g) => (
@@ -791,14 +791,14 @@ export function EarningsSection({
             <button
               type="button"
               onClick={closeModal}
-              className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:bg-white/5"
+              className="rounded-xl border border-[#3E4C59]/65 px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:bg-white/5"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-xl bg-[#d4af37] px-5 py-2.5 text-sm font-semibold text-[#09090b] transition hover:bg-[#e5c158] disabled:opacity-60"
+              className="rounded-xl bg-[#0E33F3] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#2F51FF] disabled:opacity-60"
             >
               {submitting
                 ? "Saving..."
