@@ -13,12 +13,14 @@ import type {
   Emi,
   Expense,
   FinanceProfile,
+  GdriveBackupStatus,
   HobbyCategory,
   HobbyItem,
   HobbySearchResult,
   HobbyStatus,
   HomeAllowance,
   IntelligenceData,
+  MonthlyPdfBackupRecord,
   SavingsGoal,
   WhatsAppDeliveryResult,
   WhatsAppSessionStatus,
@@ -655,6 +657,23 @@ export const api = {
         method: "POST",
       },
     ),
+
+  // Google Drive Monthly Report PDF Backups (Web App Only)
+  getGdriveBackupStatus: () =>
+    request<GdriveBackupStatus>("/backups/gdrive"),
+  triggerMonthlyPdfGdriveBackup: (month: string) =>
+    request<{ record: MonthlyPdfBackupRecord; status: GdriveBackupStatus }>(
+      "/backups/gdrive/monthly-pdf",
+      {
+        method: "POST",
+        body: JSON.stringify({ month }),
+      },
+    ),
+  updateGdriveBackupSettings: (autoBackupEnabled: boolean) =>
+    request<GdriveBackupStatus>("/backups/gdrive/settings", {
+      method: "PATCH",
+      body: JSON.stringify({ autoBackupEnabled }),
+    }),
 };
 
 export function getCurrentDateKey(): string {

@@ -1,13 +1,23 @@
 "use client";
 
-import { FileJson, FileSpreadsheet, FileText, Printer } from "lucide-react";
-import { formatMoney } from "@/lib/api";
+import { useEffect, useState } from "react";
+import {
+  CloudUpload,
+  ExternalLink,
+  FileJson,
+  FileSpreadsheet,
+  FileText,
+  Loader2,
+  Printer,
+  RefreshCw,
+} from "lucide-react";
+import { api, formatMoney } from "@/lib/api";
 import {
   downloadFullInvoicePdf,
   downloadFullStatementCsv,
   downloadVaultBackupJson,
 } from "@/lib/invoice";
-import type { AuthUser, DashboardData } from "@/lib/types";
+import type { AuthUser, DashboardData, GdriveBackupStatus } from "@/lib/types";
 import { Modal } from "./Modal";
 
 interface InvoiceModalProps {
@@ -23,6 +33,93 @@ export function InvoiceModal({
   data,
   user,
 }: InvoiceModalProps) {
+  const [gdriveStatus, setGdriveStatus] = useState<GdriveBackupStatus | null>(
+    null,
+  );
+  const [gdriveBusy, setGdriveBusy] = useState(false);
+  const [gdriveError, setGdriveError] = useState<string | null>(null);
+  const [gdriveNotice, setGdriveNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    api
+      .getGdriveBackupStatus()
+      .then((res) => {
+        if (!cancelled) {
+          setGdriveStatus(res);
+          setGdriveError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setGdriveError(
+            err instanceof Error
+              ? err.message
+              : "Could not load Google Drive backup status.",
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  const handleSaveToGdrive = async () => {
+    setGdriveBusy(true);
+    setGdriveError(null);
+    setGdriveNotice(null);
+    try {
+      const res = await api.triggerMonthlyPdfGdriveBackup(data.month);
+      setGdriveStatus(res.status);
+      setGdriveNotice(
+        `Saved ${res.record.fileName} to Google Drive (${data.month}).`,
+      );
+    } catch (err: unknown) {
+      setGdriveError(
+        err instanceof Error
+          ? err.message
+          : "Google Drive upload failed.",
+      );
+    } finally {
+      setGdriveBusy(false);
+    }
+  };
+
+  const handleToggleAutoBackup = async () => {
+    if (!gdriveStatus) return;
+    setGdriveBusy(true);
+    setGdriveError(null);
+    try {
+      const updated = await api.updateGdriveBackupSettings(
+        !gdriveStatus.autoBackupEnabled,
+      );
+      setGdriveStatus(updated);
+      setGdriveNotice(
+        updated.autoBackupEnabled
+          ? "Monthly automatic Google Drive PDF backup enabled."
+          : "Monthly automatic Google Drive PDF backup paused.",
+      );
+    } catch (err: unknown) {
+      setGdriveError(
+        err instanceof Error
+          ? err.message
+          : "Could not update Google Drive backup setting.",
+      );
+    } finally {
+      setGdriveBusy(false);
+    }
+  };
+
+  const monthDriveBackup = gdriveStatus?.backups.find(
+    (b) => b.month === data.month && b.status === "UPLOADED" && b.driveWebViewLink,
+  );
+  const driveLinkUrl =
+    monthDriveBackup?.driveWebViewLink ||
+    gdriveStatus?.latestBackup?.driveWebViewLink ||
+    gdriveStatus?.folderUrl ||
+    "";
+
   const sym = data.profile.currencySymbol;
   const completedGoals = data.savingsGoals.filter(
     (g) => g.savedAmount >= g.targetAmount,
@@ -108,6 +205,99 @@ export function InvoiceModal({
             <FileJson className="h-4 w-4 shrink-0" />
             JSON Backup
           </button>
+        </div>
+
+        {/* Web-Only Scheduled Monthly Report PDF -> Google Drive */}
+        <div className="space-y-3 rounded-2xl border border-[#37ABFF]/35 bg-[#16202A] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-[#F5F6F7]">
+                Google Drive Monthly Report Backup
+              </p>
+              <p className="mt-0.5 text-[11px] text-zinc-400">
+                Web-only access · Auto-runs monthly via Cron ({gdriveStatus?.cronExpression || "0 2 1 * *"}) & CLI
+              </p>
+            </div>
+            {gdriveStatus && (
+              <button
+                type="button"
+                disabled={gdriveBusy}
+                onClick={handleToggleAutoBackup}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  gdriveStatus.autoBackupEnabled
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                    : "border-[#3E4C59] bg-white/5 text-zinc-400"
+                }`}
+              >
+                <RefreshCw className="h-3 w-3" />
+                Auto-Backup: {gdriveStatus.autoBackupEnabled ? "ON" : "OFF"}
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={gdriveBusy}
+              onClick={handleSaveToGdrive}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0E33F3] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2F51FF] disabled:opacity-60"
+            >
+              {gdriveBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CloudUpload className="h-4 w-4 shrink-0" />
+              )}
+              Save {data.month} PDF to Google Drive
+            </button>
+
+            {driveLinkUrl ? (
+              <a
+                href={driveLinkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#37ABFF]/50 bg-[#0E33F3]/15 px-3.5 py-2.5 text-xs font-semibold text-[#A0CCF8] transition hover:bg-[#0E33F3]/25"
+              >
+                <ExternalLink className="h-4 w-4 shrink-0" />
+                Open Google Drive Link
+              </a>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#3E4C59]/60 bg-white/5 px-3 py-2.5 text-[11px] text-zinc-400">
+                <ExternalLink className="h-3.5 w-3.5" />
+                No Drive link saved yet
+              </span>
+            )}
+          </div>
+
+          {gdriveStatus && !gdriveStatus.configured && (
+            <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+              Server Drive credentials not configured yet. Set{" "}
+              <code className="font-mono">GDRIVE_SERVICE_ACCOUNT_JSON</code> and{" "}
+              <code className="font-mono">GDRIVE_FOLDER_ID</code> on the backend.
+            </p>
+          )}
+
+          {gdriveStatus?.latestBackup?.backedUpAt && (
+            <p className="text-[11px] text-zinc-400">
+              Latest backup:{" "}
+              <span className="font-medium text-zinc-200">
+                {gdriveStatus.latestBackup.fileName}
+              </span>{" "}
+              ({gdriveStatus.latestBackup.source} ·{" "}
+              {new Date(gdriveStatus.latestBackup.backedUpAt).toLocaleString()})
+            </p>
+          )}
+
+          {gdriveNotice && (
+            <p className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-300">
+              {gdriveNotice}
+            </p>
+          )}
+
+          {gdriveError && (
+            <p className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
+              {gdriveError}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-2 rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] px-3.5 py-2.5 text-[11px] text-zinc-400">
