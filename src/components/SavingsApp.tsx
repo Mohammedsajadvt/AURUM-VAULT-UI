@@ -531,16 +531,21 @@ export function SavingsApp() {
             Reset Monthly Dues
           </button>
 
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#3E4C59]/55 bg-[#0F1B26] px-3 py-2 text-[11px] text-zinc-400">
-            <div className="flex min-w-0 items-center gap-2">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#3E4C59]/55 bg-[#1F2933] px-3 py-2.5 text-[11px] text-[#B0B8BF]">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <User className="h-3.5 w-3.5 shrink-0 text-[#57A4F2]" />
-              <span className="truncate">{authUser.email}</span>
+              <span
+                className="break-all leading-snug text-[#F5F6F7]"
+                title={authUser.email}
+              >
+                {authUser.email}
+              </span>
             </div>
             <button
               type="button"
               onClick={handleSignOut}
               title="Sign Out"
-              className="shrink-0 rounded-md p-1 text-zinc-400 transition hover:bg-white/10 hover:text-[#57A4F2]"
+              className="shrink-0 rounded-md p-1 text-[#B0B8BF] transition hover:bg-white/10 hover:text-[#57A4F2]"
             >
               <LogOut className="h-3.5 w-3.5" />
             </button>

@@ -502,7 +502,7 @@ class _VaultShellState extends State<VaultShell> {
                         Expanded(
                           child: Text(
                             user.email,
-                            overflow: TextOverflow.ellipsis,
+                            softWrap: true,
                             style: const TextStyle(
                                 fontSize: 11,
                                 color: AurumColors.textSecondary),
