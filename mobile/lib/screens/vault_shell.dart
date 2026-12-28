@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../models/vault_models.dart';
 import '../services/api_service.dart';
+import '../services/sms_tracker_service.dart';
 import '../state/vault_controller.dart';
 import '../theme/aurum_theme.dart';
 import '../widgets/aurum_widgets.dart';
 import '../widgets/modals/invoice_modal.dart';
 import '../widgets/modals/profile_modal.dart';
+import '../widgets/modals/sms_payments_modal.dart';
 import 'sections/analytics_section.dart';
 import 'sections/assistant_section.dart';
 import 'sections/commitments_section.dart';
@@ -99,11 +101,188 @@ class VaultShell extends StatefulWidget {
   State<VaultShell> createState() => _VaultShellState();
 }
 
-class _VaultShellState extends State<VaultShell> {
+class _VaultShellState extends State<VaultShell> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final SmsTrackerService _smsTracker = SmsTrackerService();
   bool _showingHub = false;
+  bool _smsCheckRunning = false;
+  bool _smsModalOpen = false;
+  bool _initialSmsCheckDone = false;
 
   VaultController get c => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    c.addListener(_onControllerUpdated);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeCheckSmsPayments(promptPermissionIfNeeded: true);
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant VaultShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onControllerUpdated);
+      widget.controller.addListener(_onControllerUpdated);
+    }
+  }
+
+  @override
+  void dispose() {
+    c.removeListener(_onControllerUpdated);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _maybeCheckSmsPayments(promptPermissionIfNeeded: false);
+    }
+  }
+
+  void _onControllerUpdated() {
+    if (!_initialSmsCheckDone && c.data != null && mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _maybeCheckSmsPayments(promptPermissionIfNeeded: true);
+      });
+    }
+  }
+
+  Future<void> _maybeCheckSmsPayments({
+    required bool promptPermissionIfNeeded,
+    bool userInitiated = false,
+  }) async {
+    if (!mounted || _smsCheckRunning || _smsModalOpen) return;
+    if (!SmsTrackerService.isSupportedPlatform) {
+      if (userInitiated) {
+        c.showToast('SMS auto-tracking is available on Android APK.');
+      }
+      return;
+    }
+
+    final data = c.data;
+    if (data == null || c.authUser == null) return;
+
+    _smsCheckRunning = true;
+    try {
+      var hasPerm = await _smsTracker.hasSmsPermission();
+      if (!hasPerm) {
+        if (userInitiated) {
+          hasPerm = await _smsTracker.requestSmsPermission();
+          await _smsTracker.markPromptedPermission();
+          if (!hasPerm) {
+            c.showToast('SMS permission is required to auto-detect payments.');
+            return;
+          }
+        } else if (promptPermissionIfNeeded) {
+          final alreadyPrompted = await _smsTracker.hasPromptedPermission();
+          final enabled = await _smsTracker.isTrackingEnabled();
+          if (!alreadyPrompted && enabled && mounted) {
+            await _smsTracker.markPromptedPermission();
+            final shouldRequest = await _showEnableSmsPrompt();
+            if (shouldRequest == true) {
+              hasPerm = await _smsTracker.requestSmsPermission();
+            }
+          }
+        }
+      }
+
+      if (!hasPerm) return;
+      _initialSmsCheckDone = true;
+
+      final expCats =
+          data.categories.where((cat) => cat.type == 'EXPENSE').toList();
+      final candidates = await _smsTracker.scanPendingPayments(
+        categories: expCats,
+      );
+
+      if (!mounted) return;
+      if (candidates.isEmpty) {
+        if (userInitiated) {
+          c.showToast('No new payment SMS found.');
+        }
+        return;
+      }
+
+      _smsModalOpen = true;
+      await showSmsPaymentsPopup(
+        context: context,
+        candidates: candidates,
+        expenseCategories: expCats,
+        currencySymbol: data.profile.currencySymbol,
+        onSaveSelected: (items) async {
+          final ok = await c.runAction(
+            'Saving ${items.length} SMS payment${items.length == 1 ? '' : 's'}...',
+            () => c.api.createExpensesBatch(items),
+          );
+          if (ok) {
+            c.showToast(
+              'Saved ${items.length} SMS payment${items.length == 1 ? '' : 's'} to Expenses',
+            );
+          }
+          return ok;
+        },
+        onMarkProcessed: (allShownIds) =>
+            _smsTracker.markSmsProcessed(allShownIds),
+      );
+    } finally {
+      _smsModalOpen = false;
+      _smsCheckRunning = false;
+    }
+  }
+
+  Future<bool?> _showEnableSmsPrompt() {
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AurumColors.surface,
+        title: const Row(
+          children: [
+            Icon(Icons.sms_outlined, color: AurumColors.gold, size: 22),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Auto-Track SMS Payments',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          'Allow Aurum Vault to read bank & UPI debit SMS so new payments pop up automatically when you open the app. You can choose which ones to save with checkboxes.',
+          style: TextStyle(
+            fontSize: 13,
+            color: AurumColors.textSecondary,
+            height: 1.4,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text(
+              'Not Now',
+              style: TextStyle(color: AurumColors.textSecondary),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AurumColors.brandBlue,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text(
+              'Enable',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _navigateTo(VaultNavTab tab) {
     setState(() => _showingHub = false);
@@ -801,6 +980,16 @@ class _VaultShellState extends State<VaultShell> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  OutlinedButton.icon(
+                    onPressed: c.data == null
+                        ? null
+                        : () => _maybeCheckSmsPayments(
+                              promptPermissionIfNeeded: true,
+                              userInitiated: true,
+                            ),
+                    icon: const Icon(Icons.sms_outlined, size: 15),
+                    label: const Text('Scan SMS Payments'),
+                  ),
                   OutlinedButton.icon(
                     onPressed: _openProfileModal,
                     icon: const Icon(Icons.tune_rounded, size: 15),
