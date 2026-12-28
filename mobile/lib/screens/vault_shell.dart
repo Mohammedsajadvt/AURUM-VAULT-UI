@@ -169,15 +169,23 @@ class _VaultShellState extends State<VaultShell> with WidgetsBindingObserver {
 
     _smsCheckRunning = true;
     try {
-      var hasPerm = await _smsTracker.hasSmsPermission();
-      if (!hasPerm) {
+      final expCats =
+          data.categories.where((cat) => cat.type == 'EXPENSE').toList();
+
+      // Always check queued items first (catches Share Sheet & previously captured notifications).
+      final queuedCandidates = await _smsTracker.scanPendingPayments(
+        categories: expCats,
+      );
+
+      final hasPerm = await _smsTracker.hasSmsPermission();
+      if (!hasPerm && queuedCandidates.isEmpty) {
         if (userInitiated) {
-          hasPerm = await _smsTracker.requestSmsPermission();
           await _smsTracker.markPromptedPermission();
-          if (!hasPerm) {
-            c.showToast('SMS permission is required to auto-detect payments.');
-            return;
+          final shouldOpen = await _showEnableSmsPrompt();
+          if (shouldOpen == true) {
+            await _smsTracker.requestSmsPermission();
           }
+          return;
         } else if (promptPermissionIfNeeded) {
           final alreadyPrompted = await _smsTracker.hasPromptedPermission();
           final enabled = await _smsTracker.isTrackingEnabled();
@@ -185,25 +193,19 @@ class _VaultShellState extends State<VaultShell> with WidgetsBindingObserver {
             await _smsTracker.markPromptedPermission();
             final shouldRequest = await _showEnableSmsPrompt();
             if (shouldRequest == true) {
-              hasPerm = await _smsTracker.requestSmsPermission();
+              await _smsTracker.requestSmsPermission();
             }
           }
         }
+        return;
       }
 
-      if (!hasPerm) return;
       _initialSmsCheckDone = true;
 
-      final expCats =
-          data.categories.where((cat) => cat.type == 'EXPENSE').toList();
-      final candidates = await _smsTracker.scanPendingPayments(
-        categories: expCats,
-      );
-
       if (!mounted) return;
-      if (candidates.isEmpty) {
+      if (queuedCandidates.isEmpty) {
         if (userInitiated) {
-          c.showToast('No new payment SMS found.');
+          c.showToast('No new payment notifications found.');
         }
         return;
       }
@@ -211,7 +213,7 @@ class _VaultShellState extends State<VaultShell> with WidgetsBindingObserver {
       _smsModalOpen = true;
       await showSmsPaymentsPopup(
         context: context,
-        candidates: candidates,
+        candidates: queuedCandidates,
         expenseCategories: expCats,
         currencySymbol: data.profile.currencySymbol,
         onSaveSelected: (items) async {
@@ -242,18 +244,19 @@ class _VaultShellState extends State<VaultShell> with WidgetsBindingObserver {
         backgroundColor: AurumColors.surface,
         title: const Row(
           children: [
-            Icon(Icons.sms_outlined, color: AurumColors.gold, size: 22),
+            Icon(Icons.notifications_active_outlined,
+                color: AurumColors.gold, size: 22),
             SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Auto-Track SMS Payments',
+                'Auto-Track Payment Alerts',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
             ),
           ],
         ),
         content: const Text(
-          'Allow Aurum Vault to read bank & UPI debit SMS so new payments pop up automatically when you open the app. You can choose which ones to save with checkboxes.',
+          'Enable Notification Access for "Aurum Vault Payment Detector" to automatically detect bank, UPI, and SMS payment alerts (Play Protect safe — no SMS permission required). You can also share any SMS directly to Aurum Vault.',
           style: TextStyle(
             fontSize: 13,
             color: AurumColors.textSecondary,
@@ -275,7 +278,7 @@ class _VaultShellState extends State<VaultShell> with WidgetsBindingObserver {
               foregroundColor: Colors.white,
             ),
             child: const Text(
-              'Enable',
+              'Open Settings',
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),

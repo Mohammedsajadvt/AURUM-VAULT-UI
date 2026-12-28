@@ -195,9 +195,6 @@ class SmsTrackerService {
     final enabled = await isTrackingEnabled();
     if (!enabled) return const [];
 
-    final granted = await hasSmsPermission();
-    if (!granted) return const [];
-
     final prefs = await SharedPreferences.getInstance();
     final savedSince = prefs.getInt(_lastSyncMsKey);
     final defaultSince = DateTime.now()

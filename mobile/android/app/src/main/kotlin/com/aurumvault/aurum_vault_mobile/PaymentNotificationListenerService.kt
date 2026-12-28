@@ -1,52 +1,60 @@
 package com.aurumvault.aurum_vault_mobile
 
-import android.content.BroadcastReceiver
+import android.app.Notification
 import android.content.Context
-import android.content.Intent
-import android.provider.Telephony
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
 
-class SmsPaymentReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context?, intent: Intent?) {
-        if (context == null || intent == null) return
-        if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
+class PaymentNotificationListenerService : NotificationListenerService() {
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        if (sbn == null) return
+        val pkg = sbn.packageName ?: return
+        if (pkg == applicationContext.packageName) return
 
-        val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
-        if (messages.isEmpty()) return
+        val extras = sbn.notification?.extras ?: return
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+        val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+        val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim().orEmpty()
 
-        // Group multipart SMS fragments by originating address so long bank SMS stay intact.
-        val groupedBodies = linkedMapOf<String, StringBuilder>()
-        val groupedTimes = linkedMapOf<String, Long>()
-        for (sms in messages) {
-            val sender = sms.displayOriginatingAddress ?: sms.originatingAddress ?: "SMS"
-            val body = sms.displayMessageBody ?: sms.messageBody ?: ""
-            if (body.isBlank()) continue
-            groupedBodies.getOrPut(sender) { StringBuilder() }.append(body)
-            val ts = sms.timestampMillis
-            if (ts > 0 && (!groupedTimes.containsKey(sender) || ts < (groupedTimes[sender] ?: ts))) {
-                groupedTimes[sender] = ts
-            }
+        val body = when {
+            bigText.length >= text.length && bigText.isNotEmpty() -> bigText
+            text.isNotEmpty() -> text
+            else -> ""
         }
+        if (body.isBlank()) return
 
-        if (groupedBodies.isEmpty()) return
+        // Quick pre-filter so we only store payment/currency-related notifications locally.
+        if (!PAYMENT_HINT_REGEX.containsMatchIn("$title $body")) return
 
-        val now = System.currentTimeMillis()
-        for ((sender, bodyBuilder) in groupedBodies) {
-            val body = bodyBuilder.toString().trim()
-            if (body.isEmpty()) continue
-            val ts = groupedTimes[sender] ?: now
-            savePendingSms(context, sender, body, ts)
+        val sender = if (title.isNotEmpty()) title else shortAppLabel(pkg)
+        val ts = if (sbn.postTime > 0) sbn.postTime else System.currentTimeMillis()
+        savePendingItem(applicationContext, sender, body, ts)
+    }
+
+    private fun shortAppLabel(pkg: String): String {
+        return try {
+            val pm = applicationContext.packageManager
+            val info = pm.getApplicationInfo(pkg, 0)
+            pm.getApplicationLabel(info).toString().ifBlank { "Payment" }
+        } catch (_: Exception) {
+            pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() }.ifBlank { "Payment" }
         }
     }
 
     companion object {
         const val PREFS_NAME = "aurum_sms_tracker"
-        const val KEY_PENDING_SMS = "pending_sms_json"
+        const val KEY_PENDING_ITEMS = "pending_sms_json"
         private const val MAX_PENDING_ITEMS = 100
 
-        fun buildSmsId(sender: String, body: String, timestampMs: Long): String {
+        private val PAYMENT_HINT_REGEX = Regex(
+            "(₹|rs\\.?|inr|debited|paid|spent|sent|withdrawn|purchase|upi|card|bank|txn|transaction|deducted|transferred)",
+            RegexOption.IGNORE_CASE,
+        )
+
+        fun buildItemId(sender: String, body: String, timestampMs: Long): String {
             val minuteBucket = timestampMs / 60_000L
             val normalizedBody = body.trim().lowercase().replace(Regex("\\s+"), " ")
             val input = "${sender.trim().lowercase()}|$minuteBucket|$normalizedBody"
@@ -55,16 +63,16 @@ class SmsPaymentReceiver : BroadcastReceiver() {
         }
 
         @Synchronized
-        fun savePendingSms(context: Context, sender: String, body: String, timestampMs: Long) {
+        fun savePendingItem(context: Context, sender: String, body: String, timestampMs: Long) {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val raw = prefs.getString(KEY_PENDING_SMS, "[]") ?: "[]"
+            val raw = prefs.getString(KEY_PENDING_ITEMS, "[]") ?: "[]"
             val arr = try {
                 JSONArray(raw)
             } catch (_: Exception) {
                 JSONArray()
             }
 
-            val id = buildSmsId(sender, body, timestampMs)
+            val id = buildItemId(sender, body, timestampMs)
             for (i in 0 until arr.length()) {
                 val item = arr.optJSONObject(i) ?: continue
                 if (item.optString("id") == id) return
@@ -73,7 +81,7 @@ class SmsPaymentReceiver : BroadcastReceiver() {
             val entry = JSONObject().apply {
                 put("id", id)
                 put("sender", sender)
-                put("body", body)
+                put("body", body.trim())
                 put("timestampMs", timestampMs)
             }
 
@@ -84,13 +92,13 @@ class SmsPaymentReceiver : BroadcastReceiver() {
                 next.put(arr.get(i))
             }
 
-            prefs.edit().putString(KEY_PENDING_SMS, next.toString()).apply()
+            prefs.edit().putString(KEY_PENDING_ITEMS, next.toString()).apply()
         }
 
         @Synchronized
-        fun loadPendingSms(context: Context): List<Map<String, Any>> {
+        fun loadPendingItems(context: Context): List<Map<String, Any>> {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val raw = prefs.getString(KEY_PENDING_SMS, "[]") ?: "[]"
+            val raw = prefs.getString(KEY_PENDING_ITEMS, "[]") ?: "[]"
             val arr = try {
                 JSONArray(raw)
             } catch (_: Exception) {
@@ -105,7 +113,7 @@ class SmsPaymentReceiver : BroadcastReceiver() {
                 result.add(
                     mapOf(
                         "id" to id,
-                        "sender" to obj.optString("sender", "SMS"),
+                        "sender" to obj.optString("sender", "Payment"),
                         "body" to body,
                         "timestampMs" to obj.optLong("timestampMs", 0L),
                     )
@@ -115,10 +123,10 @@ class SmsPaymentReceiver : BroadcastReceiver() {
         }
 
         @Synchronized
-        fun removePendingSms(context: Context, ids: Set<String>) {
+        fun removePendingItems(context: Context, ids: Set<String>) {
             if (ids.isEmpty()) return
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val raw = prefs.getString(KEY_PENDING_SMS, "[]") ?: "[]"
+            val raw = prefs.getString(KEY_PENDING_ITEMS, "[]") ?: "[]"
             val arr = try {
                 JSONArray(raw)
             } catch (_: Exception) {
@@ -131,7 +139,7 @@ class SmsPaymentReceiver : BroadcastReceiver() {
                     next.put(obj)
                 }
             }
-            prefs.edit().putString(KEY_PENDING_SMS, next.toString()).apply()
+            prefs.edit().putString(KEY_PENDING_ITEMS, next.toString()).apply()
         }
     }
 }
