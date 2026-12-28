@@ -3,12 +3,12 @@ class BuildInfo {
 
   static const String version = String.fromEnvironment(
     'APP_VERSION',
-    defaultValue: '1.0.2+3',
+    defaultValue: '1.0.4+5',
   );
 
   static const String buildDate = String.fromEnvironment(
     'BUILD_DATE',
-    defaultValue: '2026-12-16 11:59 IST',
+    defaultValue: '2026-12-28 14:43 IST',
   );
 
   static String get displayLabel => 'Version $version · Built $buildDate';
