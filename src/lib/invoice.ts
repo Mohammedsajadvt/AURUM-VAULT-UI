@@ -183,6 +183,77 @@ function wrapInvoiceHtml(title: string, bodyContent: string): string {
       font-style: italic;
       padding: 8px 0;
     }
+    .exp-summary {
+      border: 1px solid #e4e4e7;
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: #fafafa;
+      margin-bottom: 12px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .exp-total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #e4e4e7;
+    }
+    .exp-total-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #52525b;
+      letter-spacing: 0.03em;
+    }
+    .exp-total-value {
+      font-size: 16px;
+      font-weight: 800;
+      color: #09090b;
+      font-variant-numeric: tabular-nums;
+    }
+    .exp-bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .exp-bar-item {
+      display: grid;
+      grid-template-columns: 120px 1fr 110px;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+    }
+    .exp-bar-cat {
+      font-weight: 600;
+      color: #27272a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .exp-bar-track {
+      width: 100%;
+      height: 12px;
+      background: #e4e4e7;
+      border-radius: 999px;
+      overflow: hidden;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .exp-bar-fill {
+      height: 100%;
+      background: #0E33F3;
+      border-radius: 999px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .exp-bar-val {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: #3f3f46;
+      white-space: nowrap;
+    }
     .footer {
       margin-top: 24px;
       padding-top: 12px;
@@ -674,14 +745,61 @@ export function downloadFullInvoicePdf(data: DashboardData, user: AuthUser): voi
         .join("")}</tbody></table>`
     : `<p class="empty">No home allowances scheduled for ${esc(data.month)}.</p>`;
 
-  const expenseRows = expenses.length
-    ? `<table><thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Payment</th><th>Note</th><th class="num">Amount</th></tr></thead><tbody>${expenses
-        .map(
-          (ex) =>
-            `<tr><td>${esc(ex.date)}</td><td>${esc(ex.title)}</td><td>${esc(ex.category)}</td><td>${esc(ex.paymentMethod)}</td><td>${esc(ex.note || "—")}</td><td class="num">${esc(formatMoney(ex.amount, sym))}</td></tr>`,
-        )
-        .join("")}</tbody></table>`
-    : `<p class="empty">No personal expenses recorded for ${esc(data.month)}.</p>`;
+  const totalExpenses = expenses.reduce((sum, ex) => sum + (ex.amount || 0), 0);
+  const categoryTotals = new Map<string, number>();
+  for (const ex of expenses) {
+    const cat = (ex.category || "Other").trim() || "Other";
+    categoryTotals.set(cat, (categoryTotals.get(cat) ?? 0) + (ex.amount || 0));
+  }
+  const sortedCategories = Array.from(categoryTotals.entries()).sort(
+    (a, b) => b[1] - a[1],
+  );
+  const barColors = [
+    "#0E33F3",
+    "#2563EB",
+    "#0EA5E9",
+    "#6366F1",
+    "#10B981",
+    "#F59E0B",
+    "#EC4899",
+    "#64748B",
+  ];
+  const expenseSectionHtml = expenses.length
+    ? `<div class="exp-summary">
+        <div class="exp-total-row">
+          <div>
+            <div class="exp-total-label">Total Personal Expenses</div>
+            <div class="sub">${expenses.length} ${expenses.length === 1 ? "entry" : "entries"} · ${sortedCategories.length} ${sortedCategories.length === 1 ? "category" : "categories"}</div>
+          </div>
+          <div class="exp-total-value">${esc(formatMoney(totalExpenses, sym))}</div>
+        </div>
+        <div class="exp-bar-list">
+          ${sortedCategories
+            .map(([category, amount], idx) => {
+              const pct =
+                totalExpenses > 0
+                  ? Math.round((amount / totalExpenses) * 100)
+                  : 0;
+              const widthPct = totalExpenses > 0 ? Math.max(2, (amount / totalExpenses) * 100) : 0;
+              const color = barColors[idx % barColors.length];
+              return `<div class="exp-bar-item">
+                <div class="exp-bar-cat">${esc(category)}</div>
+                <div class="exp-bar-track"><div class="exp-bar-fill" style="width:${widthPct.toFixed(1)}%;background:${color};"></div></div>
+                <div class="exp-bar-val"><strong>${esc(formatMoney(amount, sym))}</strong> (${pct}%)</div>
+              </div>`;
+            })
+            .join("")}
+        </div>
+      </div>`
+    : `<div class="exp-summary">
+        <div class="exp-total-row" style="border-bottom:none;padding-bottom:0;margin-bottom:0;">
+          <div>
+            <div class="exp-total-label">Total Personal Expenses</div>
+            <div class="sub">No personal expenses recorded for ${esc(data.month)}.</div>
+          </div>
+          <div class="exp-total-value">${esc(formatMoney(0, sym))}</div>
+        </div>
+      </div>`;
 
   const html = wrapInvoiceHtml(
     `Full Statement - ${data.month}`,
@@ -721,7 +839,7 @@ export function downloadFullInvoicePdf(data: DashboardData, user: AuthUser): voi
     ${allowanceRows}
 
     <h2>Personal Expenses (${esc(data.month)})</h2>
-    ${expenseRows}
+    ${expenseSectionHtml}
 
     <div class="footer">
       <span>Aurum Vault Complete Financial Statement · All Amounts in ${esc(profile.currency)}</span>

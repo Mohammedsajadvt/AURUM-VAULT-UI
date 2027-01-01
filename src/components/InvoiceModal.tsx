@@ -80,7 +80,7 @@ export function InvoiceModal({
         </div>
 
         <p className="text-xs text-zinc-400">
-          Includes Salary, Bank Balance, Completed & Active Savings Goals, Settled & Active Debts, EMIs, Bills, Home Allowance schedules, and itemized Personal Expenses.
+          Includes Salary, Bank Balance, Completed & Active Savings Goals, Settled & Active Debts, EMIs, Bills, Home Allowance schedules, and Personal Expenses summary & graph.
         </p>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
