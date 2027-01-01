@@ -693,10 +693,15 @@ export function downloadAllowanceInvoice(
   });
 }
 
-export function downloadFullInvoicePdf(data: DashboardData, user: AuthUser): void {
+export function downloadFullInvoicePdf(
+  data: DashboardData,
+  user: AuthUser,
+  filterDate?: string,
+): void {
   const { profile, summary, emis, bills, debts, homeAllowances, expenses, savingsGoals } =
     data;
   const sym = profile.currencySymbol;
+  const periodLabel = filterDate || data.month;
   const ref = makeInvoiceRef("FULL");
   const generatedAt = new Date().toLocaleString();
 
@@ -795,14 +800,14 @@ export function downloadFullInvoicePdf(data: DashboardData, user: AuthUser): voi
         <div class="exp-total-row" style="border-bottom:none;padding-bottom:0;margin-bottom:0;">
           <div>
             <div class="exp-total-label">Total Personal Expenses</div>
-            <div class="sub">No personal expenses recorded for ${esc(data.month)}.</div>
+            <div class="sub">No personal expenses recorded for ${esc(periodLabel)}.</div>
           </div>
           <div class="exp-total-value">${esc(formatMoney(0, sym))}</div>
         </div>
       </div>`;
 
   const html = wrapInvoiceHtml(
-    `Full Statement - ${data.month}`,
+    `Full Statement - ${periodLabel}`,
     `
     <div class="header">
       <div>
@@ -810,7 +815,7 @@ export function downloadFullInvoicePdf(data: DashboardData, user: AuthUser): voi
         <div class="sub">${esc(profile.ownerName)} · ${esc(user.name)} (${esc(user.email)})</div>
       </div>
       <div class="meta">
-        <div><strong>Period:</strong> ${esc(data.month)}</div>
+        <div><strong>Period:</strong> ${esc(periodLabel)}</div>
         <div><strong>Invoice Ref:</strong> ${esc(ref)}</div>
         <div><strong>Generated:</strong> ${esc(generatedAt)}</div>
       </div>
@@ -838,7 +843,7 @@ export function downloadFullInvoicePdf(data: DashboardData, user: AuthUser): voi
     <h2>Home Allowance (Family Support)</h2>
     ${allowanceRows}
 
-    <h2>Personal Expenses (${esc(data.month)})</h2>
+    <h2>Personal Expenses (${esc(periodLabel)})</h2>
     ${expenseSectionHtml}
 
     <div class="footer">
