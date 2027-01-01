@@ -361,10 +361,16 @@ export function InvoiceModal({
           </div>
 
           {gdriveStatus && !gdriveStatus.configured && (
-            <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
-              Auto-upload from Cron requires backend{" "}
-              <code className="font-mono">GDRIVE_SERVICE_ACCOUNT_JSON</code>. Paste your Google Drive link above right now to open it anytime, and share the folder with your service account email once configured.
-            </p>
+            <div className="space-y-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-[11px] text-amber-200">
+              <p className="font-semibold">
+                Auto-upload is disabled: backend <code className="font-mono">GDRIVE_SERVICE_ACCOUNT_JSON</code> is not set.
+              </p>
+              <ol className="list-decimal space-y-0.5 pl-4 text-amber-100/90">
+                <li>In Google Cloud Console, enable the Google Drive API and create a Service Account JSON key.</li>
+                <li>Share your Google Drive folder above with the service account&apos;s <code className="font-mono">client_email</code> as <strong>Editor</strong>.</li>
+                <li>Add <code className="font-mono">GDRIVE_SERVICE_ACCOUNT_JSON</code> to your backend environment variables and redeploy.</li>
+              </ol>
+            </div>
           )}
 
           {gdriveStatus?.configured && gdriveStatus.serviceAccountEmail && (
