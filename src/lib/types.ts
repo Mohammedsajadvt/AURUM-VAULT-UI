@@ -40,8 +40,6 @@ export interface FinanceProfile {
   }>;
   currentBankBalance: number;
   monthlySavingsTarget: number;
-  autoBackupMonthlyGdrive?: boolean;
-  gdriveFolderUrl?: string;
 }
 
 export interface EmiPaymentRecord {
@@ -618,33 +616,4 @@ export interface BudgetSummaryData {
       targetPercent: number;
     }>;
   };
-}
-
-export interface MonthlyPdfBackupRecord {
-  _id: string;
-  userId: string;
-  month: string;
-  fileName: string;
-  driveFileId: string;
-  driveWebViewLink: string;
-  driveDownloadLink: string;
-  folderUrl: string;
-  fileSizeBytes: number;
-  source: "WEB" | "CLI" | "CRON";
-  status: "UPLOADED" | "FAILED";
-  errorMessage: string;
-  backedUpAt: string;
-}
-
-export interface GdriveBackupStatus {
-  configured: boolean;
-  serviceAccountEmail?: string;
-  cronEnabled: boolean;
-  cronExpression: string;
-  cronTimezone?: string;
-  autoBackupEnabled: boolean;
-  userGdriveLink?: string;
-  folderUrl: string;
-  latestBackup: MonthlyPdfBackupRecord | null;
-  backups: MonthlyPdfBackupRecord[];
 }
