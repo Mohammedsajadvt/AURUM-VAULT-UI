@@ -421,11 +421,11 @@ export function HobbyTrackerSection({
 
       {/* Cards Grid */}
       {loading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((n) => (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {[1, 2, 3, 4].map((n) => (
             <div
               key={n}
-              className="h-64 animate-pulse rounded-2xl border border-[#3E4C59]/55 bg-[#0F1B26]"
+              className="aspect-[2/3] animate-pulse rounded-2xl border border-[#3E4C59]/55 bg-[#0F1B26]"
             />
           ))}
         </div>
@@ -440,31 +440,40 @@ export function HobbyTrackerSection({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredItems.map((item) => {
             const meta = CATEGORY_META[item.category] ?? CATEGORY_META.OTHER;
             const Icon = meta.icon;
             return (
               <div
                 key={item._id}
-                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] transition hover:border-[#37ABFF]/35"
+                className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#3E4C59]/65 bg-[#0F1B26] transition hover:border-[#37ABFF]/35"
               >
                 <div>
-                  {/* Image Banner */}
-                  <div className="relative h-48 w-full bg-[#1F2933] overflow-hidden">
+                  {/* Full Poster Frame */}
+                  <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#0B141D]">
                     {item.imageUrl ? (
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover transition duration-500 hover:scale-105"
-                      />
+                      <>
+                        <img
+                          src={item.imageUrl}
+                          alt=""
+                          aria-hidden="true"
+                          referrerPolicy="no-referrer"
+                          className="absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-xl"
+                        />
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          referrerPolicy="no-referrer"
+                          className="relative h-full w-full object-contain transition duration-500 group-hover:scale-[1.03]"
+                        />
+                      </>
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#1F2933] to-[#0F1B26] text-[#57A4F2]/50">
                         <Icon className="h-12 w-12" />
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0F1B26] via-transparent to-black/40" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-transparent" />
                     <div className="absolute top-3 left-3 flex items-center gap-1.5">
                       <span className="inline-flex items-center gap-1 rounded-full border border-[#37ABFF]/40 bg-[#1F2933]/85 px-2.5 py-0.5 text-[10px] font-semibold text-[#57A4F2] backdrop-blur-sm">
                         <Icon className="h-3 w-3" />
@@ -670,13 +679,13 @@ export function HobbyTrackerSection({
                         : "border-[#3E4C59]/55 bg-[#0F1B26] hover:border-[#37ABFF]/40"
                     }`}
                   >
-                    <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg bg-[#1F2933] flex items-center justify-center">
+                    <div className="h-14 w-10 shrink-0 overflow-hidden rounded-lg bg-[#0B141D] flex items-center justify-center">
                       {res.imageUrl ? (
                         <img
                           src={res.imageUrl}
                           alt={res.title}
                           referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain"
                         />
                       ) : (
                         <ImageIcon className="h-4 w-4 text-zinc-600" />
@@ -707,7 +716,7 @@ export function HobbyTrackerSection({
                   src={imageUrl}
                   alt={title || "Selected preview"}
                   referrerPolicy="no-referrer"
-                  className="h-14 w-12 rounded-lg object-cover"
+                  className="h-20 w-14 shrink-0 rounded-lg bg-[#0B141D] object-contain"
                 />
                 <div className="min-w-0 flex-1 text-xs">
                   <p className="font-semibold text-[#57A4F2]">
